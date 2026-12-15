@@ -151,7 +151,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   Targets safari12 / chrome70 / firefox78 / ios12: syntax and CSS are lowered, **missing APIs are not polyfilled**.
   `npm run build -- --dev` = readable + source maps, `npm run watch`, `npm test` (node:test on the pure modules).
   Done: build setup, CSS and the script moved out of `index.html`, `units.js`, `mod-api.js` (REST, WS commands, `parseWs`;
-  `createApi({ st, log, isDemo })`), `prefs.js` and `model.js` (`createState`, `newSlot`, `applyMeta`), all with tests. Next, one module per step with a browser check and a commit each: `knobs.js`,
+  `createApi({ st, log, isDemo })`), `prefs.js`, `model.js` (`createState`, `newSlot`, `applyMeta`) and `controls.js` (knob, slider, switch, trigger, list, patch
+  parameters; `createControls({ st, effectParamSet, wsSend })`, plus the pure `valueMap`), all with tests. Next, one module per step with a browser check and a commit each:
   `rack.js` (cards, drag), `graph.js`, `rail.js`, `sheets.js` (slot menu, transport, presets), `picker.js` (plugins, files).
   Remember to run `npm run build` before committing a change to `src/`.
 - [ ] [P2] Pedalboard save / load and snapshots
