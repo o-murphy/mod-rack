@@ -24,7 +24,9 @@ from mod_rack.mod_client import (
     GraphParamSetEvent,
     GraphParamSetBypassEvent,
 )
-from mod_rack.schema.config import Config
+from pydantic import ValidationError
+
+from mod_rack.schema.config import Config, HardwareConfig, PluginConfig, RackConfig, RoutingMode
 from mod_rack.rack import OrchestratorMode, PluginSlot, Rack
 from mod_rack.controls import PortControl
 from mod_rack.mod_client import DEFAULT_SERVER_URL
@@ -81,8 +83,17 @@ class RackWSServer:
             {"event": "order", "slots": [{label, controls: [...]}]}
     """
 
-    def __init__(self, rack: Rack, host: str = "0.0.0.0", port: int = 9000):
+    def __init__(
+        self,
+        rack: Rack,
+        host: str = "0.0.0.0",
+        port: int = 9000,
+        config_path: Path | None = None,
+    ):
         self.rack = rack
+        self.config_path = config_path
+        self._dirty = False  # config changed since it was loaded / last saved
+        self._restart_required = False  # hardware settings are read once at startup
         self.host = host
         self.port = port
         self._clients: set[ServerConnection] = set()
@@ -96,6 +107,80 @@ class RackWSServer:
         rack.client.ws.on(GraphParamSetEvent, self._on_control_changed)
         rack.client.ws.on(GraphParamSetBypassEvent, self._on_bypass_changed)
         rack.client.ws.on(GraphOutputSetEvent, self._on_control_changed)
+
+    # ------------------------------------------------------------------
+    # Router configuration (whitelist, routing mode, hardware)
+    # ------------------------------------------------------------------
+
+    def _can_save(self) -> bool:
+        # never overwrite the bundled example config
+        return self.config_path is not None and self.config_path.resolve() != DEFAULT_CONFIG_PATH.resolve()
+
+    def _config_payload(self, error: str | None = None) -> dict:
+        cfg = self.rack.config
+        return {
+            "event": "config",
+            "path": str(self.config_path) if self.config_path else None,
+            "can_save": self._can_save(),
+            "dirty": self._dirty,
+            "restart_required": self._restart_required,
+            "mode": self.rack.mode.name,
+            "routing_modes": [m.value for m in RoutingMode],
+            "rack": cfg.rack.model_dump(mode="json"),
+            "hardware": cfg.hardware.model_dump(mode="json"),
+            "plugins": [p.model_dump(mode="json") for p in cfg.plugins],
+            "error": error,
+        }
+
+    def _apply_config_cmd(self, cmd: str, msg: dict) -> str | None:
+        """Apply a config command; returns an error text or None. Runs in the WS loop thread."""
+        cfg = self.rack.config
+        try:
+            if cmd == "config_set":
+                if "rack" in msg:
+                    new_rack = RackConfig.model_validate({**cfg.rack.model_dump(), **msg["rack"]})
+                    mode_changed = new_rack.routing_mode != cfg.rack.routing_mode
+                    cfg.rack = new_rack
+                    if mode_changed:  # re-route the graph for the new mode
+                        threading.Thread(target=self.rack.reconnect_seamless, daemon=True).start()
+                if "hardware" in msg:
+                    cfg.hardware = HardwareConfig.model_validate({**cfg.hardware.model_dump(), **msg["hardware"]})
+                    self._restart_required = True
+
+            elif cmd == "plugin_allow":
+                plugin = PluginConfig.model_validate(msg["plugin"])
+                if cfg.get_plugin_by_uri(plugin.uri):
+                    return None
+                cfg.plugins.append(plugin)
+
+            elif cmd == "plugin_deny":
+                uri = msg["uri"]
+                before = len(cfg.plugins)
+                cfg.plugins[:] = [p for p in cfg.plugins if p.uri != uri]
+                if len(cfg.plugins) == before:
+                    return None
+
+            elif cmd == "plugin_set":
+                current = cfg.get_plugin_by_uri(msg["uri"])
+                if current is None:
+                    return f"plugin not in whitelist: {msg['uri']}"
+                updated = PluginConfig.model_validate({**current.model_dump(), **msg["fields"], "uri": current.uri})
+                cfg.plugins[cfg.plugins.index(current)] = updated
+
+            elif cmd == "config_save":
+                if not self._can_save():
+                    return "config path is not set (or is the bundled example); start the router with --config <file>"
+                assert self.config_path is not None
+                self.config_path.write_text(cfg.to_toml(), encoding="utf-8")
+                self._dirty = False
+                _log.info("[RACK WS] config saved to %s", self.config_path)
+                return None
+        except (ValidationError, KeyError, TypeError) as err:
+            return f"{cmd}: {err}"
+
+        if cmd != "config_save":
+            self._dirty = True
+        return None
 
     def _get_list(self):
         data = self.rack.installed_plugins
@@ -222,6 +307,7 @@ class RackWSServer:
         # Send current order on connect
         slots_data = self._get_order_data()
         await websocket.send(json.dumps({"event": "order", "slots": slots_data}))
+        await websocket.send(json.dumps(self._config_payload()))
 
         try:
             async for raw in websocket:
@@ -261,6 +347,16 @@ class RackWSServer:
                         if from_idx is None or to_idx is None:
                             return
                         self._move_slot(from_idx, to_idx)
+
+                    elif cmd == "config_get":
+                        await websocket.send(json.dumps(self._config_payload()))
+
+                    elif cmd in ("config_set", "plugin_allow", "plugin_deny", "plugin_set", "config_save"):
+                        error = self._apply_config_cmd(cmd, msg)
+                        if error:
+                            await websocket.send(json.dumps(self._config_payload(error)))
+                        else:
+                            await self._broadcast(json.dumps(self._config_payload()))
 
                     else:
                         await websocket.send(json.dumps({"error": f"unknown cmd: {cmd}"}))
@@ -342,7 +438,7 @@ def main():
     # Now the logic works exactly as you wanted:
     if ns.rack_ws_port is not None:
         logger.info("Starting Rack WebSocket server on port %s...", ns.rack_ws_port)
-        ws_server = RackWSServer(orchestrator, port=ns.rack_ws_port)
+        ws_server = RackWSServer(orchestrator, port=ns.rack_ws_port, config_path=Path(ns.config))
         ws_server.start()
     else:
         logger.info("Rack WebSocket server disabled (no rack-ws-port flag provided).")

@@ -43,6 +43,18 @@
   .knob svg { width:84px; height:84px; display:block; margin:0 auto; }
   .knob .kname { font-size:12px; color:var(--sub); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .knob .kval { font-size:13px; color:#fff; font-weight:600; }
+  .ctl { width:92px; text-align:center; user-select:none; }
+  .ctl.wide { width:150px; }
+  .ctl .area { height:84px; display:flex; align-items:center; justify-content:center; }
+  .ctl .kval { font-size:13px; color:#fff; font-weight:600; min-height:17px; }
+  .ctl .kname { font-size:12px; color:var(--sub); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tgl { position:relative; width:68px; height:38px; border-radius:19px; padding:0; background:rgba(0,0,0,0.45); border:2px solid rgba(255,255,255,0.3); }
+  .tgl::after { content:""; position:absolute; top:3px; left:3px; width:28px; height:28px; border-radius:50%; background:#ddd; transition:transform .12s; }
+  .tgl.on { background:var(--accent); border-color:#ffd08a; }
+  .tgl.on::after { transform:translateX(30px); background:#fff; }
+  .trg { width:60px; height:60px; border-radius:50%; padding:0; background:rgba(0,0,0,0.45); border:2px solid rgba(255,255,255,0.35); touch-action:manipulation; }
+  .trg:active { background:var(--accent); border-color:#ffd08a; }
+  .sel { width:100%; padding:10px 6px; font-size:14px; border-radius:8px; background:rgba(0,0,0,0.5); color:#fff; border:1px solid rgba(255,255,255,0.3); }
   .files { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
   .filerow { display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.35); border-radius:10px; padding:8px 10px; }
   .filerow .fi { flex:1; min-width:0; }
@@ -204,11 +216,23 @@
     const inputs = (data.ports && data.ports.control && data.ports.control.input) || [];
     for (const p of inputs) {
       if (p.valid === false || p.symbol.startsWith(":")) continue;
+      const props = p.properties || [];
+      if (props.includes("notOnGUI")) continue;                 // hidden in the official UI too
       const r = p.ranges || {};
+      const points = (p.scalePoints || []).filter((sp) => sp.valid !== false)
+                       .map((sp) => ({ value: Number(sp.value), label: sp.label }));
+      const min = Number(r.minimum), max = Number(r.maximum);
+      const kind = props.includes("trigger") ? "trigger"
+                 : points.length >= 2 ? "enum"
+                 : props.includes("toggled") ? "toggle" : "knob";
       slot.controls.set(p.symbol, {
         symbol: p.symbol,
         name: p.name || p.symbol,
-        min: Number(r.minimum), max: Number(r.maximum),
+        kind, points,
+        integer: props.includes("integer") || props.includes("enumeration"),
+        log: props.includes("logarithmic") && min > 0 && max > min,
+        def: Number(r.default),
+        min, max,
         unit: (p.units && p.units.symbol) || "",
         value: slot.values.has(p.symbol) ? slot.values.get(p.symbol) : Number(r.default),
       });
@@ -581,20 +605,29 @@
     const track = el.querySelector(".track"), fill = el.querySelector(".fill"), ptr = el.querySelector(".pointer");
     track.setAttribute("d", arcPath(cx, cy, r, ARC_START, ARC_END));
     const span = c.max - c.min;
+    const clamp01 = (t) => Math.min(1, Math.max(0, t));
+    // value <-> 0..1 position on the arc (logarithmic ports are log-scaled, as in the MOD UI)
+    const toT = (v) => span === 0 ? 0 : c.log ? Math.log(v / c.min) / Math.log(c.max / c.min) : (v - c.min) / span;
+    const fromT = (t) => {
+      t = clamp01(t);
+      let v = c.log ? c.min * Math.pow(c.max / c.min, t) : c.min + t * span;
+      if (c.integer) v = Math.round(v);
+      return Math.min(c.max, Math.max(c.min, v));
+    };
 
     function draw() {
-      const t = span === 0 ? 0 : (c.value - c.min) / span;
+      const t = clamp01(toT(c.value));
       const ang = ARC_START + t * (ARC_END - ARC_START);
       fill.setAttribute("d", t > 0 ? arcPath(cx, cy, r, ARC_START, ang) : "");
       const [x1, y1] = polar(cx, cy, 14, ang), [x2, y2] = polar(cx, cy, r - 6, ang);
       ptr.setAttribute("x1", x1); ptr.setAttribute("y1", y1);
       ptr.setAttribute("x2", x2); ptr.setAttribute("y2", y2);
-      el.querySelector(".kval").textContent = c.value.toFixed(2) + (c.unit ? " " + c.unit : "");
+      el.querySelector(".kval").textContent = fmtValue(c) + (c.unit ? " " + c.unit : "");
     }
 
     let lastSentAt = 0;
     function setValue(v, force = false) {
-      c.value = Math.min(c.max, Math.max(c.min, v));
+      c.value = c.integer ? Math.round(Math.min(c.max, Math.max(c.min, v))) : Math.min(c.max, Math.max(c.min, v));
       draw();
       const now = Date.now();
       if (!force && now - lastSentAt < SEND_THROTTLE_MS) return;
@@ -625,7 +658,7 @@
         return;
       }
       const scale = e.shiftKey ? 0.1 : 1;
-      setValue(startVal + ((startY - e.clientY) / 200) * span * scale);
+      setValue(fromT(toT(startVal) + ((startY - e.clientY) / 200) * scale));
     });
     // once engaged, stop the page from scrolling under the finger
     el.addEventListener("touchmove", (e) => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -641,12 +674,79 @@
     el.addEventListener("wheel", (e) => {
       if (!e.altKey) return;
       e.preventDefault();
-      setValue(c.value - Math.sign(e.deltaY || e.deltaX) * span * 0.01, true);
+      const dir = -Math.sign(e.deltaY || e.deltaX);
+      setValue(c.integer ? c.value + dir : fromT(toT(c.value) + dir * 0.01), true);
     }, { passive: false });
 
     c.redraw = draw;           // lets WS echoes update the knob in place
     draw();
     return el;
+  }
+
+  function fmtValue(c) {
+    if (c.integer) return String(Math.round(c.value));
+    const a = Math.abs(c.value);
+    return c.value.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : 2);
+  }
+
+  function ctlShell(c, wide) {
+    const el = document.createElement("div");
+    el.className = "ctl" + (wide ? " wide" : "");
+    el.innerHTML = '<div class="kval"></div><div class="area"></div><div class="kname"></div>';
+    el.querySelector(".kname").textContent = c.name;
+    return el;
+  }
+
+  // on/off switch (properties: toggled)
+  function makeToggle(slot, c) {
+    const el = ctlShell(c, false), b = document.createElement("button");
+    b.className = "tgl";
+    el.querySelector(".area").appendChild(b);
+    const draw = () => { const on = c.value > c.min; b.classList.toggle("on", on); el.querySelector(".kval").textContent = on ? "ON" : "OFF"; };
+    b.addEventListener("click", () => { c.value = c.value > c.min ? c.min : c.max; draw(); effectParamSet(slot.label, c.symbol, c.value); });
+    c.redraw = draw; draw();
+    return el;
+  }
+
+  // momentary button (properties: trigger): max while pressed, min on release
+  function makeTrigger(slot, c) {
+    const el = ctlShell(c, false), b = document.createElement("button");
+    b.className = "trg";
+    el.querySelector(".area").appendChild(b);
+    const set = (v) => { c.value = v; effectParamSet(slot.label, c.symbol, v); };
+    b.addEventListener("pointerdown", () => set(c.max));
+    for (const ev of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(ev, () => { if (c.value !== c.min) set(c.min); });
+    c.redraw = () => {};
+    return el;
+  }
+
+  // choice list (properties: enumeration / scalePoints)
+  function makeEnum(slot, c) {
+    const el = ctlShell(c, true), sel = document.createElement("select");
+    sel.className = "sel";
+    for (const pt of c.points) {
+      const o = document.createElement("option");
+      o.value = String(pt.value); o.textContent = pt.label;
+      sel.appendChild(o);
+    }
+    el.querySelector(".area").appendChild(sel);
+    const draw = () => {
+      let best = c.points[0], d = Infinity;                 // nearest scale point to the current value
+      for (const pt of c.points) { const dd = Math.abs(pt.value - c.value); if (dd < d) { d = dd; best = pt; } }
+      sel.value = String(best.value);
+    };
+    sel.addEventListener("change", () => { c.value = Number(sel.value); effectParamSet(slot.label, c.symbol, c.value); });
+    c.redraw = draw; draw();
+    return el;
+  }
+
+  function makeControl(slot, c) {
+    switch (c.kind) {
+      case "toggle": return makeToggle(slot, c);
+      case "trigger": return makeTrigger(slot, c);
+      case "enum": return makeEnum(slot, c);
+      default: return makeKnob(slot, c);
+    }
   }
 
   function buildParams(slot) {
@@ -673,7 +773,7 @@
     if (slot.controls.size) {
       const grid = document.createElement("div");
       grid.className = "knobs";
-      for (const c of slot.controls.values()) grid.appendChild(makeKnob(slot, c));
+      for (const c of slot.controls.values()) grid.appendChild(makeControl(slot, c));
       box.appendChild(grid);
     }
     return box;

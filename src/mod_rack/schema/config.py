@@ -1,3 +1,4 @@
+import json
 from enum import StrEnum
 from pathlib import Path
 from pydantic import BaseModel, Field
@@ -75,6 +76,25 @@ class Config(BaseModel):
     def parse(cls, data: str) -> "Config":
         parsed = tomllib.loads(data)
         return Config.model_validate(parsed)
+
+    def to_toml(self) -> str:
+        """Serialize to TOML (the schema is flat, so no extra writer dependency is needed)."""
+
+        def val(v: object) -> str:
+            if isinstance(v, bool):
+                return "true" if v else "false"
+            if isinstance(v, list):
+                return "[" + ", ".join(val(i) for i in v) + "]"
+            return json.dumps(v, ensure_ascii=False)  # JSON strings are valid TOML basic strings
+
+        def table(header: str, model: BaseModel) -> list[str]:
+            data = model.model_dump(mode="json")
+            return [header, *(f"{k} = {val(v)}" for k, v in data.items()), ""]
+
+        lines = [*table("[hardware]", self.hardware), *table("[rack]", self.rack)]
+        for plugin in self.plugins:
+            lines += table("[[plugins]]", plugin)
+        return "\n".join(lines)
 
     def get_plugin_by_name(self, name: str) -> PluginConfig | None:
         """Find plugin by name (case-insensitive)"""
