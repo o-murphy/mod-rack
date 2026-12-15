@@ -35,6 +35,18 @@
   .knob svg { width:84px; height:84px; display:block; margin:0 auto; }
   .knob .kname { font-size:12px; color:var(--dim); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .knob .kval { font-size:13px; }
+  .addbar { padding:0 10px 10px; }
+  #add { width:100%; padding:14px; font-weight:600; border-style:dashed; }
+  .picker { position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10; display:none; flex-direction:column; }
+  .picker.show { display:flex; }
+  .pk-head { display:flex; gap:8px; padding:10px; background:#181818; }
+  .pk-head input { flex:1; min-width:0; padding:10px; border-radius:8px; border:1px solid #333; background:#222; color:var(--fg); font-size:16px; }
+  .pk-list { flex:1; overflow:auto; padding:10px; }
+  .pk-item { display:flex; gap:10px; align-items:center; padding:8px; border-radius:10px; background:var(--card); margin-bottom:6px; cursor:pointer; }
+  .pk-item:active { background:#2a2a2a; }
+  .pk-item img { width:36px; height:36px; object-fit:contain; flex:0 0 36px; }
+  .pk-name { font-weight:600; }
+  .pk-sub { font-size:12px; color:var(--dim); }
   .empty { padding:16px; color:var(--dim); text-align:center; }
   .log { margin:10px; padding:8px; font:11px monospace; color:var(--dim); max-height:120px; overflow:auto; background:#0b0b0b; border-radius:8px; }
 </style>
@@ -48,6 +60,16 @@
 <div class="status" id="status">не підключено</div>
 
 <div class="chain" id="chain"><div class="empty">Немає слотів</div></div>
+
+<div class="addbar"><button id="add">+ Додати плагін</button></div>
+
+<div class="picker" id="picker">
+  <div class="pk-head">
+    <input id="pk-search" placeholder="Пошук: назва, виробник, категорія" autocomplete="off">
+    <button id="pk-close">✕</button>
+  </div>
+  <div class="pk-list" id="pk-list"></div>
+</div>
 
 <div class="log" id="log"></div>
 
@@ -76,6 +98,7 @@
     slots: new Map(),   // label -> slot
     meta: new Map(),    // uri -> effect JSON from /effect/get
     colors: new Map(),  // uri -> CSS background tinted from the thumbnail
+    catalog: null,      // /effect/list, loaded on first open of the picker
     open: new Set(),    // labels of expanded slots
     dragging: null,
     renderQueued: false,
@@ -96,6 +119,7 @@
     if (!r.ok) throw new Error(`${path} -> ${r.status}`);
     return r.json();
   }
+  function effectList() { return apiGet("/effect/list"); }                      // mod_client.effect_list
   function effectGet(uri) { return apiGet("/effect/get", { uri }); }
   function effectImageUrl(uri) { return `${st.base}/effect/image/thumbnail.png?uri=${encodeURIComponent(uri)}`; }
   function effectAdd(label, uri, x, y) { return apiGet(`/effect/add//graph/${label}`, { uri, x, y }); }
@@ -415,6 +439,79 @@
     box.appendChild(grid);
     return box;
   }
+
+  // ---------- add plugin ----------
+  // Label and coordinates follow Rack._generate_label / GridLayoutManager.get_insertion_coords
+  // (append to the end of the chain: right of the last slot, same row).
+  const BASE_X = 150, BASE_Y = 100, X_STEP = 500, X_MIN_SPACING = 70;
+
+  function labelFromUri(uri) {                       // PluginSlot._label_from_uri
+    const path = uri.split("#")[0].replace(/\/+$/, "");
+    return path.split("/").pop().replace(/[# -]/g, "_");
+  }
+  function newLabel(uri) {                           // Rack._generate_label
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+    let uid = "";
+    for (let i = 0; i < 8; i++) uid += alphabet[Math.floor(Math.random() * alphabet.length)];
+    return `${labelFromUri(uri)}_${uid}`;
+  }
+  function appendCoords() {
+    const list = orderedSlots();
+    if (list.length === 0) return [BASE_X, BASE_Y];
+    const last = list[list.length - 1];
+    return [last.x + X_STEP + X_MIN_SPACING, last.y];
+  }
+
+  async function addPlugin(uri) {
+    const label = newLabel(uri);
+    const [x, y] = appendCoords();
+    closePicker();
+    try {
+      const res = await effectAdd(label, uri, x, y);
+      log(`add ${label}: valid=${res && res.valid} ${res && res.name ? res.name : ""}`);   // MOD then broadcasts `add` over WS
+    } catch (e) { log(`add ${label} failed: ${e.message}`); }
+  }
+
+  const picker = $("picker"), pkList = $("pk-list"), pkSearch = $("pk-search");
+  function catText(e) { return Array.isArray(e.category) ? e.category.join(", ") : (e.category || ""); }
+
+  function renderPicker() {
+    const q = pkSearch.value.trim().toLowerCase();
+    pkList.innerHTML = "";
+    if (!st.catalog) { pkList.innerHTML = '<div class="empty">Завантаження…</div>'; return; }
+    const items = st.catalog
+      .filter(e => !q || `${e.name} ${e.brand} ${catText(e)}`.toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    if (items.length === 0) { pkList.innerHTML = '<div class="empty">Нічого не знайдено</div>'; return; }
+    for (const e of items) {
+      const row = document.createElement("div");
+      row.className = "pk-item";
+      row.innerHTML = '<img loading="lazy" alt=""><div><div class="pk-name"></div><div class="pk-sub"></div></div>';
+      row.querySelector("img").src = effectImageUrl(e.uri);
+      row.querySelector("img").onerror = (ev) => { ev.target.style.visibility = "hidden"; };
+      row.querySelector(".pk-name").textContent = e.name;
+      row.querySelector(".pk-sub").textContent = [e.brand, catText(e)].filter(Boolean).join(" · ");
+      row.addEventListener("click", () => addPlugin(e.uri));
+      pkList.appendChild(row);
+    }
+  }
+  async function openPicker() {
+    picker.classList.add("show");
+    pkSearch.value = "";
+    renderPicker();
+    if (!st.catalog) {
+      try { st.catalog = await effectList(); }
+      catch (e) { log(`effect/list: ${e.message}`); st.catalog = []; }
+      renderPicker();
+    }
+    pkSearch.focus();
+  }
+  function closePicker() { picker.classList.remove("show"); }
+
+  $("add").addEventListener("click", openPicker);
+  $("pk-close").addEventListener("click", closePicker);
+  pkSearch.addEventListener("input", renderPicker);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePicker(); });
 
   $("connect").addEventListener("click", () => {
     if (st.ws && st.ws.readyState === WebSocket.OPEN) st.ws.close(); else connect();
