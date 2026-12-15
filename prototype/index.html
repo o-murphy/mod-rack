@@ -52,7 +52,7 @@
   .name { flex:1; min-width:0; cursor:pointer; padding:8px 4px; }
   .name .lbl { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .name .sub { font-size:12px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--sub); cursor:grab; touch-action:none; user-select:none; border-radius:8px; }
+  .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--sub); cursor:grab; touch-action:pan-y; user-select:none; -webkit-touch-callout:none; border-radius:8px; }
   .grip:active { cursor:grabbing; background:rgba(255,255,255,0.08); }
   .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
   .slot .popclose { display:none; padding:6px 12px; font-size:16px; }
@@ -1037,14 +1037,33 @@
     applyTint();
 
     el.querySelector(".grip").addEventListener("pointerdown", (e) => {
-      if (st.open.size) {                 // collapse everything so the list is short and easy to reorder
-        const top0 = el.getBoundingClientRect().top;
-        st.open.clear(); saveOpen();
-        renderChain();
-        window.scrollBy(0, el.getBoundingClientRect().top - top0);   // keep the dragged card under the pointer
-      }
-      const { list, nSig } = displaySlots(), from = list.indexOf(slot);
-      startDrag(e, el, list, from, from < nSig ? [0, nSig - 1] : [nSig, list.length - 1]);      // a slot stays inside its own group
+      const grip = e.currentTarget, pid = e.pointerId;
+      const begin = (y) => {
+        if (st.open.size) {                 // collapse everything so the list is short and easy to reorder
+          const top0 = el.getBoundingClientRect().top;
+          st.open.clear(); saveOpen();
+          renderChain();
+          window.scrollBy(0, el.getBoundingClientRect().top - top0);   // keep the dragged card under the pointer
+        }
+        const { list, nSig } = displaySlots(), from = list.indexOf(slot);
+        startDrag({ preventDefault() {}, currentTarget: grip, pointerId: pid, clientY: y }, el, list, from,
+                  from < nSig ? [0, nSig - 1] : [nSig, list.length - 1]);      // a slot stays inside its own group
+      };
+      if (e.pointerType === "mouse") { e.preventDefault(); return begin(e.clientY); }
+      // touch/pen: hold ~350 ms to start dragging, so scrolling over the handle doesn't reorder
+      let y = e.clientY, x0 = e.clientX, armed = true;
+      const stop = () => { armed = false; clearTimeout(t); grip.removeEventListener("pointermove", mv);
+        grip.removeEventListener("pointerup", stop); grip.removeEventListener("pointercancel", stop); };
+      const mv = (ev) => { y = ev.clientY; if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - e.clientY) > 10) stop(); };
+      const t = setTimeout(() => {
+        if (!armed) return;
+        stop();
+        if (navigator.vibrate) navigator.vibrate(15);
+        begin(y);
+      }, 350);
+      grip.addEventListener("pointermove", mv);
+      grip.addEventListener("pointerup", stop);
+      grip.addEventListener("pointercancel", stop);
     });
     // long press (or right click) on the header -> action menu
     const headEl = el.querySelector(".head");
@@ -1267,6 +1286,8 @@
     scheduleRender();
   }
 
+  // once a drag is active, stop the page from scrolling under the finger
+  document.addEventListener("touchmove", (ev) => { if (st.reorder && ev.cancelable) ev.preventDefault(); }, { passive: false });
   // drag by the ⠿ handle (pointer events -> mouse + touch)
   function startDrag(e, card, list, from, bounds = [0, list.length - 1]) {
     e.preventDefault();
