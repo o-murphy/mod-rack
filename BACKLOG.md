@@ -165,6 +165,15 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   **TypeScript**: all modules are `.ts` (shared types in `types.ts`; `npm run typecheck` = `tsc`, clean; Node runs the `.ts` tests directly, esbuild strips the types;
   `erasableSyntaxOnly`, so no enums). Typing is loose (`strict` off) and `main.ts` still has `any` casts: tighten as it is split.
   Remember to run `npm run build` before committing a change to `src/`.
+  **Handoff (for the agent doing the `rack.ts` step on another machine)**: branch `fix/plugin-log-format`, everything is pushed, working tree was clean.
+  Setup: `cd web && npm install`; checks: `npm run typecheck && npm run lint && npm test && npm run build` (all clean, 29 tests). `public/` is committed:
+  rebuild before committing. Dev server: `cd web && uv run serve.py --port 8080` (proxy to the MOD host on :18181; the live board is the user's, restore anything you change).
+  `rack.ts` = cards (`cards` map, `makeCard`/render, header long-press menu, grip drag-reorder, popup) out of `src/js/main.ts` (~900 lines; the
+  wiring pattern is `createX({ st, ... })` like `picker.ts` / `sheets.ts`). Keep the DOM/CSS unchanged: compare the rendered rack before/after
+  (collapsed, expanded, Rack style, bypass, drag, popup), then tighten the `any` casts in `main.ts`. After that: modgui / meters / status chips.
+  Constraints: never touch `main`; commit/push only when the user asks, without a `Co-Authored-By` trailer; UI text in English.
+- [ ] [P3] Patchbay view: jacks (outputs on top, inputs below) joined by hanging cables (rope physics, plugs, LEDs). Draft: `web/experiments/patchbay.html`
+  (standalone, not wired to the app; the user liked the look). Idea: an alternative to the graph for editing links.
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
