@@ -27,8 +27,8 @@
   .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--dim); cursor:grab; touch-action:none; user-select:none; border-radius:8px; }
   .grip:active { cursor:grabbing; background:rgba(255,255,255,0.08); }
   .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
-  .slot.drop-before { box-shadow:0 -3px 0 var(--accent); }
-  .slot.drop-after { box-shadow:0 3px 0 var(--accent); }
+  .chain.sorting .slot:not(.dragging) { transition:transform .18s ease; }
+  .slot.settling { transition:transform .18s ease; }
   .slot-actions { display:flex; justify-content:flex-end; padding:0 12px 12px; }
   .del { background:#4a1d1d; color:#ffb4b4; border-color:transparent; padding:10px 16px; }
   .bypass { min-width:96px; padding:12px 0; font-weight:600; background:var(--on); color:#fff; border-color:transparent; }
@@ -381,30 +381,45 @@
     card.classList.add("dragging");
     grip.setPointerCapture(e.pointerId);
 
-    const clear = () => cards.forEach((c) => c.classList.remove("drop-before", "drop-after"));
+    const GAP = 8, H = rects[from].height + GAP;
+    const chain = $("chain");
+    chain.classList.add("sorting");
+    const shiftOthers = () => cards.forEach((c, i) => {
+      let d = 0;
+      if (to > from && i > from && i <= to) d = -H;
+      if (to < from && i >= to && i < from) d = H;
+      if (i !== from) c.style.transform = d ? `translateY(${d}px)` : "";
+    });
+    // where the dragged card rests once dropped (heights of cards may differ)
+    const restOffset = () => to > from ? rects[to].bottom - rects[from].height - rects[from].top
+                          : to < from ? rects[to].top - rects[from].top : 0;
     const move = (ev) => {
-      const dy = ev.clientY - startY;
-      card.style.transform = `translateY(${dy}px)`;
-      const mid = rects[from].top + rects[from].height / 2 + dy;
+      card.style.transform = `translateY(${ev.clientY - startY}px)`;
+      const mid = rects[from].top + rects[from].height / 2 + (ev.clientY - startY);
       to = from;
       rects.forEach((r, i) => {
         if (i < from && mid < r.top + r.height / 2) to = Math.min(to, i);
         if (i > from && mid > r.top + r.height / 2) to = Math.max(to, i);
       });
-      clear();
-      if (to < from) cards[to].classList.add("drop-before");
-      else if (to > from) cards[to].classList.add("drop-after");
+      shiftOthers();
+    };
+    const finish = (cancel) => {
+      chain.classList.remove("sorting");
+      cards.forEach((c) => { c.style.transform = ""; c.classList.remove("settling"); });
+      card.classList.remove("dragging");
+      st.reorder = false;
+      if (!cancel) reorderSlots(list, from, to);
+      if (st.renderPending) { st.renderPending = false; scheduleRender(); }
     };
     const end = (ev) => {
       grip.removeEventListener("pointermove", move);
       grip.removeEventListener("pointerup", end);
       grip.removeEventListener("pointercancel", end);
-      st.reorder = false;
-      clear();
-      card.classList.remove("dragging");
-      card.style.transform = "";
-      if (ev.type !== "pointercancel") reorderSlots(list, from, to);
-      if (st.renderPending) { st.renderPending = false; scheduleRender(); }
+      if (ev.type === "pointercancel") return finish(true);
+      // glide the dragged card into its slot, then commit
+      card.classList.add("settling");
+      card.style.transform = `translateY(${restOffset()}px)`;
+      setTimeout(() => finish(false), 190);
     };
     grip.addEventListener("pointermove", move);
     grip.addEventListener("pointerup", end);
