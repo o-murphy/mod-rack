@@ -17,11 +17,11 @@
   .tabs button { flex:1; padding:9px; font-weight:600; background:#222; color:#bbb; border:1px solid #333; }
   .tabs button.on { background:var(--accent); color:#1a1200; border-color:transparent; }
   #view-mod { display:none; }
-  /* the official UI is drawn smaller: the frame is made 1/z larger and scaled down by z (--modzoom, ?modzoom=0.7) */
+  /* the official UI is drawn smaller: the frame is made 1/z larger and scaled down by z (--modzoom: from the window width, or ?modzoom=) */
   #view-mod { --z:var(--modzoom, 0.7); overflow:hidden; height:calc(100dvh - var(--hdr, 120px) - var(--ftr, 0px)); }
   #view-mod iframe { display:block; width:calc(100% / var(--z)); height:calc((100dvh - var(--hdr, 120px) - var(--ftr, 0px)) / var(--z)); border:0; background:#000; transform:scale(var(--z)); transform-origin:0 0; }
   body[data-view="mod"] #view-mod { display:block; }
-  body[data-view="mod"] #chain, body[data-view="mod"] #add, body[data-view="mod"] #status { display:none; }
+  body[data-view="mod"] #chain, body[data-view="mod"] footer, body[data-view="mod"] #status { display:none; }
   .stats { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
   .chip { position:relative; overflow:hidden; font-size:12px; line-height:1; padding:7px 10px; border-radius:8px; background:#262626; color:#ddd; border:0; white-space:nowrap; }
   .chip[hidden] { display:none; }
@@ -1339,8 +1339,15 @@
     try { sessionStorage.setItem("view", v); } catch (e) {}
   }
   new ResizeObserver(() => document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px")).observe(document.querySelector("footer"));
-  { const z = parseFloat(new URLSearchParams(location.search).get("modzoom"));
-    if (z > 0.3 && z <= 1.5) document.documentElement.style.setProperty("--modzoom", z); }
+  // scale of the official UI: the frame always "sees" ~MODUI_W px of width (1.0 on a desktop window, smaller on phones)
+  const MODUI_W = Number(new URLSearchParams(location.search).get("modw")) || 1100;
+  const fixedZoom = parseFloat(new URLSearchParams(location.search).get("modzoom"));     // ?modzoom=0.7 forces a value
+  function applyModZoom() {
+    const z = fixedZoom > 0.2 && fixedZoom <= 1.5 ? fixedZoom : Math.min(1, Math.max(0.35, window.innerWidth / MODUI_W));
+    document.documentElement.style.setProperty("--modzoom", z.toFixed(3));
+  }
+  window.addEventListener("resize", applyModZoom);
+  applyModZoom();
   $("tabs").addEventListener("click", (e) => { if (e.target.dataset.view) setView(e.target.dataset.view); });
   window.addEventListener("resize", () => setView(document.body.dataset.view || "rack"));
 
