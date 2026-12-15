@@ -15,5 +15,8 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0"
   },
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "smol-toml": "^1.9.1"
+  }
 }
