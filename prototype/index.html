@@ -93,6 +93,10 @@
   .meter.bipolar .mbar::after { content:""; position:absolute; top:0; bottom:0; left:calc(var(--zero, 50%)); width:1px; background:rgba(255,255,255,0.5); }
   .meter .mval { text-align:right; color:#fff; font-weight:600; font-variant-numeric:tabular-nums; }
   .ctl { flex:0 0 calc((100% - 3 * var(--g)) / 4); max-width:92px; text-align:center; user-select:none; }
+  .enums { display:flex; flex-direction:column; gap:10px; padding-top:10px; }
+  .enums .ctl { flex:none; width:100%; max-width:none; text-align:left; display:flex; flex-direction:column; }
+  .enums .ctl .kname { order:-1; margin:0 0 4px; } .enums .ctl .kval { display:none; } .enums .ctl .area { height:auto; }
+  .grp { font-size:12px; color:var(--sub); text-transform:uppercase; letter-spacing:.06em; padding:14px 0 2px; border-bottom:1px solid rgba(255,255,255,0.1); }
   .ctl.wide { flex-basis:calc((100% - 3 * var(--g)) / 2 + var(--g)); max-width:none; }
   .ctl .area { height:72px; display:flex; align-items:center; justify-content:center; }
   .ctl .kval { font-size:13px; color:#fff; font-weight:600; min-height:17px; }
@@ -684,6 +688,7 @@
         symbol: p.symbol,
         name: p.name || p.symbol,
         kind, points,
+        group: ((data.portGroups || []).find((g) => g.uri && g.uri === p.group) || {}).name || "",      // LV2 port group name, when the plugin declares one
         inPanel: panelSyms.size === 0 || panelSyms.has(p.symbol),
         integer: props.includes("integer") || props.includes("enumeration"),
         log: props.includes("logarithmic") && min > 0 && max > min,
@@ -1558,10 +1563,23 @@
       const all = [...slot.controls.values()];
       const panel = all.filter((c) => c.inPanel);
       const showAll = st.allParams.has(slot.uri) || panel.length === 0;       // no panel info -> show everything
-      const grid = document.createElement("div");
-      grid.className = "knobs" + (st.sliders ? " sl" : "");
-      for (const c of (showAll ? all : panel)) grid.appendChild(makeControl(slot, c));
-      box.appendChild(grid);
+      // sorted by kind so rows never mix cells of different heights: knobs (or sliders), then switches / buttons, then lists (full width);
+      // port groups declared by the plugin (few do) become sections
+      const list = showAll ? all : panel, groups = new Map();
+      for (const c of list) { const k = c.group || ""; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(c); }
+      const named = [...groups.keys()].some((k) => k);
+      for (const [name, items] of groups) {
+        if (named && name) { const h = document.createElement("div"); h.className = "grp"; h.textContent = name; box.appendChild(h); }
+        const part = (cls, pick) => {
+          const sel = items.filter(pick); if (!sel.length) return;
+          const g = document.createElement("div"); g.className = cls;
+          for (const c of sel) g.appendChild(makeControl(slot, c));
+          box.appendChild(g);
+        };
+        part("knobs" + (st.sliders ? " sl" : ""), (c) => c.kind === "knob");
+        part("knobs sw", (c) => c.kind === "toggle" || c.kind === "trigger");
+        part("enums", (c) => c.kind === "enum");
+      }
       const extra = all.length - panel.length;
       if (extra > 0 && panel.length > 0) {                                   // the MOD panel hides some parameters
         const more = document.createElement("button");
