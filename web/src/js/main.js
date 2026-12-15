@@ -658,7 +658,8 @@ import { createState, newSlot, applyMeta as applyMetaData, ATOM_PATH } from "./m
       if (e.pointerType === "mouse") { e.preventDefault(); return begin(e.clientY); }
       // touch/pen: hold ~350 ms to start dragging, so scrolling over the handle doesn't reorder
       let y = e.clientY, x0 = e.clientX, armed = true;
-      const stop = () => { armed = false; clearTimeout(t); grip.removeEventListener("pointermove", mv);
+      grip.classList.add("holding");
+      const stop = () => { armed = false; clearTimeout(t); grip.classList.remove("holding"); grip.removeEventListener("pointermove", mv);
         grip.removeEventListener("pointerup", stop); grip.removeEventListener("pointercancel", stop); };
       const mv = (ev) => { y = ev.clientY; if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - e.clientY) > 10) stop(); };
       const t = setTimeout(() => {
