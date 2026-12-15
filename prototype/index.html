@@ -131,26 +131,20 @@
   .drawer { position:fixed; top:0; bottom:0; right:0; width:min(440px, 92vw); z-index:30; background:#151515; border-left:1px solid #333; display:flex; flex-direction:column; transform:translateX(100%); transition:transform .22s ease; }
   body.log-open #logdrawer, body.graph-open #graphdrawer { transform:none; }
   body.log-open .drawer-bg, body.graph-open .drawer-bg { opacity:1; pointer-events:auto; }
-  .graph { padding:14px 12px; overflow:auto; flex:1; }
-  /* the chain is one continuous wire with the plugins strung on it; it snakes: -> then down, <- then down, ... */
-  .graph { --wire:#9a9a9a; --nh:46px; --gap:16px; }
-  .grow { position:relative; display:flex; align-items:center; height:var(--nh); margin-bottom:var(--gap); }
-  .grow::before { content:""; position:absolute; left:var(--wl, 0); right:var(--wr, 0); top:50%; height:2px; margin-top:-1px; background:var(--wire); }
-  .grow.rev { flex-direction:row-reverse; }
-  .grow.bl { padding-left:16px; } .grow.br { padding-right:16px; }
-  /* where the wire turns, the rounded elbow carries it: the straight line must stop at the elbow, not poke out past the curve */
-  .grow.bl::before { left:var(--wl, 16px); } .grow.br::before { right:var(--wr, 16px); }
-  .gnode { position:relative; z-index:1; flex:1 1 0; min-width:0; height:var(--nh); padding:0 6px; box-sizing:border-box; border-radius:10px; background:var(--card); border:1px solid rgba(255,255,255,0.22); text-align:center; font-size:12px; line-height:1.2; cursor:pointer; overflow:hidden; display:flex; align-items:center; justify-content:center; word-break:break-word; text-shadow:0 1px 2px rgba(0,0,0,0.7); }
-  .gnode span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-  .gnode.byp { filter:grayscale(0.85) brightness(0.65); text-decoration:line-through; }   /* dimmed but opaque: the wire must not show through */
-  .gnode.io { flex:0 0 auto; width:38px; padding:0; border-radius:50%; height:38px; background:#151515; border:2px solid var(--wire); color:var(--sub); font-size:11px; cursor:default; }
-  .garr { position:relative; z-index:1; flex:0 0 22px; height:var(--nh); }
-  .garr::after { content:""; position:absolute; left:50%; top:50%; margin:-5px 0 0 -4px; border-style:solid; border-width:5px 0 5px 8px; border-color:transparent transparent transparent var(--wire); }
-  .grow.rev .garr::after { margin-left:-4px; border-width:5px 8px 5px 0; border-color:transparent var(--wire) transparent transparent; }
-  .gempty { flex:1 1 0; min-width:0; }
-  .gelbow { position:absolute; top:50%; height:calc(var(--nh) + var(--gap)); width:16px; border:2px solid var(--wire); box-sizing:border-box; pointer-events:none; }
-  .gelbow.r { right:0; border-left:0; border-radius:0 10px 10px 0; }
-  .gelbow.l { left:0; border-right:0; border-radius:10px 0 0 10px; }
+  .graph { padding:14px 12px; overflow:auto; flex:1; --wire:#9a9a9a; }
+  #gsvg { display:block; width:100%; height:auto; }
+  #gsvg .edge { fill:none; stroke:var(--wire); stroke-width:2; }
+  #gsvg .edge.tap { stroke-dasharray:6 4; }
+  #gsvg .node { cursor:pointer; }
+  #gsvg .node rect { fill:var(--card); stroke:rgba(255,255,255,0.28); stroke-width:1.2; }
+  #gsvg .node.sink rect { stroke-dasharray:6 4; }
+  #gsvg .node.io { cursor:default; } #gsvg .node.io circle { fill:#151515; stroke:var(--wire); stroke-width:2; }
+  #gsvg text { fill:#eee; font-size:12px; text-anchor:middle; pointer-events:none; font-family:system-ui,sans-serif; }
+  #gsvg .node.io text { fill:#cfcfcf; font-size:11px; }
+  #gsvg .node.byp { opacity:0.5; } #gsvg .node.byp text { text-decoration:line-through; }
+  #gsvg .mix { fill:#f0a030; font-size:12px; text-anchor:end; }
+  .gloose { margin-top:10px; } .gloose-t { font-size:12px; color:var(--sub); margin-bottom:6px; }
+  .gloose-l { display:flex; flex-wrap:wrap; gap:6px; } .gloose-l button { flex:0 0 calc(50% - 3px); font-size:12px; padding:8px; }
   .dr-head { display:flex; align-items:center; gap:8px; padding:10px; border-bottom:1px solid #2a2a2a; }
   .dr-sp { flex:1; }
   .log { flex:1; margin:0; padding:10px; font:11px/1.4 monospace; color:#bbb; overflow:auto; white-space:pre-wrap; background:#0b0b0b; }
@@ -252,6 +246,8 @@
     open: new Set(),    // labels of expanded slots
     dragging: null,
     allParams: new Set(prefLoad("allParams", [])), // plugin uris whose standard view shows every parameter (not only the MOD panel ones)
+    hw: new Map(),      // hardware ports: path -> { kind: "audio"|"midi", dir: 0|1 }
+    edges: new Set(),   // "src dst" port paths, exactly as MOD announces them (connect / disconnect)
     allowed: null,      // Set of plugin URIs the router whitelist accepts; null = router unknown (nothing greyed out)
     skin: new Map(prefLoad("skin", [])),   // plugin uri -> "mod" | "generic"; unset = the standard view
     skinH: new Map(prefLoad("skinH", [])),   // plugin uri -> last fitted panel height (initial size while loading)
@@ -266,44 +262,155 @@
   const setLog = (open) => { document.body.classList.toggle("log-open", open); if (open) setGraph(false); };
   // ---------- graph: the chain as a snake (left->right, then right->left, ...) ----------
   const setGraph = (open) => { document.body.classList.toggle("graph-open", open); if (open) { document.body.classList.remove("log-open"); refreshGraph(); } };
+  // port path ("inst/sym" or a hardware port) -> "audio" | "midi" | "cv"
+  function portKind(path) {
+    const hw = st.hw.get(path); if (hw) return hw.kind;
+    const [inst, sym] = path.split("/"), sl = st.slots.get(inst), ports = sl && (st.meta.get(sl.uri) || {}).ports;
+    if (!ports) return "audio";
+    for (const k of ["audio", "midi", "cv"]) for (const d of ["input", "output"]) if (((ports[k] || {})[d] || []).some((q) => q.symbol === sym)) return k;
+    return "audio";
+  }
+  // node id of a port: the plugin instance, or IN / OUT for the audio hardware ports
+  function nodeOf(path) {
+    const hw = st.hw.get(path);
+    if (hw) return hw.dir === 0 ? "IN" : "OUT";
+    return path.split("/")[0];
+  }
+  // the real graph, from the connections MOD announces (connect / disconnect), not from the rack order
+  function buildGraph() {
+    const succ = new Map(), mixed = new Set(), srcCount = new Map();
+    for (const e of st.edges) {
+      const [s, d] = e.split(" ");
+      if (portKind(s) !== "audio" || portKind(d) !== "audio") continue;
+      const a = nodeOf(s), b = nodeOf(d);
+      if (a === b) continue;
+      if (!succ.has(a)) succ.set(a, new Set());
+      succ.get(a).add(b);
+      srcCount.set(d, (srcCount.get(d) || 0) + 1);
+    }
+    for (const [d, n] of srcCount) if (n > 1) mixed.add(nodeOf(d));               // several sources into one port (a mix / mono sum)
+    const level = new Map([["IN", 0]]);
+    for (let pass = 0; pass < 64; pass++) {                                        // level = longest path from IN (pass cap guards loops)
+      let ch = false;
+      for (const [a, set] of succ) if (level.has(a)) for (const b of set) {
+        if (b === "IN") continue;
+        if (!(level.get(b) >= level.get(a) + 1)) { level.set(b, level.get(a) + 1); ch = true; }
+      }
+      if (!ch) break;
+    }
+    if (!level.has("OUT")) level.set("OUT", 1);
+    const maxL = Math.max(...level.values());
+    if (level.get("OUT") < maxL) level.set("OUT", maxL);                          // the output is the last row
+    const ids = [...level.keys()];
+    const sinks = new Set(ids.filter((n) => n !== "IN" && n !== "OUT" && !(succ.get(n) && succ.get(n).size)));   // a tap: signal does not continue
+    const loose = orderedSlots().map((s) => s.label).filter((l) => !level.has(l));
+    const edges = [];
+    for (const [a, set] of succ) for (const b of set) if (level.has(a) && level.has(b) && level.get(b) > level.get(a)) edges.push([a, b]);
+    return { level, edges, mixed, sinks, loose, any: succ.size > 0 };
+  }
+
+  // Layered layout in the spirit of the contract graph editor (level = longest path; a long link gets a "dummy" in each
+  // level it crosses so nodes make room; order inside a level by barycentres), laid out as a SNAKE: levels run left->right,
+  // then right->left on the next row, and so on. Links turn at the row ends with a rounded U-turn.
+  function layoutGraph(g, boxW) {
+    const levels = [], item = new Map(), rank = new Map(orderedSlots().map((s, i) => [s.label, i]));
+    const add = (key, lv, node) => { const it = { key, lv, node, up: [], down: [] }; item.set(key, it); (levels[lv] ||= []).push(it); return it; };
+    for (const [id, l] of g.level) add(id, l, id);
+    const links = [];
+    for (const [a, b] of g.edges) {
+      let prev = item.get(a); const chain = [prev];
+      for (let l = g.level.get(a) + 1; l < g.level.get(b); l++) { const d = add(a + ">" + b + "@" + l, l, null); prev.down.push(d); d.up.push(prev); chain.push(d); prev = d; }
+      const to = item.get(b); prev.down.push(to); to.up.push(prev); chain.push(to);
+      links.push({ chain, a, b });
+    }
+    levels.forEach((r) => r.sort((x, y) => (rank.get(x.node) ?? 1e6) - (rank.get(y.node) ?? 1e6)));
+    const index = () => levels.forEach((r) => r.forEach((it, i) => { it.pos = i; }));
+    const bary = (it, side) => it[side].length ? it[side].reduce((s, o) => s + o.pos, 0) / it[side].length : it.pos;
+    index();
+    for (let sweep = 0; sweep < 8; sweep++) {
+      const down = sweep % 2 === 0;
+      (down ? levels.slice(1) : levels.slice(0, -1).reverse()).forEach((r) => { r.sort((x, y) => bary(x, down ? "up" : "down") - bary(y, down ? "up" : "down")); index(); });
+    }
+    const NW = 104, NH = 38, IO = 40, DH = 12, GAP = 30, VG = 8, ROWG = 14, MARGIN = 30;
+    const wOf = (it) => !it.node ? 10 : it.node === "IN" || it.node === "OUT" ? IO : NW;
+    const hOf = (it) => !it.node ? DH : it.node === "IN" || it.node === "OUT" ? IO : NH;
+    const usable = Math.max(NW, boxW) - 2 * MARGIN;
+    const per = Math.max(1, Math.floor((usable + GAP) / (NW + GAP)));
+    const W = 2 * MARGIN + per * NW + (per - 1) * GAP;
+    const nRows = Math.ceil(levels.length / per), rowH = [], rowY = [];
+    for (let r = 0; r < nRows; r++) rowH[r] = Math.max(...levels.slice(r * per, r * per + per).map((lv) => lv.reduce((s, it) => s + hOf(it), 0) + (lv.length - 1) * VG));
+    let y = 8; for (let r = 0; r < nRows; r++) { rowY[r] = y + rowH[r] / 2; y += rowH[r] + ROWG; }
+    levels.forEach((lv, li) => {
+      const r = Math.floor(li / per), j = li % per, rev = r % 2 === 1;
+      const cx = rev ? W - MARGIN - NW / 2 - j * (NW + GAP) : MARGIN + NW / 2 + j * (NW + GAP);
+      let yy = rowY[r] - (lv.reduce((s, it) => s + hOf(it), 0) + (lv.length - 1) * VG) / 2;
+      lv.forEach((it) => { it.x = cx; it.y = yy + hOf(it) / 2; it.row = r; it.rev = rev; yy += hOf(it) + VG; });
+    });
+    return { levels, links, W, H: y - ROWG + 8, NW, NH, wOf, hOf, per };
+  }
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const sv = (tag, attrs = {}, kids = []) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); kids.forEach((c) => c && e.appendChild(c)); return e; };
+  const wrap2 = (s, n = 15) => {                                                   // up to two lines
+    if (s.length <= n) return [s];
+    const w = s.split(/\s+/); let a = "", i = 0;
+    while (i < w.length && (a + " " + w[i]).trim().length <= n) a = (a + " " + w[i++]).trim();
+    const rest = w.slice(i).join(" ");
+    return [a || s.slice(0, n), rest.length > n ? rest.slice(0, n - 1) + "…" : rest].filter(Boolean);
+  };
   function refreshGraph() {
     if (!document.body.classList.contains("graph-open")) return;
-    const box = $("graph"), list = orderedSlots();
-    const per = Math.max(2, Math.floor((box.clientWidth || 360) / 96));        // plugin cells per row
-    const cells = [{ io: "IN" }, ...list.map((s) => ({ slot: s })), { io: "OUT" }];
+    const box = $("graph"), g = buildGraph();
     box.innerHTML = "";
-    for (let i = 0, r = 0; i < cells.length; i += per, r++) {
-      const rev = r % 2 === 1, row = document.createElement("div");
-      const part = cells.slice(i, i + per), last = i + per >= cells.length;
-      // the wire turns down at the row's end side (right for ->, left for <-) and arrives at the next row's start side
-      const endSide = rev ? "l" : "r", startSide = rev ? "r" : "l";
-      row.className = "grow" + (rev ? " rev" : "") + (!last ? " b" + endSide : "") + (r > 0 ? " b" + startSide : "");
-      part.forEach((c, k) => {
-        const n = document.createElement("div");
-        if (c.io) { n.className = "gnode io"; n.textContent = c.io; }
-        else {
-          n.className = "gnode" + (c.slot.bypassed ? " byp" : "");
-          const tint = st.colors.get(c.slot.uri); if (tint) n.style.background = tint;
-          const sp = document.createElement("span"); sp.textContent = c.slot.name || c.slot.label; n.appendChild(sp);
-          n.title = c.slot.label;
-          n.addEventListener("click", () => {
-            setGraph(false);
-            const card = cards.get(c.slot.label);
-            if (card) card.el.scrollIntoView({ block: "start", behavior: "smooth" });
-          });
+    if (!g.any) { box.innerHTML = '<div class="empty">Немає з\'єднань (MOD ще не повідомив граф)</div>'; return; }
+    const L = layoutGraph(g, Math.min(box.clientWidth - 24 || 360, 420)), { NW, NH } = L;
+    const turns = new Map();                                                       // lanes for the U-turns between two rows
+    const R = 10;
+    const edges = L.links.map(({ chain, b }) => {
+      let d = "";
+      for (let i = 0; i < chain.length - 1; i++) {
+        const p = chain[i], q = chain[i + 1], dir = p.rev ? -1 : 1;
+        const px = p.x + dir * L.wOf(p) / 2, py = p.y;
+        if (p.row === q.row) {                                                      // same row: a smooth S-curve
+          const qx = q.x - dir * L.wOf(q) / 2, qy = q.y - 0, k = Math.max(12, Math.abs(qx - px) / 2) * dir;
+          const tail = q.node ? 1 : 0;
+          d += (i ? "" : `M${px},${py}`) + ` C${px + k},${py} ${qx - k},${qy} ${qx - dir * tail},${qy}`;
+        } else {                                                                    // next row: round the corner at the end of the row
+          const key = p.row, lane = turns.get(key) || 0; turns.set(key, lane + 1);
+          const lx = dir > 0 ? L.W - 26 + 6 * lane + 4 : 26 - 6 * lane - 4;
+          const qx = q.x + dir * L.wOf(q) / 2, s = dir, qy = q.y;
+          d += (i ? "" : `M${px},${py}`) + ` H${lx - s * R} Q${lx},${py} ${lx},${py + R} V${qy - R} Q${lx},${qy} ${lx - s * R},${qy} H${qx + s}`;
         }
-        row.appendChild(n);
-        if (k < part.length - 1) { const a = document.createElement("div"); a.className = "garr"; row.appendChild(a); }
-      });
-      for (let k = part.length; k < per; k++) { row.appendChild(Object.assign(document.createElement("div"), { className: "gempty" })); }
-      if (!last) row.appendChild(Object.assign(document.createElement("div"), { className: "gelbow " + endSide }));
-      box.appendChild(row);
-      if (last) {                                     // the wire ends at OUT, not at the empty cells after it
-        const rr = row.getBoundingClientRect();
-        const ob = [...row.querySelectorAll(".gnode.io")].pop().getBoundingClientRect(), cx = ob.left + ob.width / 2;
-        if (rev) row.style.setProperty("--wl", Math.max(0, cx - rr.left) + "px");
-        else row.style.setProperty("--wr", Math.max(0, rr.right - cx) + "px");
       }
+      return sv("path", { class: "edge" + (g.sinks.has(b) ? " tap" : ""), d, "marker-end": "url(#garrow)" });
+    });
+    const nodes = [];
+    for (const r of L.levels) for (const it of r) {
+      if (!it.node) continue;
+      const id = it.node, slot = st.slots.get(id), io = id === "IN" || id === "OUT";
+      const cls = "node" + (io ? " io" : "") + (slot && slot.bypassed ? " byp" : "") + (g.sinks.has(id) ? " sink" : "");
+      const n = sv("g", { class: cls, transform: `translate(${it.x},${it.y})` });
+      if (io) { n.appendChild(sv("circle", { r: 22 })); const tx = sv("text", { y: 4 }); tx.textContent = id; n.appendChild(tx); }
+      else {
+        const tint = slot && st.colors.get(slot.uri);
+        n.appendChild(sv("rect", { x: -NW / 2, y: -NH / 2, width: NW, height: NH, rx: 10, ...(tint ? { style: `fill:${tint}` } : {}) }));
+        const lines = wrap2((slot && (slot.name || slot.label)) || id);
+        lines.forEach((s, i) => { const tx = sv("text", { y: lines.length === 1 ? 4 : i * 14 - 2 }); tx.textContent = s; n.appendChild(tx); });
+        if (g.mixed.has(id)) { const m = sv("text", { class: "mix", x: NW / 2 - 6, y: -NH / 2 + 13 }); m.textContent = "Σ"; n.appendChild(m); }
+        n.appendChild(sv("title")).textContent = id + (g.mixed.has(id) ? " — кілька джерел в одному вході (суміш)" : "");
+        n.addEventListener("click", () => { setGraph(false); const card = cards.get(id); if (card) card.el.scrollIntoView({ block: "start", behavior: "smooth" }); });
+      }
+      nodes.push(n);
+    }
+    const svg = sv("svg", { id: "gsvg", viewBox: `0 0 ${L.W} ${L.H}` }, [
+      sv("defs", {}, [sv("marker", { id: "garrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: "userSpaceOnUse", orient: "auto" }, [sv("path", { d: "M0,0 L10,5 L0,10 z", fill: "#9a9a9a" })])]),
+      ...edges, ...nodes]);
+    box.appendChild(svg);
+    if (g.loose.length) {
+      const l = document.createElement("div"); l.className = "gloose";
+      l.innerHTML = '<div class="gloose-t">Без звукових з\'єднань</div>';
+      const w = document.createElement("div"); w.className = "gloose-l";
+      g.loose.forEach((id) => { const s = st.slots.get(id), b = document.createElement("button"); b.textContent = (s && (s.name || s.label)) || id; b.addEventListener("click", () => { setGraph(false); const c = cards.get(id); if (c) c.el.scrollIntoView({ block: "start", behavior: "smooth" }); }); w.appendChild(b); });
+      l.appendChild(w); box.appendChild(l);
     }
   }
   $("graphbtn").addEventListener("click", () => setGraph(!document.body.classList.contains("graph-open")));
@@ -369,6 +476,11 @@
       case "transport":      // transport <rolling 0|1> <beats per bar> <bpm> <sync mode>
         return { type: "transport", rolling: Number(parts[1]) !== 0, bpb: parseFloat(parts[2]), bpm: parseFloat(parts[3]) };
       case "loading_start": return { type: "loadingStart" };
+      case "add_hw_port":    // add_hw_port /graph/capture_1 audio 0 Capture_1 1   (dir 0 = source/capture, 1 = sink/playback)
+        return parts[1] ? { type: "hwPort", path: stripPrefix(parts[1]), kind: parts[2], dir: Number(parts[3]) } : null;
+      case "remove_hw_port": return parts[1] ? { type: "hwPortRemove", path: stripPrefix(parts[1]) } : null;
+      case "connect": case "disconnect":      // connect /graph/<a>/<port> /graph/<b>/<port>   (replayed for the whole graph on connect)
+        return parts[2] ? { type: parts[0], src: stripPrefix(parts[1]), dst: stripPrefix(parts[2]) } : null;
       default: return null;  // stats, transport, add_hw_port, connect, ...
     }
   }
@@ -512,16 +624,27 @@
       if (o) { o.value = ev.value; if (o.redraw) o.redraw(); }
       return;
     }
+    if (ev.type === "connect" || ev.type === "disconnect" || ev.type === "hwPort" || ev.type === "hwPortRemove") {
+      if (ev.type === "connect") st.edges.add(ev.src + " " + ev.dst);
+      else if (ev.type === "disconnect") st.edges.delete(ev.src + " " + ev.dst);
+      else if (ev.type === "hwPort") st.hw.set(ev.path, { kind: ev.kind, dir: ev.dir });
+      else st.hw.delete(ev.path);
+      refreshGraph();
+      return;
+    }
     switch (ev.type) {
       case "loadingStart":
-        st.slots.clear();
+        st.slots.clear(); st.edges.clear();
         break;
       case "add":
         ensureSlot(ev.label, ev.uri, ev.x, ev.y, ev.bypassed);
         loadMeta(ev.uri);
         break;
-      case "remove": st.slots.delete(ev.label); st.open.delete(ev.label); break;
-      case "removeAll": st.slots.clear(); st.open.clear(); break;
+      case "remove":
+        st.slots.delete(ev.label); st.open.delete(ev.label);
+        for (const k of [...st.edges]) if (k.split(" ").some((p) => p.split("/")[0] === ev.label)) st.edges.delete(k);
+        break;
+      case "removeAll": st.slots.clear(); st.open.clear(); st.edges.clear(); break;
       case "pos": {
         const s = st.slots.get(ev.label);
         if (!s) break;
