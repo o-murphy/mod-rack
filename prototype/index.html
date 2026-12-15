@@ -243,8 +243,10 @@
       case "removeAll": st.slots.clear(); st.open.clear(); break;
       case "pos": {
         const s = st.slots.get(ev.label);
-        if (s) { s.x = ev.x; s.y = ev.y; }
-        break;
+        if (!s) break;
+        s.x = ev.x; s.y = ev.y;
+        if (orderChanged()) break;           // order changed -> reorder cards
+        return;
       }
       case "patch": {
         const s = st.slots.get(ev.label);
@@ -252,16 +254,16 @@
         s.fileValues.set(ev.uri, ev.value);
         const f = s.files.get(ev.uri);
         if (f) f.value = ev.value;
-        break;
+        return touchCard(s);                 // only this card, no list render
       }
       case "param": {
         const s = st.slots.get(ev.label);
         if (!s) break;
-        if (ev.symbol === ":bypass") { s.bypassed = ev.value > 0; break; }
+        if (ev.symbol === ":bypass") { s.bypassed = ev.value > 0; return touchCard(s); }
         s.values.set(ev.symbol, ev.value);
         const c = s.controls.get(ev.symbol);
         if (c && st.dragging !== `${ev.label}/${ev.symbol}`) { c.value = ev.value; if (c.redraw) c.redraw(); }
-        break;
+        return;                              // knob redrawn in place, nothing else to do
       }
       default: return;
     }
@@ -430,6 +432,18 @@
     });
     c.el.appendChild(params); c.el.appendChild(act);
     c.extra = [params, act];
+  }
+
+  // refresh just one card (bypass/file echoes)
+  function touchCard(slot) {
+    const c = cards.get(slot.label);
+    if (c && c.slot === slot && !st.reorder) updateCard(c, slot, c.idxNum);
+    else scheduleRender();
+  }
+  // true when the card order in the DOM no longer matches the sorted slots
+  function orderChanged() {
+    const list = orderedSlots(), kids = $("chain").children;
+    return list.length !== kids.length || list.some((sl, i) => cards.get(sl.label)?.el !== kids[i]);
   }
 
   function renderChain() {
