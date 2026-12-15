@@ -35,17 +35,37 @@ plus communication with the router.**
 Single-file, mobile-first client that talks to the **MOD API directly** (REST + WS) and
 mirrors the names in `mod_client.py`. Served by `prototype/serve.py` (same-origin proxy).
 
-Done: slot list, rotary knobs, bypass, drag-handle reorder (animated, auto-scroll), thumbnails
-with tinted backgrounds, add/delete plugin, file parameters (`atom:Path`) with upload,
-control types (toggle / trigger / enum / integer / log), WS auto-reconnect, in-place card updates.
+Done: slot list, rotary knobs (4 per row, immediate touch response, no mouse wheel), bypass, drag-handle reorder
+(animated, auto-scroll, collapses open slots), thumbnails with tinted backgrounds, add plugin (picker, non-whitelisted
+plugins greyed out via the router WS), file parameters (`atom:Path`) with upload, control types
+(toggle / trigger / enum / integer / log), generic output meters (`output_set`), WS auto-reconnect, in-place card updates,
+friendly plugin names + brand in slot headers.
+
+Layout: compact slot header, sticky header (connection row, tabs Rack / MOD UI), **fixed footer** (CPU / xruns / RAM /
+temp / BPM chips, "Graph", "Log", "+ Add plugin"), log in a side drawer, MOD UI tab (official UI in an iframe, scale
+from the window width, `?modzoom=`, `?modw=`).
+
+Slot actions: long press / right click on a header opens a menu (add before, add after, replace, delete, switch view).
+Long press only works on the header (decided: not on the plugin body, for now).
+
+Plugin view: standard view (panel parameters first, "all parameters" toggle) or the **MOD skin** (`modgui-embed.html`
+in an iframe, kept alive while collapsed, loading ring, remembered height). The choice is remembered per plugin URI in
+`localStorage`; default is the standard view.
+
+**Graph drawer** (footer "Graph"): built from MOD's own `add_hw_port` / `connect` / `disconnect` events, not from the
+router (so it shows what any MOD client sees). Layered layout in a snake, curved routes, colours by signal kind
+(audio violet, MIDI blue, CV yellow), AUDIO / MIDI / CV terminals, stereo links as double lines with an arrow on each,
+`Σ` (several sources into one input) and `⇉` (one signal split over several inputs), dashed taps (dead ends such as a
+recorder), arrows in the middle of the lines.
 
 - [ ] **[P1] Router settings panel** (backend commands already exist, see "Router" below)
   - routing mode, `filter_gui_controls`, hardware join / disable ports
   - whitelist editor: list, remove, add from the MOD catalog (name / uri / category taken from `/effect/list`)
   - "dirty" indicator and Save button; show "restart required" for hardware settings
   - router connection chip in the header (WS to `:9000`, with reconnect)
-- [ ] **[P1] Filter the "add plugin" list by the router whitelist** (default on, "show all" toggle).
-  Plugins outside the whitelist are accepted by MOD but silently ignored by the router (e.g. GxSD1).
+- [x] Picker: plugins outside the router whitelist are greyed out (router WS `config_get`).
+  Still open: a "hide / show all" toggle and showing the reason; and the router **removes** non-whitelisted plugins from
+  MOD right after they are added (seen with Record Mini), so the list must stay in sync with the whitelist.
 - [ ] **[P1] Plugin presets** (`/effect/preset/load|save_new|save_replace|delete`)
 - [ ] **[P1] MIDI mapping of controls** (MIDI learn, as in the official web UI)
   - API (verified in `mod-ui` sources): `POST /effect/parameter/address//graph/<label>/<symbol>` with JSON
@@ -66,10 +86,12 @@ control types (toggle / trigger / enum / integer / log), WS auto-reconnect, in-p
 - [ ] [P2] Picker: categories, favourites, brand filter
 - [ ] [P2] Undo for delete / reorder
 - [ ] [P2] Pedalboard save / load and snapshots
-- [ ] [P2] Meters: input / output level, tuner
+- [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
 - [ ] [P3] Tempo / transport controls, `tapTempo` ports
-- [ ] [P3] Header offset for auto-scroll if a sticky header is added
+- [ ] [P3] Long press on the plugin body (standard view: empty areas; MOD skin: the embed forwards the gesture), not on controls
+- [ ] [P3] Graph: verify CV links, MIDI plugin chains, `tripple_track` / `patchbay` modes; edit links in patchbay mode only
+- [ ] [P3] Graph: click a link to see its ports; show router vs MOD differences
 - [ ] [P3] PWA manifest, wake lock, landscape layout
 
 ## Router (`src/mod_rack`)
@@ -83,6 +105,13 @@ control types (toggle / trigger / enum / integer / log), WS auto-reconnect, in-p
 - [ ] [P2] Extract a pure `plan(snapshot)` from `reconnect_seamless` and add golden tests
   (prerequisite for any later port of the routing core)
 - [ ] [P2] Report "plugin ignored (not in whitelist)" to clients instead of dropping it silently
+- [ ] [P2] Consistent recorder taps: `Record-Stereo/Quad Mini` have `disable_ports` for the outputs (a tap, the signal
+  does not pass through), `Record-Mono Mini` does not (it sits inline). Pick one rule in the catalog
+- [ ] [P2] `filter_gui_controls` could use `gui.ports` (the ports on the MOD panel) with a fallback for plugins that have
+  none; the commented-out version in `controls.py` "was not working properly"
+- [ ] [P2] Whitelist maintenance: ~100 server plugins are still outside (generators, CV, 13 MIDI with more than one
+  in / out). MIDI chains were checked on the graph for `MIDI CC Map`; other MIDI plugins and stereo / multi-output ones
+  may need `disable_ports` / `join_*`
 - [ ] [P2] Only one manager at a time: detect a second manager and fall back to observer
 - [ ] [P3] Replace plugin keeping its position (also in `todo.md`)
 - [ ] [P3] Output parameters (also in `todo.md`)
@@ -98,7 +127,7 @@ Status: **done** / **partial** / **todo** / **n/a** (replaced by rack view, inte
 | Plugin list, search, thumbnails | `/effect/list`, `/effect/get`, `/effect/image/*` | done | add categories, favourites, brand filter |
 | Add / remove plugin | `/effect/add`, `/effect/remove` | done | router assigns label and position |
 | Control values, bypass | WS `param_set` | done | all port kinds (toggle / trigger / enum / int / log) |
-| Output ports (meters) | WS `output_set` | todo | level meters, tuner, CV meter |
+| Output ports (meters) | WS `output_set` | done | generic meters; open: level meters in the footer, CV meter |
 | File parameters | `patch_get/set`, `/files/list`, `/files/upload` | partial | no delete / rename, no `audiotrack` previews |
 | Plugin presets | `/effect/preset/*` | todo | P1 |
 | Parameter addressing: MIDI learn / CC | `/effect/parameter/address`, WS `midi_map` | todo | P1, see "MIDI mapping" above |
@@ -126,7 +155,8 @@ Status: **done** / **partial** / **todo** / **n/a** (replaced by rack view, inte
 | Favourites | `/favorites/add|remove` | todo | |
 | Settings / prefs | `/system/prefs`, `/config/set` | todo | |
 | Reset / reboot / restore / cleanup | `/reset`, WS `reboot`, `restore`, `/system/cleanup` | todo | destructive: confirm dialogs |
-| Plugin custom GUIs (modgui) | `/effect/file`, `/resources` | todo | iframe-based skins; P3, large |
+| Plugin custom GUIs (modgui) | `/effect/file`, `/resources` | done | `modgui-embed.html` renders the official skin per slot; needs the official `main.css` base; open: file params inside the skin, many open skins (performance) |
+| Connection graph (read-only) | WS `add_hw_port`, `connect`, `disconnect` | done | graph drawer, no editing; editing stays in patchbay / MOD UI |
 | Shell / SDK pages | `/allguis`, `/sdk`, `/settings` | n/a | |
 
 Router-only additions (not in the official UI): slot reorder, whitelist, routing mode, router status.
@@ -137,6 +167,10 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 - [ ] [P2] Split a PyPI package (router / client) from the GUI
 - [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
 - [ ] [P2] MIDI input / event layer for encoders and pedals (focus model, global events)
+- [ ] [P3] USB MIDI footswitch: a YD-2040 (RP2040) board with 4 buttons as a class-compliant USB-MIDI device
+  (CircuitPython `usb_midi` / TinyUSB; CC 20-23 or notes), mapped in MOD by MIDI learn (see "MIDI mapping")
+- [ ] [P3] Mobile: Flutter shell (WebView / PWA) around the client first; a native engine on Android (Oboe + lilv,
+  plugins rebuilt with the NDK, no JACK) is a separate large project (`mod-host` is tied to JACK)
 - [ ] [P3] Flutter / web client on the MOD protocol, able to act as router
 - [ ] [P3] Router core in Rust (PyO3 / flutter_rust_bridge / wasm): **deliberately postponed** until the prototype and `plan()` tests exist
 - [ ] [P3] MCU clients (client only, never route); firmware image via `modep-debs` + `patchbox-os-gen`
@@ -152,6 +186,12 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
   tuner and input / output meters, preset browser as the primary way to work). Ideas to borrow: tuner and level meters
   pinned in the header, quick preset / snapshot switching, Live mode with large bypass buttons.
 
+- Browser quirks seen (not bugs of ours): Firefox applies a plugin's stylesheet after the GUI is rendered, so knobs of
+  modgui skins stayed disabled until the embed nudged them (`resize`) and waits for all stylesheets; the Firefox warning
+  "template was forced before the page loaded" comes from DevTools (`stylesheets-manager.js`), and the passive
+  `touchmove` warning from the official UI (`desktop.js`, `body` listener).
+- Performance: JACK at 128 frames gave ~30 xruns/s on this machine (HDA Intel, RT priority 10, PipeWire running);
+  mod-desktop is set to a 256 buffer (`AudioBufferSize` in `~/.config/MOD Audio/MOD Desktop.conf`).
 - `refactor/ports` diverged from `main` (16–17 conflicting files) and is intentionally left alone; typed ports from `main` are kept.
 - Local MOD (`mod-desktop 0.14.4`) corresponds to upstream `mod-ui` tag `v1.14.0.3373`.
 - Never commit `src/mod_rack/_version.py` (regenerated by hatch-vcs).
