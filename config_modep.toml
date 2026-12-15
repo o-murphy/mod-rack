@@ -24,26 +24,26 @@ filter_gui_controls = true
 [[plugins]]
 name = "GxTubeScreamer"
 uri = "http://guitarix.sourceforge.net/plugins/gxts9#ts9sim"
-category = "distortion"
+category = ["distortion"]
 
 # --- Reverb (original) ---
 
 # [[plugins]]
 # name = "Calf Reverb"
 # uri = "http://calf.sourceforge.net/plugins/Reverb"
-# category = "reverb"
+# category = ["reverb"]
 
 # [[plugins]]
 # name = "Dragonfly Hall Reverb"
 # uri = "https://github.com/michaelwillis/dragonfly-reverb"
-# category = "reverb"
+# category = ["reverb"]
 
 # --- Delay (original) ---
 
 # [[plugins]]
 # name = "MDA Delay"
 # uri = "http://moddevices.com/plugins/mda/Delay"
-# category = "delay"
+# category = ["delay"]
 
 # =============================================================================
 # Plugins (from server)
@@ -54,117 +54,117 @@ category = "distortion"
 [[plugins]]
 name = "Neural Amp Modeler"
 uri = "http://github.com/mikeoliphant/neural-amp-modeler-lv2"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxAmplifier-X"
 uri = "http://guitarix.sourceforge.net/plugins/gx_amp#GUITARIX"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxCabinet"
 uri = "http://guitarix.sourceforge.net/plugins/gx_cabinet#CABINET"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxAlembic"
 uri = "http://guitarix.sourceforge.net/plugins/gx_studiopre#studiopre"
-category = "simulator"
+category = ["simulator"]
 
 # --- Distortion (server) ---
 
 [[plugins]]
 name = "GxFuzz"
 uri = "http://guitarix.sourceforge.net/plugins/gx_fuzz_#fuzz_"
-category = "distortion"
+category = ["distortion"]
 
 # --- Delay (server) ---
 
 [[plugins]]
 name = "Bollie Delay"
 uri = "https://ca9.eu/lv2/bolliedelay"
-category = "delay"
+category = ["delay"]
 # disable_ports = ["in_l"]
 
 [[plugins]]
 name = "Gxduck_delay"
 uri = "http://guitarix.sourceforge.net/plugins/gx_duck_delay_#_duck_delay_"
-category = "delay"
+category = ["delay"]
 
 # --- Modulation ---
 
 [[plugins]]
 name = "GxFlanger"
 uri = "http://guitarix.sourceforge.net/plugins/gx_flanger#_flanger"
-category = "modulator"
+category = ["modulator"]
 
 # --- Pitch / Spectral ---
 
 [[plugins]]
 name = "Drop"
 uri = "http://moddevices.com/plugins/mod-devel/Drop"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "Gxdetune"
 uri = "http://guitarix.sourceforge.net/plugins/gx_detune_#_detune_"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "Pitchotto"
 uri = "https://github.com/ninodewit/SHIRO-Plugins/plugins/pitchotto"
-category = "spectral"
+category = ["spectral"]
 
 # --- Dynamics ---
 
 [[plugins]]
 name = "Noise Gate"
 uri = "http://moddevices.com/plugins/mod-devel/System-NoiseGate"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "C* Compress"
 uri = "http://moddevices.com/plugins/caps/Compress"
-category = "dynamics"
+category = ["dynamics"]
 
 # --- Spatial ---
 
 [[plugins]]
 name = "C* Wider"
 uri = "http://moddevices.com/plugins/caps/Wider"
-category = "spatial"
+category = ["spatial"]
 
 # --- Utility ---
 
 [[plugins]]
 name = "Gain 2x2"
 uri = "http://moddevices.com/plugins/mod-devel/Gain2x2"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Instrument Tuner"
 uri = "http://gareus.org/oss/lv2/tuna#mod"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Record-Mono"
 uri = "https://github.com/brummer10/screcord#mono_record"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Record-Stereo"
 uri = "https://github.com/brummer10/screcord#stereo_record"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Record-Mono Mini"
 uri = "https://github.com/brummer10/screcord#mono_record_mini"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Record-Stereo Mini"
 uri = "https://github.com/brummer10/screcord#stereo_record_mini"
-category = "utility"
+category = ["utility"]
 disable_ports = ["out", "out1"]
 
 # --- Generators / Synths ---
@@ -172,7 +172,7 @@ disable_ports = ["out", "out1"]
 [[plugins]]
 name = "amsynth"
 uri = "http://code.google.com/p/amsynth/amsynth"
-category = "generator"
+category = ["generator"]
 
 
 # =============================================================================
@@ -184,222 +184,222 @@ category = "generator"
 [[plugins]]
 name = "DS1"
 uri = "http://moddevices.com/plugins/mod-devel/DS1"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "KlonCentaur"
 uri = "https://github.com/jatinchowdhury18/KlonCentaur"
-category = "overdrive"
+category = ["overdrive"]
 
 [[plugins]]
 name = "BigMuffPi"
 uri = "http://moddevices.com/plugins/mod-devel/BigMuffPi"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "Schrammel OJD"
 uri = "https://github.com/JanosGit/Schrammel_OJD"
-category = "overdrive"
+category = ["overdrive"]
 
 [[plugins]]
 name = "Paranoia"
 uri = "http://remaincalm.org/plugins/paranoia"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxTubeScreamer"
 uri = "http://guitarix.sourceforge.net/plugins/gxts9#ts9sim"
-category = "distortion"
+category = ["distortion"]
 
 # --- Reverb (original) ---
 
 # [[plugins]]
 # name = "Calf Reverb"
 # uri = "http://calf.sourceforge.net/plugins/Reverb"
-# category = "reverb"
+# category = ["reverb"]
 
 # [[plugins]]
 # name = "MDA Delay"
 # uri = "http://moddevices.com/plugins/mda/Delay"
-# category = "delay"
+# category = ["delay"]
 
 [[plugins]]
 name = "MVerb"
 uri = "http://distrho.sf.net/plugins/MVerb"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "reverb"
 uri = "http://drobilla.net/plugins/fomp/reverb"
-category = "reverb"
+category = ["reverb"]
 
 # [[plugins]]
 # name = "Dragonfly Hall Reverb"
 # uri = "https://github.com/michaelwillis/dragonfly-reverb"
-# category = "reverb"
+# category = ["reverb"]
 
 # --- DELAY ---
 
 [[plugins]]
 name = "MDA Delay"
 uri = "http://moddevices.com/plugins/mda/Delay"
-category = "delay"
+category = ["delay"]
 
 # [[plugins]]
 # name = "Invada Delay Munge (mono in)"
 # uri = "http://invadarecords.com/plugins/lv2/delay/mono"
-# category = "delay"
+# category = ["delay"]
 
 # [[plugins]]
 # name = "Invada Delay Munge (sum L+R in)"
 # uri = "http://invadarecords.com/plugins/lv2/delay/sum"
-# category = "delay"
+# category = ["delay"]
 
 # --- GENERATOR ---
 
 [[plugins]]
 name = "Kars"
 uri = "http://distrho.sf.net/plugins/Kars"
-category = "generator"
+category = ["generator"]
 
 [[plugins]]
 name = "C* CEO"
 uri = "http://moddevices.com/plugins/caps/CEO"
-category = "generator"
+category = ["generator"]
 
 [[plugins]]
 name = "Nekobi"
 uri = "http://distrho.sf.net/plugins/Nekobi"
-category = "generator"
+category = ["generator"]
 
 [[plugins]]
 name = "setBfree DSP Tonewheel Organ"
 uri = "http://gareus.org/oss/lv2/b_synth"
-category = "generator"
+category = ["generator"]
 
 # [[plugins]]
 # name = "Black Pearl 4A"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_Black_Pearl_4A"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Black Pearl 4B"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_Black_Pearl_4B"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Black Pearl 5"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_Black_Pearl_5"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Bass"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidBass"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Brass"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidBrass"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Chromatic Percussion"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidChromPerc"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Drums"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidDrums"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Ensemble"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidEnsemble"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Ethnic"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidEthnic"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Guitars"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidGuitars"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Organs"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidOrgans"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Percussion"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidPercussion"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Pianos"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidPianos"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Pipes"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidPipes"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Reeds"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidReeds"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid SoundFX"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidSoundFX"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid Strings"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidStrings"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid SynthFX"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidSynthFX"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid SynthLeads"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidSynthLeads"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Fluid SynthPads"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_FluidSynthPads"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Red Zeppelin 4"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_Red_Zeppelin_4"
-# category = "generator"
+# category = ["generator"]
 
 # [[plugins]]
 # name = "Red Zeppelin 5"
 # uri = "http://kxstudio.linuxaudio.org/plugins/FluidPlug_Red_Zeppelin_5"
-# category = "generator"
+# category = ["generator"]
 
 # --- SIMULATOR ---
 
 [[plugins]]
 name = "AIDA-X"
 uri = "http://aidadsp.cc/plugins/aidadsp-bundle/rt-neural-generic"
-category = "simulator"
+category = ["simulator"]
 
 # --- SPATIAL ---
 
 [[plugins]]
 name = "Ping Pong Pan"
 uri = "http://distrho.sf.net/plugins/PingPongPan"
-category = "spatial"
+category = ["spatial"]
 
 # NOTE: use it to override inputs
 # disable_inputs = ["lv2_audio_in_1", "lv2_audio_out_1"]
@@ -410,22 +410,22 @@ category = "spatial"
 [[plugins]]
 name = "Auto-wah"
 uri = "http://drobilla.net/plugins/fomp/autowah"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "x42-eq - Parametric Equalizer Mono"
 uri = "http://gareus.org/oss/lv2/fil4#mono"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "x42-eq - Parametric Equalizer Stereo"
 uri = "http://gareus.org/oss/lv2/fil4#stereo"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "GxQuack"
 uri = "http://guitarix.sourceforge.net/plugins/gx_quack_#_quack_"
-category = "filter"
+category = ["filter"]
 
 # --- DYNAMICS ---
 
@@ -437,55 +437,55 @@ category = ["Dynamics", "Gate"]
 # [[plugins]]
 # name = "Invada Compressor (mono)"
 # uri = "http://invadarecords.com/plugins/lv2/compressor/mono"
-# category = "dynamics"
+# category = ["dynamics"]
 
 # [[plugins]]
 # name = "Invada Compressor (stereo)"
 # uri = "http://invadarecords.com/plugins/lv2/compressor/stereo"
-# category = "dynamics"
+# category = ["dynamics"]
 
 # --- MODULATOR ---
 
 [[plugins]]
 name = "CS Chorus 1"
 uri = "http://drobilla.net/plugins/fomp/cs_chorus1"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "CS Chorus 2"
 uri = "http://drobilla.net/plugins/fomp/cs_chorus2"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "CS Phaser 1 with LFO"
 uri = "http://drobilla.net/plugins/fomp/cs_phaser1_lfo"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "Triple chorus"
 uri = "http://drobilla.net/plugins/fomp/triple_chorus"
-category = "modulator"
+category = ["modulator"]
 join_outputs = true
 
 [[plugins]]
 name = "setBfree Whirl Speaker"
 uri = "http://gareus.org/oss/lv2/b_whirl#mod"
-category = "modulator"
+category = ["modulator"]
 
 # [[plugins]]
 # name = "Invada Stereo Phaser (mono in)"
 # uri = "http://invadarecords.com/plugins/lv2/phaser/mono"
-# category = "modulator"
+# category = ["modulator"]
 
 # [[plugins]]
 # name = "Invada Stereo Phaser (stereo in)"
 # uri = "http://invadarecords.com/plugins/lv2/phaser/stereo"
-# category = "modulator"
+# category = ["modulator"]
 
 # [[plugins]]
 # name = "Invada Stereo Phaser (sum L+R in)"
 # uri = "http://invadarecords.com/plugins/lv2/phaser/sum"
-# category = "modulator"
+# category = ["modulator"]
 
 
 # --- SPECTRAL ---
@@ -493,54 +493,54 @@ category = "modulator"
 [[plugins]]
 name = "Autotune"
 uri = "http://gareus.org/oss/lv2/fat1"
-category = "spectral"
+category = ["spectral"]
 
 # --- UTILITY ---
 
 # [[plugins]]
 # name = "Level Meter"
 # uri = "http://gareus.org/oss/lv2/modmeter"
-# category = "utility"
+# category = ["utility"]
 
 # [[plugins]]
 # name = "Spectrum Analyzer"
 # uri = "http://gareus.org/oss/lv2/modspectre"
-# category = "utility"
+# category = ["utility"]
 
 [[plugins]]
 name = "TinyGain Mono"
 uri = "http://gareus.org/oss/lv2/tinygain#mono"
-category = "utility"
+category = ["utility"]
 
 # [[plugins]]
 # name = "TinyGain Stereo"
 # uri = "http://gareus.org/oss/lv2/tinygain#stereo"
-# category = "utility"
+# category = ["utility"]
 
 [[plugins]]
 name = "Stereo X-Fade"
 uri = "http://gareus.org/oss/lv2/xfade"
-category = "utility"
+category = ["utility"]
 
 # [[plugins]]
 # name = "Audio File"
 # uri = "http://kxstudio.sf.net/carla/plugins/audiofile"
-# category = "utility"
+# category = ["utility"]
 
 # [[plugins]]
 # name = "MIDI File"
 # uri = "http://kxstudio.sf.net/carla/plugins/midifile"
-# category = "utility"
+# category = ["utility"]
 
 # [[plugins]]
 # name = "C* AutoFilter"
 # uri = "http://moddevices.com/plugins/caps/AutoFilter"
-# category = "filter"
+# category = ["filter"]
 
 # [[plugins]]
 # name = "C* Click - Metronome"
 # uri = "http://moddevices.com/plugins/caps/Click"
-# category = "utility"
+# category = ["utility"]
 
 
 # --- CONTROL VOLTAGE
@@ -548,214 +548,214 @@ category = "utility"
 # [[plugins]]
 # name = "AMS Envelope"
 # uri = "http://github.com/blablack/ams-lv2/env"
-# category = "controlvoltage"
+# category = ["controlvoltage"]
 
 # [[plugins]]
 # name = "AMS LFO2 - Freq"
 # uri = "http://github.com/blablack/ams-lv2/lfo2_freq"
-# category = "controlvoltage"
+# category = ["controlvoltage"]
 
 # [[plugins]]
 # name = "AMS VCA Exp"
 # uri = "http://github.com/blablack/ams-lv2/vcaexp"
-# category = "controlvoltage"
+# category = ["controlvoltage"]
 
 # [[plugins]]
 # name = "AMS VCA Lin"
 # uri = "http://github.com/blablack/ams-lv2/vcalin"
-# category = "controlvoltage"
+# category = ["controlvoltage"]
 
 # [[plugins]]
 # name = "AMS VCF"
 # uri = "http://github.com/blablack/ams-lv2/vcf"
-# category = "controlvoltage"
+# category = ["controlvoltage"]
 
 # [[plugins]]
 # name = "AMS VCO3"
 # uri = "http://github.com/blablack/ams-lv2/vco3"
-# category = "controlvoltage"
+# category = ["controlvoltage"]
 
 # --- MIDI ---
 
 # [[plugins]]
 # name = "MIDI Clock Generator"
 # uri = "http://gareus.org/oss/lv2/mclk"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI CC to Note"
 # uri = "http://gareus.org/oss/lv2/midifilter#cctonote"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Channel Filter"
 # uri = "http://gareus.org/oss/lv2/midifilter#channelfilter"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Channel Map"
 # uri = "http://gareus.org/oss/lv2/midifilter#channelmap"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Enforce Scale"
 # uri = "http://gareus.org/oss/lv2/midifilter#enforcescale"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Event Filter"
 # uri = "http://gareus.org/oss/lv2/midifilter#eventblocker"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Key-Range Filter"
 # uri = "http://gareus.org/oss/lv2/midifilter#keyrange"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Keysplit"
 # uri = "http://gareus.org/oss/lv2/midifilter#keysplit"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI CC Map"
 # uri = "http://gareus.org/oss/lv2/midifilter#mapcc"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Note/Channel Map"
 # uri = "http://gareus.org/oss/lv2/midifilter#mapkeychannel"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Note Transpose"
 # uri = "http://gareus.org/oss/lv2/midifilter#mapkeyscale"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Chord"
 # uri = "http://gareus.org/oss/lv2/midifilter#midichord"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Delayline"
 # uri = "http://gareus.org/oss/lv2/midifilter#mididelay"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Channel Unisono"
 # uri = "http://gareus.org/oss/lv2/midifilter#mididup"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Strum"
 # uri = "http://gareus.org/oss/lv2/midifilter#midistrum"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Chromatic Transpose"
 # uri = "http://gareus.org/oss/lv2/midifilter#miditranspose"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Monophonic Legato"
 # uri = "http://gareus.org/oss/lv2/midifilter#monolegato"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Remove Active Sensing"
 # uri = "http://gareus.org/oss/lv2/midifilter#noactivesensing"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Duplicate Blocker"
 # uri = "http://gareus.org/oss/lv2/midifilter#nodup"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Note to CC"
 # uri = "http://gareus.org/oss/lv2/midifilter#notetocc"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Note Toggle"
 # uri = "http://gareus.org/oss/lv2/midifilter#notetoggle"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI N-Tap Delay"
 # uri = "http://gareus.org/oss/lv2/midifilter#ntapdelay"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Simple Channel Filter"
 # uri = "http://gareus.org/oss/lv2/midifilter#onechannelfilter"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Quantization"
 # uri = "http://gareus.org/oss/lv2/midifilter#quantize"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Velocity Randomization"
 # uri = "http://gareus.org/oss/lv2/midifilter#randvelocity"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Scale CC Value"
 # uri = "http://gareus.org/oss/lv2/midifilter#scalecc"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Sostenuto"
 # uri = "http://gareus.org/oss/lv2/midifilter#sostenuto"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Velocity-Range Filter"
 # uri = "http://gareus.org/oss/lv2/midifilter#velocityrange"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Velocity Adjust"
 # uri = "http://gareus.org/oss/lv2/midifilter#velocityscale"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Generator"
 # uri = "http://gareus.org/oss/lv2/midigen"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Step Sequencer16x8"
 # uri = "http://gareus.org/oss/lv2/stepseq#s16n8"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Step Sequencer32x8"
 # uri = "http://gareus.org/oss/lv2/stepseq#s32n8"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Step Sequencer8x16"
 # uri = "http://gareus.org/oss/lv2/stepseq#s8n16"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Step Sequencer8x4"
 # uri = "http://gareus.org/oss/lv2/stepseq#s8n4"
-# category = "midi"
+# category = ["midi"]
 
 # [[plugins]]
 # name = "MIDI Step Sequencer8x8"
 # uri = "http://gareus.org/oss/lv2/stepseq#s8n8"
-# category = "midi"
+# category = ["midi"]
 
 [[plugins]]
 name = "The Infamous Mindi"
 uri = "http://ssj71.github.io/infamousPlugins/plugs.html#mindi"
-category = "midi"
+category = ["midi"]
 
 # =============================================================================
 # Auto-added from the MOD server: guitar effects (Guitarix, TAP, CAPS, Invada, Dragonfly, ...)
@@ -766,196 +766,196 @@ category = "midi"
 [[plugins]]
 name = "avocado"
 uri = "http://remaincalm.org/plugins/avocado"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "C* Scape - Stereo delay + Filters"
 uri = "http://moddevices.com/plugins/caps/Scape"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "floaty"
 uri = "http://remaincalm.org/plugins/floaty"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "Granulator"
 uri = "http://faust-lv2.googlecode.com/Granulator"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "Invada Delay Munge (mono in)"
 uri = "http://invadarecords.com/plugins/lv2/delay/mono"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "Invada Delay Munge (sum L+R in)"
 uri = "http://invadarecords.com/plugins/lv2/delay/sum"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "Modulay"
 uri = "https://github.com/ninodewit/SHIRO-Plugins/plugins/modulay"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "TAP Reflector"
 uri = "http://moddevices.com/plugins/tap/reflector"
-category = "delay"
+category = ["delay"]
 
 [[plugins]]
 name = "TAP Stereo Echo"
 uri = "http://moddevices.com/plugins/tap/echo"
-category = "delay"
+category = ["delay"]
 
 # --- distortion ---
 
 [[plugins]]
 name = "CollisionDrive"
 uri = "https://github.com/brummer10/CollisionDrive"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "Freakclip"
 uri = "http://faust-lv2.googlecode.com/Freakclip"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxBaJaTubeDriver"
 uri = "http://guitarix.sourceforge.net/plugins/gx_bajatubedriver_#_bajatubedriver_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxBottleRocket"
 uri = "http://guitarix.sourceforge.net/plugins/gx_bottlerocket_#_bottlerocket_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxEpic"
 uri = "http://guitarix.sourceforge.net/plugins/gx_epic_#_epic_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxGuvnor"
 uri = "http://guitarix.sourceforge.net/plugins/gx_guvnor_#_guvnor_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxHotBox"
 uri = "http://guitarix.sourceforge.net/plugins/gx_hotbox_#_hotbox_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxHyperion"
 uri = "http://guitarix.sourceforge.net/plugins/gx_hyperion_#_hyperion_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxKnightFuzz"
 uri = "http://guitarix.sourceforge.net/plugins/gx_KnightFuzz_#_KnightFuzz_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxSaturator"
 uri = "http://guitarix.sourceforge.net/plugins/gx_saturate_#_saturate_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxSD1"
 uri = "http://guitarix.sourceforge.net/plugins/gx_sd1sim_#_sd1sim_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxSD2Lead"
 uri = "http://guitarix.sourceforge.net/plugins/gx_sd2lead_#_sd2lead_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxSuperFuzz"
 uri = "http://guitarix.sourceforge.net/plugins/gx_sfp_#_sfp_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxSuppaToneBender"
 uri = "http://guitarix.sourceforge.net/plugins/gx_vstb_#_vstb_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxTimRay"
 uri = "http://guitarix.sourceforge.net/plugins/gx_timray_#_timray_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxToneMachine"
 uri = "http://guitarix.sourceforge.net/plugins/gx_tonemachine_#_tonemachine_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxVintageFuzzMaster"
 uri = "http://guitarix.sourceforge.net/plugins/gx_vfm_#_vfm_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxVoodooFuzz"
 uri = "http://guitarix.sourceforge.net/plugins/gx_voodoo_#_voodoo_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "GxVoxTonebender"
 uri = "http://guitarix.sourceforge.net/plugins/gx_voxtb_#_voxtb_"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "MetalTone"
 uri = "https://github.com/brummer10/MetalTone"
-category = "distortion"
+category = ["distortion"]
 
 [[plugins]]
 name = "Rumor"
 uri = "https://github.com/brummer10/Rumor"
-category = "distortion"
+category = ["distortion"]
 
 # --- dynamics ---
 
 [[plugins]]
 name = "C* Spice"
 uri = "http://moddevices.com/plugins/caps/Spice"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "C* SpiceX2"
 uri = "http://moddevices.com/plugins/caps/SpiceX2"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "GxSlowGear"
 uri = "http://guitarix.sourceforge.net/plugins/gx_slowgear_#_slowgear_"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "Harmonic Exciter"
 uri = "https://github.com/brummer10/HarmonicExciter"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "Invada Compressor (mono)"
 uri = "http://invadarecords.com/plugins/lv2/compressor/mono"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "Invada Compressor (stereo)"
 uri = "http://invadarecords.com/plugins/lv2/compressor/stereo"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "ZamComp"
 uri = "urn:zamaudio:ZamComp"
-category = "dynamics"
+category = ["dynamics"]
 
 [[plugins]]
 name = "ZamCompX2"
 uri = "urn:zamaudio:ZamCompX2"
-category = "dynamics"
+category = ["dynamics"]
 join_inputs = true
 
 # --- filter ---
@@ -963,494 +963,494 @@ join_inputs = true
 [[plugins]]
 name = "BandPassFilter"
 uri = "http://moddevices.com/plugins/mod-devel/BandPassFilter"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "C* AutoFilter"
 uri = "http://moddevices.com/plugins/caps/AutoFilter"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "CrossOver 2"
 uri = "http://moddevices.com/plugins/mod-devel/CrossOver2"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "CrossOver 3"
 uri = "http://moddevices.com/plugins/mod-devel/CrossOver3"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "Filta"
 uri = "http://www.openavproductions.com/artyfx#filta"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "GxSwitchlessWah"
 uri = "http://guitarix.sourceforge.net/plugins/gx_switchless_wah#wah"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "HighPassFilter"
 uri = "http://moddevices.com/plugins/mod-devel/HighPassFilter"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "Kuiza"
 uri = "http://www.openavproductions.com/artyfx#kuiza"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "LowPassFilter"
 uri = "http://moddevices.com/plugins/mod-devel/LowPassFilter"
-category = "filter"
+category = ["filter"]
 
 [[plugins]]
 name = "mud"
 uri = "http://remaincalm.org/plugins/mud"
-category = "filter"
+category = ["filter"]
 
 # --- modulator ---
 
 [[plugins]]
 name = "C* PhaserII - Mono phaser modulated by a Lorenz fractal"
 uri = "http://moddevices.com/plugins/caps/PhaserII"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "Harmless"
 uri = "https://github.com/ninodewit/SHIRO-Plugins/plugins/harmless"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "Invada Stereo Phaser (mono in)"
 uri = "http://invadarecords.com/plugins/lv2/phaser/mono"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "Invada Stereo Phaser (stereo in)"
 uri = "http://invadarecords.com/plugins/lv2/phaser/stereo"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "Invada Stereo Phaser (sum L+R in)"
 uri = "http://invadarecords.com/plugins/lv2/phaser/sum"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "Larynx"
 uri = "https://github.com/ninodewit/SHIRO-Plugins/plugins/larynx"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "MDA ThruZero"
 uri = "http://moddevices.com/plugins/mda/ThruZero"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "TAP Chorus/Flanger"
 uri = "http://moddevices.com/plugins/tap/chorusflanger"
-category = "modulator"
+category = ["modulator"]
 
 [[plugins]]
 name = "TAP Tremolo"
 uri = "http://moddevices.com/plugins/tap/tremolo"
-category = "modulator"
+category = ["modulator"]
 
 # --- reverb ---
 
 [[plugins]]
 name = "C* Plate - Versatile plate reverb"
 uri = "http://moddevices.com/plugins/caps/Plate"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "C* PlateX2 - Stereo in/out Versatile plate reverb"
 uri = "http://moddevices.com/plugins/caps/PlateX2"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Convolution Loader"
 uri = "https://mod.audio/plugins/ConvolutionLoader"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Dragonfly Early Reflections"
 uri = "urn:dragonfly:early"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Dragonfly Hall Reverb"
 uri = "https://github.com/michaelwillis/dragonfly-reverb"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Dragonfly Plate Reverb"
 uri = "urn:dragonfly:plate"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Dragonfly Room Reverb"
 uri = "urn:dragonfly:room"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Freaktail"
 uri = "http://faust-lv2.googlecode.com/Freaktail"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Prefreak"
 uri = "http://faust-lv2.googlecode.com/Prefreak"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Roomy"
 uri = "http://www.openavproductions.com/artyfx#roomy"
-category = "reverb"
+category = ["reverb"]
 
 [[plugins]]
 name = "Shiroverb"
 uri = "https://github.com/ninodewit/SHIRO-Plugins/plugins/shiroverb"
-category = "reverb"
+category = ["reverb"]
 
 # --- simulator ---
 
 [[plugins]]
 name = "Cabinet Loader"
 uri = "https://mod.audio/plugins/CabinetLoader"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "FatFrog"
 uri = "https://github.com/brummer10/FatFrog#_FatFrog_"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxSupersonic"
 uri = "http://guitarix.sourceforge.net/plugins/gx_supersonic_#_supersonic_"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxSVT"
 uri = "http://guitarix.sourceforge.net/plugins/gx_ampegsvt_#_ampegsvt_"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxUltraCab"
 uri = "http://guitarix.sourceforge.net/plugins/gx_ultracab_#_ultracab_"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxUVox720k"
 uri = "http://guitarix.sourceforge.net/plugins/gx_uvox_#_uvox_"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxVBassPreAmp"
 uri = "http://guitarix.sourceforge.net/plugins/gx_voxbass_#_voxbass_"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "GxVMK2"
 uri = "http://guitarix.sourceforge.net/plugins/gx_vmk2d_#_vmk2d_"
-category = "simulator"
+category = ["simulator"]
 
 [[plugins]]
 name = "TAP Tubewarmth"
 uri = "http://moddevices.com/plugins/tap/tubewarmth"
-category = "simulator"
+category = ["simulator"]
 
 # --- spectral ---
 
 [[plugins]]
 name = "Capo"
 uri = "http://moddevices.com/plugins/mod-devel/Capo"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "Harmonizer"
 uri = "http://moddevices.com/plugins/mod-devel/Harmonizer"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "Harmonizer2"
 uri = "http://moddevices.com/plugins/mod-devel/Harmonizer2"
-category = "spectral"
+category = ["spectral"]
 join_outputs = true
 
 [[plugins]]
 name = "MDA Detune"
 uri = "http://moddevices.com/plugins/mda/Detune"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "MDA SubSynth"
 uri = "http://moddevices.com/plugins/mda/SubSynth"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "MDA Vocoder"
 uri = "http://moddevices.com/plugins/mda/Vocoder"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "Super Capo"
 uri = "http://moddevices.com/plugins/mod-devel/SuperCapo"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "Super Whammy"
 uri = "http://moddevices.com/plugins/mod-devel/SuperWhammy"
-category = "spectral"
+category = ["spectral"]
 
 [[plugins]]
 name = "TAP Fractal Doubler"
 uri = "http://moddevices.com/plugins/tap/doubler"
-category = "spectral"
+category = ["spectral"]
 
 # --- utility ---
 
 [[plugins]]
 name = "Audio File"
 uri = "http://kxstudio.sf.net/carla/plugins/audiofile"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "C* Click - Metronome"
 uri = "http://moddevices.com/plugins/caps/Click"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Gain"
 uri = "http://moddevices.com/plugins/mod-devel/Gain"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Level Meter"
 uri = "http://gareus.org/oss/lv2/modmeter"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "MIDI File"
 uri = "http://kxstudio.sf.net/carla/plugins/midifile"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Mixer"
 uri = "http://moddevices.com/plugins/mod-devel/mixer"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Mixer Stereo"
 uri = "http://moddevices.com/plugins/mod-devel/mixer-stereo"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Neural Record"
 uri = "urn:brummer10:neuralrecord"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Notes"
 uri = "http://open-music-kontrollers.ch/lv2/notes#notes"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Record-Quad Mini"
 uri = "https://github.com/brummer10/screcord#quad_record_mini"
-category = "utility"
+category = ["utility"]
 disable_ports = ["out", "out1", "out2", "out3"]
 
 [[plugins]]
 name = "SooperLooper"
 uri = "http://moddevices.com/plugins/sooperlooper"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "SooperLooper 2x2"
 uri = "http://moddevices.com/plugins/sooperlooper-2x2"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Spectrum Analyzer"
 uri = "http://gareus.org/oss/lv2/modspectre"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Switchbox 1-2"
 uri = "http://moddevices.com/plugins/mod-devel/SwitchBox2"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Switchbox 1-2 ST"
 uri = "http://moddevices.com/plugins/mod-devel/switchbox_1-2_st"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Switchbox 2-1"
 uri = "http://moddevices.com/plugins/mod-devel/switchbox_2-1"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "Switchbox 2-1 ST"
 uri = "http://moddevices.com/plugins/mod-devel/switchbox_2-1_st"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "TinyGain Stereo"
 uri = "http://gareus.org/oss/lv2/tinygain#stereo"
-category = "utility"
+category = ["utility"]
 
 [[plugins]]
 name = "ToggleSwitch"
 uri = "http://moddevices.com/plugins/mod-devel/ToggleSwitch4"
-category = "utility"
+category = ["utility"]
 
 # --- midi (one MIDI in, one MIDI out; auto-added from the MOD server) ---
 
 [[plugins]]
 name = "Arpeggiator"
 uri = "http://moddevices.com/plugins/mod-devel/arpeggiator"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI CC Map"
 uri = "http://gareus.org/oss/lv2/midifilter#mapcc"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI CC to Note"
 uri = "http://gareus.org/oss/lv2/midifilter#cctonote"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Channel Filter"
 uri = "http://gareus.org/oss/lv2/midifilter#channelfilter"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Channel Map"
 uri = "http://gareus.org/oss/lv2/midifilter#channelmap"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Channel Unisono"
 uri = "http://gareus.org/oss/lv2/midifilter#mididup"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Chord"
 uri = "http://gareus.org/oss/lv2/midifilter#midichord"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Chromatic Transpose"
 uri = "http://gareus.org/oss/lv2/midifilter#miditranspose"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Delayline"
 uri = "http://gareus.org/oss/lv2/midifilter#mididelay"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Duplicate Blocker"
 uri = "http://gareus.org/oss/lv2/midifilter#nodup"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Enforce Scale"
 uri = "http://gareus.org/oss/lv2/midifilter#enforcescale"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Event Filter"
 uri = "http://gareus.org/oss/lv2/midifilter#eventblocker"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Key-Range Filter"
 uri = "http://gareus.org/oss/lv2/midifilter#keyrange"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Keysplit"
 uri = "http://gareus.org/oss/lv2/midifilter#keysplit"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Monophonic Legato"
 uri = "http://gareus.org/oss/lv2/midifilter#monolegato"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI N-Tap Delay"
 uri = "http://gareus.org/oss/lv2/midifilter#ntapdelay"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Note Toggle"
 uri = "http://gareus.org/oss/lv2/midifilter#notetoggle"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Note Transpose"
 uri = "http://gareus.org/oss/lv2/midifilter#mapkeyscale"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Note to CC"
 uri = "http://gareus.org/oss/lv2/midifilter#notetocc"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Note/Channel Map"
 uri = "http://gareus.org/oss/lv2/midifilter#mapkeychannel"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Quantization"
 uri = "http://gareus.org/oss/lv2/midifilter#quantize"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Remove Active Sensing"
 uri = "http://gareus.org/oss/lv2/midifilter#noactivesensing"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Scale CC Value"
 uri = "http://gareus.org/oss/lv2/midifilter#scalecc"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Simple Channel Filter"
 uri = "http://gareus.org/oss/lv2/midifilter#onechannelfilter"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Sostenuto"
 uri = "http://gareus.org/oss/lv2/midifilter#sostenuto"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Strum"
 uri = "http://gareus.org/oss/lv2/midifilter#midistrum"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Velocity Adjust"
 uri = "http://gareus.org/oss/lv2/midifilter#velocityscale"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Velocity Randomization"
 uri = "http://gareus.org/oss/lv2/midifilter#randvelocity"
-category = "midi"
+category = ["midi"]
 
 [[plugins]]
 name = "MIDI Velocity-Range Filter"
 uri = "http://gareus.org/oss/lv2/midifilter#velocityrange"
-category = "midi"
+category = ["midi"]
 
