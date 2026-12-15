@@ -289,3 +289,7 @@ body.rackstyle .proprow textarea, body.rackstyle .proprow input[type=number] { b
 body.rackstyle .ctl { display:flex; flex-direction:column; align-items:center; gap:6px; }
 body.rackstyle .ctl .area { order:1; } body.rackstyle .ctl .kname { order:2; margin-top:0; } body.rackstyle .ctl .kval { order:3; }
 body.rackstyle .enums .ctl { align-items:stretch; } body.rackstyle .enums .ctl .kname { order:-1; }
+/* Rack: knobs, switches and short lists share rows (the cells are about the same height here); the separate .knobs groups dissolve into one wrapping row */
+body.rackstyle .params:not(.skin-box) { display:flex; flex-wrap:wrap; align-items:flex-start; --g:6px; gap:10px var(--g); padding-top:12px; }
+body.rackstyle .params:not(.skin-box) > :not(.knobs) { flex:0 0 100%; }
+body.rackstyle .params:not(.skin-box) > .knobs { display:contents; }
