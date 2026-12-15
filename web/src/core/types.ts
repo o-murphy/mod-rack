@@ -168,6 +168,10 @@ export type WsEvent =
   | ({ type: "transport" } & Transport)
   | { type: "preset"; label: string; uri: string }
   | { type: "loadingStart" }
-  | { type: "hwPort"; path: string; kind: string; dir: number }
+  | { type: "loadingEnd" }
+  | { type: "resetConnections" }
+  | { type: "ping" }
+  | { type: "dataReady"; value: number }
+  | { type: "hwPort"; path: string; kind: string; dir: number; name: string; index: number }
   | { type: "hwPortRemove"; path: string }
   | { type: "connect" | "disconnect"; src: string; dst: string };

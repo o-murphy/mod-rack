@@ -2,6 +2,7 @@
 // A pure reducer: no DOM, no network. It returns the *effects* the caller has to carry out (render, redraw a skin, ...),
 // so the browser UI and a headless router can share it. Callbacks stored in the state (`redraw`, `sync`) are called in place.
 import { newSlot, applyMeta as applyMetaData } from "./model.ts";
+import { isBypassOn } from "./protocol.ts";
 import type { State, Slot, WsEvent, PortKind } from "./types.ts";
 
 /** A message for the plugin's MOD GUI skin (modgui.ts postSkin). */
@@ -88,7 +89,7 @@ export function reduceEvent(st: State, io: GraphIO, ev: WsEvent): Effects {
     case "param": {
       const s = st.slots.get(ev.label);
       if (!s) return { render: true };
-      if (ev.symbol === ":bypass") { s.bypassed = ev.value > 0; return { skin: [s, { type: "param", symbol: ":bypass", value: s.bypassed ? 1 : 0 }], touch: s }; }
+      if (ev.symbol === ":bypass") { s.bypassed = isBypassOn(ev.value); return { skin: [s, { type: "param", symbol: ":bypass", value: s.bypassed ? 1 : 0 }], touch: s }; }
       s.values.set(ev.symbol, ev.value);
       const c = s.controls.get(ev.symbol);
       if (c && st.dragging !== `${ev.label}/${ev.symbol}`) { c.value = ev.value; if (c.redraw) c.redraw(); }

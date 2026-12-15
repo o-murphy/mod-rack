@@ -185,7 +185,9 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   Plan and decisions: `docs/client-router-design.md` (core / ports / adapters, modes, config in one host file behind `/_rack/config`, Node 24+, `smol-toml`).
   Order decided by the owner: the **whole port first, then Jacks**; Python is removed only after the Node router has live parity.
   Done (P1): `web/src/core/` (DOM-free, enforced by eslint): `routing`, `graph-model`, `model`, `types`, `config` (+ golden vectors from the Python schema),
-  `graph` (event reducer with effects), `config-source` (`ConfigSource` + the router-on-:9000 implementation). Next: P2 engine + mod-client, P3 client mode + endpoint, P4 Node adapter.
+  `graph` (event reducer with effects), `config-source` (`ConfigSource` + the router-on-:9000 implementation).
+  P2 started: `protocol` (WS event parser aligned with `WsProtocol.parse`, command and REST builders; 121 golden vectors from the real Python client,
+  plus 33 real messages recorded from a live MOD parsed identically by both; not modelled on purpose: `truebypass`, `size`, `pb_size`). Next: P2 engine + mod-client, P3 client mode + endpoint, P4 Node adapter.
   Requirement: the web client must also work with no server-side router (the client gets its own router). Slots, ports, links and the hardware
   ports already come from MOD events; what is missing is the router config (whitelist, `routing_mode`, `join_*`, `disable_ports`), which today
   only `config_get` on :9000 provides (the client uses just the whitelist URIs). Needs a client-side config store with the same TOML schema as the
