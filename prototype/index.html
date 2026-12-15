@@ -16,15 +16,15 @@
   .status { font-size:12px; color:var(--dim); padding:4px 10px; }
 
   .chain { display:flex; flex-direction:column; gap:8px; padding:10px; width:100%; }
-  .slot { background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; }
+  .slot { --sub:#d2d2d2; background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.7); }
   .slot.open { border-color:var(--accent); }
   .head { display:flex; align-items:center; gap:8px; padding:10px; }
-  .idx { width:26px; text-align:center; color:var(--dim); font-size:13px; }
+  .idx { width:26px; text-align:center; color:var(--sub); font-size:13px; }
   .thumb { width:44px; height:44px; flex:0 0 44px; object-fit:contain; }
   .name { flex:1; min-width:0; cursor:pointer; padding:8px 4px; }
   .name .lbl { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .name .sub { font-size:12px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--dim); cursor:grab; touch-action:none; user-select:none; border-radius:8px; }
+  .name .sub { font-size:12px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--sub); cursor:grab; touch-action:none; user-select:none; border-radius:8px; }
   .grip:active { cursor:grabbing; background:rgba(255,255,255,0.08); }
   .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
   .chain.sorting .slot:not(.dragging) { transition:transform .18s ease; }
@@ -34,20 +34,20 @@
   .bypass { min-width:96px; padding:12px 0; font-weight:700; letter-spacing:.04em; background:#22c55e; color:#04210f; border:2px solid #86efac; box-shadow:0 0 0 2px rgba(0,0,0,0.55); }
   .bypass.off { background:#0d0d0d; color:#bbb; border-color:#777; }
 
-  .params { padding:4px 12px 12px; border-top:1px solid #2a2a2a; }
+  .params { padding:4px 12px 12px; border-top:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.32); }
   .knobs { display:flex; flex-wrap:wrap; gap:14px; justify-content:space-around; padding-top:6px; }
   .knob { width:92px; text-align:center; user-select:none; touch-action:pan-y; cursor:ns-resize; }
   .knob.active svg { filter:drop-shadow(0 0 6px var(--accent)); }
   .knob.active { touch-action:none; }
   .knob svg { width:84px; height:84px; display:block; margin:0 auto; }
-  .knob .kname { font-size:12px; color:var(--dim); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .knob .kval { font-size:13px; }
+  .knob .kname { font-size:12px; color:var(--sub); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .knob .kval { font-size:13px; color:#fff; font-weight:600; }
   .files { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
-  .filerow { display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.25); border-radius:10px; padding:8px 10px; }
+  .filerow { display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.35); border-radius:10px; padding:8px 10px; }
   .filerow .fi { flex:1; min-width:0; }
-  .filerow .fl { font-size:12px; color:var(--dim); }
+  .filerow .fl { font-size:12px; color:var(--sub); }
   .filerow .fv { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .filerow .fv.none { color:var(--dim); font-style:italic; }
+  .filerow .fv.none { color:var(--sub); font-style:italic; }
   .addbar { padding:0 10px 10px; }
   #add { width:100%; padding:14px; font-weight:600; border-style:dashed; }
   .picker { position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10; display:none; flex-direction:column; }
@@ -568,7 +568,8 @@
     el.className = "knob";
     el.innerHTML = `
       <svg viewBox="0 0 84 84">
-        <path class="track" fill="none" stroke="#333" stroke-width="7" stroke-linecap="round"></path>
+        <circle cx="42" cy="42" r="27" fill="rgba(0,0,0,0.45)" stroke="rgba(255,255,255,0.12)"></circle>
+        <path class="track" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="7" stroke-linecap="round"></path>
         <path class="fill" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"></path>
         <line class="pointer" stroke="#eee" stroke-width="3" stroke-linecap="round"></line>
       </svg>
