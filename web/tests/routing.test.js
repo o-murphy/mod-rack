@@ -1,12 +1,13 @@
 // The routing core against the golden vectors made by the real Python code (tests/gen_routing_golden.py -> tests/golden/routing.json).
 // Python is the reference: a failure here means routing.ts differs from rack.py.
+// ROUTING_GOLDEN=<file> checks another file of the same shape (tests/routing_diff.py writes random ones).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GRID, sortSlots, normalize, moveSlot, insertionCoords, newRowCoords, connectionPairs, chainConnections, diffConnections } from "../src/js/routing.ts";
 
-const golden = JSON.parse(readFileSync(join(import.meta.dirname, "../../tests/golden/routing.json"), "utf8"));
+const golden = JSON.parse(readFileSync(process.env.ROUTING_GOLDEN || join(import.meta.dirname, "../../tests/golden/routing.json"), "utf8"));
 const byKind = (k) => golden.cases.filter((c) => c.kind === k);
 
 test("golden: the grid constants are the same", () => assert.deepEqual(GRID, golden.constants));
