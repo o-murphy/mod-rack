@@ -409,10 +409,23 @@
     const lines = [];
     for (const [a, b, kind] of edges) lines.push({ a, b, kind, dbl: (g.pairs.get(a + ">" + b + ">" + kind) || 1) > 1 });   // a stereo pair stays ONE unit: two tight lines on a shared translucent band
     const pc = {}; for (const l of lines) if (l.dbl) l.shade = pc[l.kind] = (pc[l.kind] ?? -1) + 1;   // the n-th pair of a kind
-    const cnt = new Map(), seen = new Map(), STEP = 5;
-    for (const l of lines) { cnt.set(l.a, (cnt.get(l.a) || 0) + 1); cnt.set(l.b, (cnt.get(l.b) || 0) + 1); }
-    const endY = (id) => { const n = seen.get(id) || 0; seen.set(id, n + 1); return baseY(id) + (n - (cnt.get(id) - 1) / 2) * STEP; };
-    for (const l of lines) { l.ya = endY(l.a); l.yb = endY(l.b); l.lo = Math.min(l.ya, l.yb); l.hi = Math.max(l.ya, l.yb); }
+    const STEP = 5;
+    // inputs and outputs of a node are spread separately, each group around the same anchor, so one in + one out sit on the same level;
+    // lines that leave from / arrive at the very same port(s) share ONE end (a fork or a sum point) instead of getting separate ones
+    const ports = new Map();
+    for (const e of st.edges) {
+      const [sp, dp] = e.split(" "), kind = portKind(sp), pk = nodeOf(sp) + ">" + nodeOf(dp) + ">" + kind;
+      if (kind !== portKind(dp)) continue;
+      const q = ports.get(pk) || ports.set(pk, { src: new Set(), dst: new Set() }).get(pk); q.src.add(sp); q.dst.add(dp);
+    }
+    const slots = new Map(), cnt = new Map();
+    const endKey = (l, side) => { const q = ports.get(l.a + ">" + l.b + ">" + l.kind); return side + "|" + (side === "o" ? l.a : l.b) + "|" + (q ? [...(side === "o" ? q.src : q.dst)].sort().join(",") : l.a + l.b); };
+    for (const l of lines) for (const side of ["o", "i"]) {
+      const k = endKey(l, side), g2 = side + (side === "o" ? l.a : l.b);
+      if (!slots.has(k)) { slots.set(k, cnt.get(g2) || 0); cnt.set(g2, (cnt.get(g2) || 0) + 1); }
+    }
+    const endY = (l, side) => { const id = side === "o" ? l.a : l.b; return baseY(id) + (slots.get(endKey(l, side)) - (cnt.get(side + id) - 1) / 2) * STEP; };
+    for (const l of lines) { l.ya = endY(l, "o"); l.yb = endY(l, "i"); l.lo = Math.min(l.ya, l.yb); l.hi = Math.max(l.ya, l.yb); }
     // lanes by interval colouring: lines whose spans overlap go to different lanes
     const ends = []; lines.sort((p, q) => p.lo - q.lo || (p.hi - p.lo) - (q.hi - q.lo));
     for (const l of lines) { let k = ends.findIndex((x) => x <= l.lo + 0.5); if (k < 0) k = ends.length; ends[k] = l.hi; l.lane = k; }
@@ -489,6 +502,15 @@
         else {
           const lines = wrap2((slot && (slot.name || slot.label)) || id);
           lines.forEach((s, i) => { const tx = sv("text", { y: lines.length === 1 ? 4 : i * 14 - 2 }); tx.textContent = s; n.appendChild(tx); });
+        }
+        if (slot && slot.bypassed) {                                                // bypass: the signal passes through, drawn as a dashed line across the plugin
+          const inc = new Map(); for (const [ea, eb, k] of g.edges) if (eb === id) inc.set(k, (g.pairs.get(ea + ">" + eb + ">" + k) || 1) > 1 || inc.get(k));
+          if (!inc.size) inc.set("audio", false);
+          const KC = { audio: "#b388ff", midi: "#4fc3f7", cv: "#ffd54f" };
+          for (const [k, dbl] of inc) for (const dy of dbl ? [-3.5, 3.5] : [0]) {
+            n.appendChild(sv("line", { x1: -nw / 2, x2: nw / 2, y1: dy, y2: dy, stroke: "#111", "stroke-width": 4.5 }));
+            n.appendChild(sv("line", { x1: -nw / 2, x2: nw / 2, y1: dy, y2: dy, stroke: KC[k], "stroke-width": 2, "stroke-dasharray": "5 4" }));
+          }
         }
         if (slot && slot.bypassed) n.appendChild(sv("rect", { class: "bypmark", x: -nw / 2, y: -NH / 2, width: nw, height: NH, rx: 10 }));
         if (g.mixed.has(id)) { const m = sv("text", { class: "mix", x: nw / 2 - 6, y: -NH / 2 + 13 }); m.textContent = "Σ"; n.appendChild(m); }
