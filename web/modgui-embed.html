@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>modgui embed</title>
+<!-- One plugin panel rendered by MOD's own modgui engine (GUI class from mod-ui, AGPL-3.0-or-later).
+     Meant to live in an <iframe> of the rack page: the engine needs jQuery 1.9, a global `desktop` and its own CSS,
+     so it is isolated here. Talks to the parent by postMessage; the parent owns the single MOD websocket.
+       parent -> embed: {type:"init"|"param"|"output"|"patch", ...}
+       embed -> parent: {src:"modgui", label, type:"ready"|"size"|"change"|"patchGet"|"patchSet", ...}
+     Query: uri, label, bypassed (0|1) -->
+<link rel="stylesheet" href="/css/main.css">   <!-- the same base (bootstrap/normalize: box-sizing, line-height, fonts) the official UI draws pedals on -->
+<link rel="stylesheet" href="/css/fontello/css/fontello.css">
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/img/icons/icons.css">
+<link rel="stylesheet" href="/css/pedals.css">
+<link rel="stylesheet" href="/resources/pedals/default.css">
+<style>
+  html, body { margin:0; padding:0; background:transparent !important; overflow:hidden !important; height:auto !important; position:static !important; }
+  #stage { position:relative; width:100%; overflow:hidden; }
+  /* MOD's pedalboard drag handle (move cursor over the whole pedal) is meaningless in the rack */
+  .mod-pedal .mod-drag-handle { cursor:default !important; pointer-events:none !important; }
+  #stage .mod-pedal { position:absolute !important; left:0 !important; top:0 !important; transform-origin:0 0; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<script>
+  var VERSION = "0.14.4";
+  var TEMPLATES = {};                      // normally created by the official index.html
+  var desktop = { ParameterSet: function () {}, openPresetSaveWindow: function () {},   // no pedalboard canvas here
+                  pedalboard: { pedalboard: function () {}, data: function () { return null; } } };
+  // MOD's own UI defines Notification(type, message, timeout) (a toast); the browser's native Notification
+  // would throw on these arguments, so replace it with a no-op that just logs
+  window.Notification = function (type, message) { try { console.info("[modgui]", type, message); } catch (e) {} };
+</script>
+<script src="/js/lib/jquery-1.9.1.min.js"></script>
+<script src="/js/lib/jquery-ui-1.10.1.custom.min.js"></script>
+<script src="/js/lib/jquery.ui.touch-punch.min.js"></script>
+<script src="/js/lib/mustache.js"></script>
+<script src="/js/lib/sprintf-0.6.js"></script>
+<script src="/js/lib/jquery.mousewheel.min.js"></script>
+<script src="/js/lib/arrive.min.js"></script>
+<script src="/js/templates.js?v=0.14.4"></script>
+<script src="/js/common.js"></script>
+<script src="/js/modgui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const q = new URLSearchParams(location.search);
+  const uri = q.get("uri"), label = q.get("label") || "", bypassed = q.get("bypassed") === "1";
+  const stage = document.getElementById("stage");
+  const post = (m) => parent.postMessage(Object.assign({ src: "modgui", label }, m), location.origin);
+  let gui = null, lastH = 0, maxH = Infinity;       // maxH: height the parent can show without scrolling
+
+  // Scale the pedal to the frame. The size comes from the pedal's actual CONTENT (union of its descendants),
+  // not from the .mod-pedal box: some GUIs (e.g. x42 Tuna in Firefox) end up with a wrong inline width/height on
+  // the wrapper while the real panel is larger, so the wrapper cannot be trusted.
+  // Firefox warns about layout forced before all stylesheets are in; don't measure until they are
+  let stylesOk = false;
+  const stylesLoaded = () => Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) =>
+    l.sheet ? 0 : new Promise((r) => { l.addEventListener("load", r); l.addEventListener("error", r); })));
+  function whenStyled(fn) { stylesLoaded().then(() => { stylesOk = true; fn(); }); }
+
+  function fit() {
+    const pedal = stage.querySelector(".mod-pedal");
+    if (!pedal || !stylesOk) return;
+    pedal.style.transform = "none";
+    pedal.style.setProperty("left", "0px", "important");
+    pedal.style.setProperty("top", "0px", "important");
+    const pr = pedal.getBoundingClientRect();
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    pedal.querySelectorAll("*").forEach((n) => {
+      const q = n.getBoundingClientRect();
+      if (q.width > 0 && q.height > 0) { l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    });
+    if (!isFinite(l)) { l = pr.left; t = pr.top; r = pr.right; b = pr.bottom; }       // no children: use the box
+    const cw = r - l, ch = b - t;
+    if (!(cw > 0 && ch > 0)) return;
+    const ox = l - pr.left, oy = t - pr.top;                                            // content offset inside the wrapper
+    const k = Math.min(1.4, window.innerWidth / cw, maxH / ch);                         // never wider/taller than visible
+    pedal.style.transform = `scale(${k})`;
+    pedal.style.setProperty("left", ((window.innerWidth - cw * k) / 2 - ox * k) + "px", "important");   // centred
+    pedal.style.setProperty("top", (-oy * k) + "px", "important");
+    const height = Math.ceil(ch * k);
+    stage.style.height = height + "px";
+    if (height !== lastH) { lastH = height; post({ type: "size", height }); }
+  }
+
+  // MOD echoes our own changes back (param_set); applying a stale echo mid-drag makes the knob jump, so skip
+  // host values for a control that is being dragged or that we changed a moment ago
+  const lastOut = new Map();
+  let pressed = false;
+  ["mousedown", "touchstart", "pointerdown"].forEach((n) => document.addEventListener(n, () => { pressed = true; }, true));
+  ["mouseup", "touchend", "touchcancel", "pointerup", "pointercancel"].forEach((n) => document.addEventListener(n, () => { pressed = false; }, true));
+  const isEcho = (symbol) => pressed || Date.now() - (lastOut.get(symbol) || 0) < 600;
+
+  // values coming FROM the host: widgets only, never echoed back (only_gui = true)
+  function setPort(symbol, value) {
+    if (!gui || !gui.controls || !gui.controls[symbol]) return;
+    try { gui.setPortWidgetsValue(symbol, value, null, true); } catch (e) { /* ignore a bad value */ }
+  }
+
+  // double-tap a knob = back to its default
+  const defaults = new Map();
+  let tapSym = "", tapAt = 0, downX = 0, downY = 0;
+  const symOf = (t) => { const n = t.closest && t.closest("[mod-role=input-control-port]"); return n ? (n.getAttribute("mod-port-symbol") || "") : ""; };
+  document.addEventListener("pointerdown", (e) => { downX = e.clientX; downY = e.clientY; }, true);
+  document.addEventListener("pointerup", (e) => {
+    const sym = symOf(e.target);
+    if (!sym || !defaults.has(sym) || Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 6) { tapSym = ""; return; }
+    const now = Date.now();
+    if (sym === tapSym && now - tapAt < 400) {
+      tapSym = "";
+      setTimeout(() => { try { gui.setPortValue(sym, defaults.get(sym), "from-js"); } catch (err) { /* ignore */ } }, 60);   // after the knob's own mouseup
+    } else { tapSym = sym; tapAt = now; }
+  }, true);
+
+  window.addEventListener("message", (e) => {
+    if (e.origin !== location.origin || e.source !== parent || !gui) return;
+    const m = e.data || {};
+    switch (m.type) {
+      case "viewport": maxH = m.maxh > 0 ? m.maxh : Infinity; lastH = 0; fit(); break;
+      case "init":
+        if (m.maxh > 0) maxH = m.maxh;
+        (m.values || []).forEach(([s, v]) => setPort(s, v));
+        setPort(":bypass", m.bypassed ? 1 : 0);
+        (m.outputs || []).forEach(([s, v]) => gui.setOutputPortValue(s, v));
+        (m.files || []).forEach(([u, t, v]) => { if (gui.parameters && gui.parameters[u]) gui.setWritableParameterValue(u, t, v, null, true); });
+        (m.patches || []).forEach(([u, t, v]) => { if (gui.parameters && gui.parameters[u]) gui.setWritableParameterValue(u, t, v, null, true); });   // any patch value (e.g. the Notes text), not only files
+        break;
+      case "param": if (m.symbol === ":bypass" || !isEcho(m.symbol)) setPort(m.symbol, m.value); break;
+      case "output": gui.setOutputPortValue(m.symbol, m.value); break;
+      case "patch":
+        if (gui.parameters && gui.parameters[m.uri]) gui.setWritableParameterValue(m.uri, m.vtype, m.value, null, true);
+        break;
+    }
+  });
+
+  (async () => {
+    try {
+      const effect = await (await fetch("/effect/get?uri=" + encodeURIComponent(uri))).json();
+      // plain continuous controls that really have a default (not toggles / lists / triggers): double-tap resets them
+      ((effect.ports && effect.ports.control && effect.ports.control.input) || []).forEach((p) => {
+        const r = p.ranges || {}, pr = p.properties || [];
+        if (Number.isFinite(Number(r.default)) && r.default !== null && Number(r.maximum) > Number(r.minimum)
+            && !pr.some((x) => ["toggled", "trigger", "enumeration"].includes(x)) && !(p.scalePoints && p.scalePoints.length))
+          defaults.set(p.symbol, Number(r.default));
+      });
+      gui = new GUI(effect, {
+        bypassed: bypassed ? 1 : 0,
+        defaultIconTemplate: window.DEFAULT_ICON_TEMPLATE || "",
+        defaultSettingsTemplate: window.DEFAULT_SETTINGS_TEMPLATE || "",
+        change: (port, value) => { const symbol = String(port).split("/").pop(); lastOut.set(symbol, Date.now()); post({ type: "change", symbol, value }); },
+        patchGet: (u) => post({ type: "patchGet", uri: u }),
+        patchSet: (u, vtype, value) => post({ type: "patchSet", uri: u, vtype, value }),
+      });
+      gui.render(label, (icon) => {
+        stage.appendChild(icon[0]);
+        if (window.ResizeObserver) {                                // re-fit when the pedal or its panel changes size
+          const ro = new ResizeObserver(() => fit());
+          ro.observe(icon[0]);
+          Array.from(icon[0].children).forEach((c) => ro.observe(c));
+        }
+        [1200, 2500].forEach((ms) => setTimeout(fit, ms));         // slow fonts / CSS
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());
+        window.addEventListener("load", fit);
+        requestAnimationFrame(fit);
+        setTimeout(fit, 400);                              // images / fonts may change the size
+        icon.find("img").on("load", fit);
+        // Firefox applies the plugin's stylesheet after the GUI is rendered: the knobs then never learn their film
+        // strip (config waits for an element "resize" that nobody fires) and stay disabled. Nudge them until ready.
+        let tries = 0;
+        whenStyled(fit);                                   // every <link> (incl. the plugin's own) is loaded now
+        const nudge = setInterval(() => {
+          const pending = $(icon).find("[mod-role=input-control-port]").filter(function () { return !$(this).data("initialized"); });
+          if (!pending.length || ++tries > 40) { clearInterval(nudge); return; }
+          pending.trigger("resize");
+        }, 150);
+        post({ type: "ready" });
+      });
+    } catch (e) { post({ type: "error", message: String(e && e.message || e) }); }
+  })();
+
+  // the mouse wheel must not turn MOD's knobs: stop it before the widgets (jquery.mousewheel) see it;
+  // the iframe itself is not scrollable, so the wheel keeps scrolling the parent page
+  window.addEventListener("wheel", (ev) => ev.stopPropagation(), true);
+  window.addEventListener("mousewheel", (ev) => ev.stopPropagation(), true);
+  window.addEventListener("DOMMouseScroll", (ev) => ev.stopPropagation(), true);
+
+  window.addEventListener("resize", fit);
+  window.addEventListener("error", (e) => post({ type: "error", message: e.message }));
+})();
+</script>
+</body>
+</html>

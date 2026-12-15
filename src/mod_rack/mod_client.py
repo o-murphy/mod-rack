@@ -6,7 +6,8 @@ import struct
 import time
 import threading
 import weakref
-from typing import Any, Callable, Protocol, Type, TypeAlias, TypeVar, cast
+from collections.abc import Callable
+from typing import Any, Protocol, TypeAlias, TypeVar, cast
 from urllib.parse import unquote, urlparse
 
 import requests
@@ -288,9 +289,7 @@ class EventCallBack(Protocol[WsEventT]):
     def __call__(self, WsEventT) -> None: ...
 
 
-EventCallBackRef: TypeAlias = (
-    weakref.ReferenceType[EventCallBack] | weakref.WeakMethod[EventCallBack]
-)
+EventCallBackRef: TypeAlias = weakref.ReferenceType[EventCallBack] | weakref.WeakMethod[EventCallBack]
 
 
 # -----------------------------
@@ -364,9 +363,7 @@ class WsProtocol:
                 try:
                     x: float = float(rx)
                     y: float = float(ry)
-                    return GraphPluginPosEvent(
-                        label=inst.removeprefix(prefix), x=x, y=y
-                    )
+                    return GraphPluginPosEvent(label=inst.removeprefix(prefix), x=x, y=y)
                 except ValueError:
                     None
 
@@ -388,9 +385,7 @@ class WsProtocol:
                 return GraphPluginRemoveEvent(inst.removeprefix(prefix))
 
             case ["connect" | "disconnect" as action, src, dst, *_]:
-                event_cls = (
-                    GraphConnectEvent if action == "connect" else GraphDisconnectEvent
-                )
+                event_cls = GraphConnectEvent if action == "connect" else GraphDisconnectEvent
                 return event_cls(
                     src.removeprefix(prefix),
                     dst.removeprefix(prefix),
@@ -428,9 +423,7 @@ class WsProtocol:
                 label = inst.removeprefix(prefix)
                 if cmd == "param_set":
                     if symbol == ":bypass":
-                        return GraphParamSetBypassEvent(
-                            label=label, bypassed=f_val > 0.5
-                        )
+                        return GraphParamSetBypassEvent(label=label, bypassed=f_val > 0.5)
                     return GraphParamSetEvent(label=label, symbol=symbol, value=f_val)
                 return GraphOutputSetEvent(label=label, symbol=symbol, value=f_val)
 
@@ -542,16 +535,12 @@ class WsConnection:
 
             # Don't reconnect if error is non-recoverable
             if not self._should_reconnect:
-                _log.error(
-                    "[MOD WS] Non-recoverable error, stopping reconnect attempts"
-                )
+                _log.error("[MOD WS] Non-recoverable error, stopping reconnect attempts")
                 break
 
             # Exponential backoff
             time.sleep(self._current_delay)
-            self._current_delay = min(
-                self._current_delay * 2, self._max_reconnect_delay
-            )
+            self._current_delay = min(self._current_delay * 2, self._max_reconnect_delay)
 
     # ------------------------------------------------------------------ #
     # WebSocket callbacks
@@ -645,7 +634,7 @@ class StateSnapshot:
         with self._lock:
             self._events.clear()
 
-    def __getitem__(self, event_type: Type):
+    def __getitem__(self, event_type: type):
         """Get list of events of specific type"""
         with self._lock:
             # Return ordered list of structurally unique events
@@ -668,9 +657,7 @@ class WsClient:
 
         self._state = StateSnapshot()
 
-        self._listeners: defaultdict[Type[WsEvent], set[EventCallBackRef]] = (
-            defaultdict(set)
-        )
+        self._listeners: defaultdict[type[WsEvent], set[EventCallBackRef]] = defaultdict(set)
         self._lock = threading.RLock()
 
         # Transport
@@ -682,7 +669,7 @@ class WsClient:
             on_close=self._on_close,
         )
 
-    def on(self, event_type: Type[WsEventT], cb: Callable[[WsEventT], None]):
+    def on(self, event_type: type[WsEventT], cb: Callable[[WsEventT], None]):
         ref: EventCallBackRef
         cb_any = cast(EventCallBack, cb)
         key = cast(type[WsEvent], event_type)
@@ -699,7 +686,7 @@ class WsClient:
         for event in self._state[event_type]:
             cb(event)
 
-    def off(self, event_type: Type[WsEventT], cb: Callable[[WsEventT], None]):
+    def off(self, event_type: type[WsEventT], cb: Callable[[WsEventT], None]):
         ref: EventCallBackRef
         cb_any = cast(EventCallBack, cb)
         key = cast(type[WsEvent], event_type)
@@ -735,7 +722,7 @@ class WsClient:
     # -------------------
     # WsConnection callbacks
     def _on_open(self):
-        _log.info("[MOD WS] Connected to WebSocket: %s" % self.ws_url)
+        _log.info("[MOD WS] Connected to WebSocket: %s", self.ws_url)
         self._state.clear()
 
     def _on_message(self, message: str):
@@ -820,9 +807,7 @@ class Client:
         """POST request with text/plain payload."""
         url = self.base_url + path
         _log.debug("[MOD HTTP] POST: %s, payload=%s", url, payload)
-        resp = requests.post(
-            url, data=payload, headers={**HEADERS, "Content-Type": "text/plain"}
-        )
+        resp = requests.post(url, data=payload, headers={**HEADERS, "Content-Type": "text/plain"})
         return self._parse_response(resp)
 
     def _parse_response(self, resp: requests.Response):
@@ -873,9 +858,7 @@ class Client:
         """Get effect screenshot"""
         return self._get(f"/effect/image/{filename}", uri=uri)
 
-    def effect_image_size(
-        self, uri: str, filename: str = "screenshot.png"
-    ) -> tuple[int, int]:
+    def effect_image_size(self, uri: str, filename: str = "screenshot.png") -> tuple[int, int]:
         w, h = 0, 0
         try:
             resp = requests.get(
@@ -903,9 +886,7 @@ class Client:
         finally:
             return w, h
 
-    def effect_add(
-        self, label: str, uri: str, x: int = 200, y: int = 400
-    ) -> dict | None:
+    def effect_add(self, label: str, uri: str, x: int = 200, y: int = 400) -> dict | None:
         """Add effect to graph"""
         return self._get(f"/effect/add//graph/{label}", uri=uri, x=x, y=y)
 
@@ -960,9 +941,7 @@ class Client:
 
     def pedalboard_load_bundle(self, pedalboard: str, is_default: int = 0):
         """Load pedalboard from bundle"""
-        return self._get(
-            "/pedalboard/load_bundle", bundlepath=pedalboard, isDefault=is_default
-        )
+        return self._get("/pedalboard/load_bundle", bundlepath=pedalboard, isDefault=is_default)
 
     def pedalboard_save(self, title: str | None = None):
         """Save current pedalboard"""
@@ -1037,9 +1016,7 @@ class Client:
         maximum: float = 1.0,
     ):
         """Assign MIDI CC to parameter"""
-        return self._get(
-            f"/effect/midi/map//graph/{label}/{symbol}/{channel}/{cc}/{minimum}/{maximum}"
-        )
+        return self._get(f"/effect/midi/map//graph/{label}/{symbol}/{channel}/{cc}/{minimum}/{maximum}")
 
     def midi_unmap(self, label: str, symbol: str):
         """Remove MIDI mapping from parameter"""

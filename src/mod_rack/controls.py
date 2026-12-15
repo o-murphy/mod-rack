@@ -57,7 +57,7 @@ class PortControl:
     @property
     def name(self) -> str:
         return self.port.name
-    
+
     @property
     def shortName(self) -> str:
         return self.port.shortName
@@ -243,7 +243,7 @@ def parse_control_ports(plugin_label: str, effect: Effect, *, filter_gui_control
         def _on_gui(control: Port):
             return "notOnGUI" not in control.properties
 
-        return (filter(_on_gui, controls_list))
+        return filter(_on_gui, controls_list)
         # NOTE: The sollution bellow is not working properly
         # gui_ports = [port.symbol for port in effect.gui.ports]
         # return [control for control in controls_list if control.symbol in gui_ports]

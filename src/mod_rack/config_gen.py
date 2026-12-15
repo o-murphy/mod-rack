@@ -4,10 +4,7 @@ from pathlib import Path
 from mod_rack.mod_client import Client
 from mod_rack.logger import logger
 
-try:
-    import tomllib  # type: ignore[import-not-found]  # Python 3.11+
-except ImportError:
-    import tomli as tomllib
+import tomllib
 
 BASE_PATH = Path(__file__).parent
 
@@ -64,9 +61,7 @@ class _KnownPlugins:
     def __init__(self):
         with open(self.PATH, "rb") as fp:
             data = tomllib.load(fp)
-            self.known: dict[str, dict] = {
-                item["uri"]: item for item in data["plugins"]
-            }
+            self.known: dict[str, dict] = {item["uri"]: item for item in data["plugins"]}
 
     def is_supported(self, plugin_info: dict) -> bool:
         return plugin_info["uri"] in self.known
@@ -81,9 +76,7 @@ class _KnownPlugins:
 
 def main():
     parser = argparse.ArgumentParser("mod-rack config")
-    parser.add_argument(
-        "-s", "--server", metavar="URL", type=str, help="Server url", action="store"
-    )
+    parser.add_argument("-s", "--server", metavar="URL", type=str, help="Server url", action="store")
     parser.add_argument(
         "-o",
         "--output",

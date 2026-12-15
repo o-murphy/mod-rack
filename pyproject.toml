@@ -7,15 +7,13 @@ build-backend = "hatchling.build"
 [project]
 name = "mod-rack"
 dynamic = ["version"]
-description = "Add your description here"
+description = "Python client and slot-based rack orchestrator for the MOD-UI / MODEP audio plugin host"
 license = "LGPL-3.0-or-later"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.12.5",
-    "pyside6>=6.10.1",
     "requests>=2.32.5",
-    "tomli>=2.4.0",
     "websocket-client>=1.9.0",
     "websockets>=16.0",
 ]
@@ -40,16 +38,18 @@ source = "vcs"
 version-file = "src/mod_rack/_version.py"
 
 [tool.ruff]
+target-version = "py311"
 include = [
     "pyproject.toml",
-    "py_ballisticcalc/**/*.py",
-    "py_ballisticcalc/**/*.pyi",
-    "py_ballisticcalc.exts/**/*.py",
-    "py_ballisticcalc.exts/**/*.pyi",
+    "src/mod_rack/**/*.py",
+    "src/mod_rack/**/*.pyi",
+    "micropython/**/*.py",
+    "tests/**/*.py",
 ]
 line-length = 120
 
 [tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "UP"]
 ignore = ["F403", "F405"]
 
 [tool.mypy]

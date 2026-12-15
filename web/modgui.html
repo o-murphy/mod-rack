@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rack · modgui</title>
+<!-- Prototype: plugin panels rendered by MOD's own modgui engine (GUI class from mod-ui, AGPL-3.0-or-later),
+     stacked as a vertical rack. Everything is loaded from the MOD server through serve.py (same origin). -->
+<link rel="stylesheet" href="/css/fontello/css/fontello.css">
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/img/icons/icons.css">
+<link rel="stylesheet" href="/css/pedals.css">
+<link rel="stylesheet" href="/resources/pedals/default.css">
+<style>
+  :root { --bg:#111; --fg:#eee; --dim:#999; --accent:#f0a030; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--fg); font-family:system-ui,sans-serif; height:auto !important; overflow:auto !important; position:static !important; }
+  header { display:flex; gap:8px; align-items:center; padding:10px; background:#181818; position:sticky; top:0; z-index:5; }
+  header b { flex:1; }
+  #status { font-size:12px; color:var(--dim); }
+  #rack { display:flex; flex-direction:column; gap:10px; padding:10px; width:100%; }
+  .slot { background:#1d1d1d; border-radius:12px; overflow:hidden; position:relative; }
+  .slot .bar { display:flex; align-items:center; gap:8px; padding:6px 10px; font-size:12px; color:var(--dim); background:rgba(0,0,0,0.35); }
+  .slot .bar .n { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .slot .stage { position:relative; width:100%; overflow:hidden; }
+  .slot .stage .mod-pedal { position:absolute !important; left:0 !important; top:0 !important; transform-origin:0 0; }
+  #log { margin:10px; padding:8px; font:11px monospace; color:var(--dim); max-height:140px; overflow:auto; background:#0b0b0b; border-radius:8px; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header><b>Rack · modgui</b><span id="status">…</span></header>
+<div id="rack"></div>
+<div id="log"></div>
+
+<script>
+  var VERSION = "0.14.4";
+  var TEMPLATES = {};                      // normally created by the official index.html
+  // modgui.js talks to the pedalboard canvas through a global `desktop`; we have no canvas, so stub it
+  var desktop = { ParameterSet: function () {}, openPresetSaveWindow: function () {},
+                  pedalboard: { pedalboard: function () {}, data: function () { return null; } } };
+</script>
+<script src="/js/lib/jquery-1.9.1.min.js"></script>
+<script src="/js/lib/jquery-ui-1.10.1.custom.min.js"></script>
+<script src="/js/lib/jquery.ui.touch-punch.min.js"></script>
+<script src="/js/lib/mustache.js"></script>
+<script src="/js/lib/sprintf-0.6.js"></script>
+<script src="/js/lib/jquery.mousewheel.min.js"></script>
+<script src="/js/lib/arrive.min.js"></script>
+<script src="/js/templates.js?v=0.14.4"></script>
+<script src="/js/common.js"></script>
+<script src="/js/modgui.js"></script>
+<script>
+(function () {
+  "use strict";
+  const $log = document.getElementById("log");
+  const log = (m) => { $log.textContent = `${new Date().toLocaleTimeString()}  ${m}\n` + $log.textContent.slice(0, 3000); };
+  window.addEventListener("error", (e) => log("ERR " + e.message));
+
+  const slots = new Map();      // label -> { label, uri, x, y, bypassed, gui, el, stage, values }
+  const metaCache = new Map();
+  let ws = null;
+
+  const orderKey = (s) => [s.y, s.x, s.label];
+  const sorted = () => [...slots.values()].sort((a, b) => (a.y - b.y) || (a.x - b.x) || a.label.localeCompare(b.label));
+  const send = (t) => { if (ws && ws.readyState === 1) ws.send(t); };
+
+  async function getMeta(uri) {
+    if (!metaCache.has(uri)) metaCache.set(uri, fetch("/effect/get?uri=" + encodeURIComponent(uri)).then((r) => r.json()));
+    // GUI mutates the object (templates are replaced by their content), so hand out a fresh copy
+    return JSON.parse(JSON.stringify(await metaCache.get(uri)));
+  }
+
+  // scale the natural-size pedal to the card width
+  function fit(slot) {
+    const pedal = slot.stage.querySelector(".mod-pedal");
+    if (!pedal) return;
+    pedal.style.transform = "none";
+    const w = pedal.offsetWidth || pedal.scrollWidth, h = pedal.offsetHeight || pedal.scrollHeight;
+    if (!w || !h) return;
+    const k = slot.stage.clientWidth / w;
+    pedal.style.transform = `scale(${k})`;
+    slot.stage.style.height = Math.ceil(h * k) + "px";
+  }
+
+  async function addSlot(label, uri, x, y, bypassed) {
+    if (slots.has(label)) { Object.assign(slots.get(label), { x, y }); return arrange(); }
+    const slot = { label, uri, x, y, bypassed, values: new Map() };
+    slots.set(label, slot);
+    const el = document.createElement("div");
+    el.className = "slot";
+    el.innerHTML = '<div class="bar"><span class="n"></span></div><div class="stage"></div>';
+    el.querySelector(".n").textContent = label;
+    slot.el = el; slot.stage = el.querySelector(".stage");
+    arrange();
+    try {
+      const effect = await getMeta(uri);
+      el.querySelector(".n").textContent = `${effect.name} · ${label}`;
+      const gui = new GUI(effect, {
+        bypassed: bypassed ? 1 : 0,
+        defaultIconTemplate: window.DEFAULT_ICON_TEMPLATE || "",
+        defaultSettingsTemplate: window.DEFAULT_SETTINGS_TEMPLATE || "",
+        change: (port, value) => {                       // port is "symbol" or ":bypass"
+          const sym = String(port).split("/").pop();
+          send(`param_set /graph/${label}/${sym} ${value}`);
+          slot.values.set(sym, value);
+        },
+        patchGet: (puri) => send(`patch_get /graph/${label} ${puri}`),
+        patchSet: (puri, vtype, value) => send(`patch_set /graph/${label} ${puri} ${vtype} ${value}`),
+      });
+      slot.gui = gui;
+      gui.render(label, (icon /*, settings */) => {
+        slot.stage.appendChild(icon[0]);
+        for (const [sym, v] of slot.values) setFromHost(slot, sym, v);
+        requestAnimationFrame(() => fit(slot));
+        setTimeout(() => fit(slot), 400);               // images / fonts may change the size
+        icon.find("img").on("load", () => fit(slot));
+      });
+    } catch (e) { log(`render ${label}: ${e.message || e}`); }
+  }
+
+  // a value that came FROM the host: update widgets only, never send it back (only_gui = true)
+  function setFromHost(slot, symbol, value) {
+    const g = slot.gui;
+    if (!g || !g.controls || !g.controls[symbol]) return;
+    try { g.setPortWidgetsValue(symbol, value, null, true); } catch (e) { log(`set ${slot.label}/${symbol}: ${e.message || e}`); }
+  }
+
+  function arrange() {
+    const rack = document.getElementById("rack");
+    sorted().forEach((s, i) => { if (rack.children[i] !== s.el) rack.insertBefore(s.el, rack.children[i] || null); });
+  }
+
+  function onMessage(msg) {
+    const p = msg.split(/\s+/), strip = (s) => s.replace(/^\/graph\//, "");
+    switch (p[0]) {
+      case "loading_start": slots.forEach((s) => s.el.remove()); slots.clear(); break;
+      case "add": addSlot(strip(p[1]), p[2], parseFloat(p[3]) || 0, parseFloat(p[4]) || 0, Number(p[5]) > 0); break;
+      case "remove":
+        if (p[1] === ":all") { slots.forEach((s) => s.el.remove()); slots.clear(); }
+        else { const s = slots.get(strip(p[1])); if (s) { s.el.remove(); slots.delete(s.label); } }
+        break;
+      case "plugin_pos": { const s = slots.get(strip(p[1])); if (s) { s.x = parseFloat(p[2]); s.y = parseFloat(p[3]); arrange(); } break; }
+      case "param_set": {
+        const s = slots.get(strip(p[1])); if (!s) break;
+        const v = parseFloat(p[3]);
+        if (p[2] === ":bypass") { s.bypassed = v > 0; setFromHost(s, ":bypass", v > 0 ? 1 : 0); break; }
+        s.values.set(p[2], v);
+        setFromHost(s, p[2], v);
+        break;
+      }
+      case "output_set": { const s = slots.get(strip(p[1])); if (s && s.gui) s.gui.setOutputPortValue(p[2], parseFloat(p[3])); break; }
+      case "patch_set": {
+        const m = /^patch_set (\S+) (\d) (\S+) (\S) ([\s\S]*)$/.exec(msg);
+        const s = m && slots.get(strip(m[1]));
+        if (s && s.gui && s.gui.parameters && s.gui.parameters[m[3]]) s.gui.setWritableParameterValue(m[3], m[4], m[5], null, true);
+        break;
+      }
+    }
+  }
+
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}/websocket`);
+    ws.onopen = () => { document.getElementById("status").textContent = "connected"; };
+    ws.onclose = () => { document.getElementById("status").textContent = "disconnected"; setTimeout(connect, 1000); };
+    ws.onmessage = (e) => onMessage(e.data);
+  }
+  window.addEventListener("resize", () => slots.forEach(fit));
+  window.__t = { slots, fit };
+  connect();
+})();
+</script>
+</body>
+</html>

@@ -160,7 +160,7 @@ class Plugin:
         # Check whitelist
         plugin_config = config.get_plugin_by_uri(uri)
         if not plugin_config:
-            _log.warning("[PLUGIN] Plugin not in whitelist, ignoring: %uri", uri)
+            _log.warning("[PLUGIN] Plugin not in whitelist, ignoring: %s", uri)
             return None
 
         plugin = cls(

@@ -42,6 +42,24 @@ This enables:
 pip install -e .
 ```
 
+### Avoiding xruns
+
+On the development machine (HDA Intel PCH ALC887-VD, RT priority 10, PipeWire
+running) JACK at a **128-frame** buffer produced ~30 xruns/s. Raising the
+mod-desktop audio buffer to **256** removed them.
+
+In `~/.config/MOD Audio/MOD Desktop.conf`:
+
+```ini
+[General]
+AudioBufferSize=256
+```
+
+Restart mod-desktop after changing it. The cost is higher latency
+(256 frames at 48 kHz is about 5.3 ms per period). The web client's footer
+shows an **Xruns** chip; tap it to reset the counter and check whether a
+change helped.
+
 ## Configuration
 
 Create `config.toml`:

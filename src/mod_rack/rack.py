@@ -2,7 +2,8 @@ from enum import Enum, auto
 import logging
 import threading
 import time
-from typing import Any, Callable, SupportsIndex, TypeAlias
+from collections.abc import Callable
+from typing import Any, SupportsIndex, TypeAlias
 
 import secrets
 import string
@@ -378,7 +379,6 @@ class GridLayoutManager:
         """
         ordered_slots = cls.sort_slots(list(slots))
         total = len(ordered_slots)
-
 
         if total == 0 or index == 0:
             return (float(cls.BASE_X), float(cls.BASE_Y))

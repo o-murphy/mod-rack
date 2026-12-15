@@ -1,6 +1,5 @@
 import sys
 import subprocess
-import os
 from pathlib import Path
 import argparse
 
@@ -13,21 +12,15 @@ def main():
     subparsers = parser.add_subparsers(dest="command", help="Commands")
     subparsers.add_parser("config", help="Generate config")
     subparsers.add_parser("headless", help="Run headless service")
-    subparsers.add_parser("gui", help="Run gui")
 
     ns, command_args = parser.parse_known_args()
     command = ns.command
 
     base_path = Path(__file__).parent
 
-    if command == "headless" or (
-        sys.platform == "linux" and not os.environ.get("DISPLAY")
-    ):
+    if command == "headless":
         target_script = base_path / "service.py"
         mode_name = "SERVICE (Headless)"
-    elif command == "gui":
-        target_script = base_path / "gui.py"
-        mode_name = "GUI"
     elif command == "config":
         target_script = base_path / "config_gen.py"
         mode_name = "CONFIG GEN"

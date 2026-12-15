@@ -1,13 +1,11 @@
-from enum import Enum
+import json
+from enum import StrEnum
 from pathlib import Path
 from pydantic import BaseModel, Field
 
 from mod_rack.logger import logger
 
-try:
-    import tomllib  # type: ignore[import-not-found]  # Python 3.11+
-except ImportError:
-    import tomli as tomllib  # pip install tomli for Python < 3.11
+import tomllib
 
 
 __all__ = [
@@ -41,7 +39,7 @@ class HardwareConfig(BaseModel):
     join_outputs: bool = False  # Join last plugin outputs to all hardware outputs
 
 
-class RoutingMode(str, Enum):
+class RoutingMode(StrEnum):
     LINEAR = "linear"  # Strict 1->2->3 (with risk of breaks)
     # Each output looks for nearest next input (parallelism)
     HARD_BYPASS = "hard_bypass"
@@ -69,7 +67,7 @@ class Config(BaseModel):
             _log.warning("[CONFIG] Config file %s not found, using defaults", path)
             return cls()
 
-        with open(path, "r") as fp:
+        with open(path) as fp:
             data = fp.read()
 
         return cls.parse(data)
@@ -78,6 +76,25 @@ class Config(BaseModel):
     def parse(cls, data: str) -> "Config":
         parsed = tomllib.loads(data)
         return Config.model_validate(parsed)
+
+    def to_toml(self) -> str:
+        """Serialize to TOML (the schema is flat, so no extra writer dependency is needed)."""
+
+        def val(v: object) -> str:
+            if isinstance(v, bool):
+                return "true" if v else "false"
+            if isinstance(v, list):
+                return "[" + ", ".join(val(i) for i in v) + "]"
+            return json.dumps(v, ensure_ascii=False)  # JSON strings are valid TOML basic strings
+
+        def table(header: str, model: BaseModel) -> list[str]:
+            data = model.model_dump(mode="json")
+            return [header, *(f"{k} = {val(v)}" for k, v in data.items()), ""]
+
+        lines = [*table("[hardware]", self.hardware), *table("[rack]", self.rack)]
+        for plugin in self.plugins:
+            lines += table("[[plugins]]", plugin)
+        return "\n".join(lines)
 
     def get_plugin_by_name(self, name: str) -> PluginConfig | None:
         """Find plugin by name (case-insensitive)"""

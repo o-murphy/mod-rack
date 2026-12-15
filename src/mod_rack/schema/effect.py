@@ -1,5 +1,5 @@
 from __future__ import annotations
-from enum import Enum
+from enum import StrEnum
 from typing import Literal
 from pydantic import BaseModel, Field
 from pathlib import Path
@@ -25,7 +25,7 @@ __all__ = [
 ]
 
 
-class PortType(str, Enum):
+class PortType(StrEnum):
     AUDIO = "audio"
     MIDI = "midi"
     CV = "cv"
@@ -33,7 +33,7 @@ class PortType(str, Enum):
     __UNKNOWN__ = "unknown"
 
 
-class PortDirection(str, Enum):
+class PortDirection(StrEnum):
     INPUT = "input"
     OUTPUT = "output"
     __UNKNOWN__ = "unknown"
@@ -49,7 +49,7 @@ class PortDirection(str, Enum):
                 return PortDirection.__UNKNOWN__
 
 
-class Stability(str, Enum):
+class Stability(StrEnum):
     STABLE = "stable"
     TESTING = "testing"
     UNSTABLE = "unstable"

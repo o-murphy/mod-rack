@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Patchbay demo</title>
+<style>
+  html,body{margin:0;height:100%;background:#15171b;color:#9aa;font:12px system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none}
+  svg{position:fixed;inset:0;width:100%;height:100%}
+  .hint{position:fixed;left:12px;bottom:10px;opacity:.7}
+  .panel{fill:url(#steel);stroke:#0006}
+  .lbl{fill:#cfd3da;font:600 10px system-ui;text-anchor:middle;letter-spacing:.08em}
+  .grp{fill:#8a93a0;font:700 11px system-ui;letter-spacing:.2em}
+  .ring{fill:url(#ring);stroke:#000a}
+  .hole{fill:#050607;stroke:#000}
+  .jack{cursor:crosshair}
+  .led{fill:#2a2f36}
+  .led.on{fill:#6f6;filter:drop-shadow(0 0 3px #6f6)}
+  .cable{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+</style></head><body>
+<svg id="svg">
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f58"/><stop offset=".5" stop-color="#363a42"/><stop offset="1" stop-color="#2c3037"/></linearGradient>
+    <radialGradient id="ring" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#d8dce2"/><stop offset=".6" stop-color="#7d838c"/><stop offset="1" stop-color="#4b5058"/></radialGradient>
+  </defs>
+  <g id="bay"></g><g id="cables"></g>
+</svg>
+<div class="hint">Drag from a jack to another jack. Drag a plug off a jack to move it; drop it in empty space to unplug. Double-click a jack to clear its cables.</div>
+<script>
+const NS = "http://www.w3.org/2000/svg", svg = document.getElementById("svg");
+const bay = document.getElementById("bay"), cabG = document.getElementById("cables");
+const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+
+const OUTS = ["In 1","In 2","In 3","In 4","Guitar","Synth L","Synth R","Mic"];
+const INS  = ["Amp 1","Amp 2","FX 1","FX 2","Mixer L","Mixer R","Rec L","Rec R"];
+const jacks = [];
+const COLORS = ["#e5484d","#f5a524","#3ec46d","#3b9eff","#a371f7","#f472b6","#2dd4bf","#facc15"];
+let nColor = 0;
+const cables = [];
+const jackPos = (j) => ({ x: j.x, y: j.y });
+
+function layout() {
+  bay.innerHTML = ""; jacks.length = 0;
+  const W = innerWidth, H = innerHeight;
+  const pw = Math.min(W - 24, 900), px = (W - pw) / 2, ph = 150;
+  const rows = [{ names: OUTS, kind: "out", y: H * 0.1, title: "OUT" }, { names: INS, kind: "in", y: H * 0.1 + ph + 30, title: "IN" }];
+  for (const r of rows) {
+    el("rect", { class: "panel", x: px, y: r.y, width: pw, height: ph, rx: 4 }, bay);
+    for (const sx of [px + 10, px + pw - 10]) for (const sy of [r.y + 10, r.y + ph - 10]) el("circle", { cx: sx, cy: sy, r: 4, fill: "#20242a", stroke: "#0008" }, bay);
+    el("text", { class: "grp", x: px + 22, y: r.y + 26 }, bay).textContent = r.title;
+    const n = r.names.length, gap = (pw - 80) / n;
+    r.names.forEach((name, i) => {
+      const cx = px + 40 + gap * (i + 0.5), cy = r.y + 78;
+      const g = el("g", { class: "jack" }, bay);
+      el("circle", { class: "ring", cx, cy, r: 19 }, g);
+      el("circle", { class: "hole", cx, cy, r: 11 }, g);
+      const led = el("circle", { class: "led", cx, cy: cy - 32, r: 3 }, g);
+      el("text", { class: "lbl", x: cx, y: cy + 40 }, g).textContent = name.toUpperCase();
+      jacks.push({ id: jacks.length, kind: r.kind, x: cx, y: cy, name, led, plugs: 0 });
+    });
+  }
+  for (const c of cables) { if (c.a) c.pa = jackPos(c.a); if (c.b) c.pb = jackPos(c.b); }
+  updateLeds();
+}
+
+// ---------- cables: a verlet rope, both ends pinned ----------
+const N = 16, GRAV = 0.55, SLACK = 1.12;
+function plug(c) { const g = el("g", {}, cabG); el("circle", { r: 9, fill: c.color, stroke: "#000a", "stroke-width": 1.5 }, g); el("circle", { r: 4, fill: "#0006" }, g); return g; }
+function newCable(from, p) {
+  const color = COLORS[nColor++ % COLORS.length];
+  const c = { color, a: from, b: null, pa: jackPos(from), pb: { x: p.x, y: p.y }, pts: [],
+    path: el("path", { class: "cable", stroke: color, "stroke-width": 6 }, cabG),
+    hi: el("path", { class: "cable", stroke: "#fff", "stroke-opacity": .25, "stroke-width": 1.6 }, cabG) };
+  for (let i = 0; i < N; i++) { const t = i / (N - 1), x = c.pa.x + (c.pb.x - c.pa.x) * t, y = c.pa.y + (c.pb.y - c.pa.y) * t; const bx = x + Math.sin(t * Math.PI) * 50 * (nColor % 2 ? 1 : -1); c.pts.push({ x: bx, y, ox: bx, oy: y }); }
+  c.plugA = plug(c); c.plugB = plug(c);
+  cables.push(c); return c;
+}
+function removeCable(c) { c.path.remove(); c.hi.remove(); c.plugA.remove(); c.plugB.remove(); cables.splice(cables.indexOf(c), 1); updateLeds(); }
+
+function step(c) {
+  const p = c.pts, a = c.pa, b = c.pb;
+  const len = Math.hypot(b.x - a.x, b.y - a.y), seg = Math.max(8, (len * SLACK + 40) / (N - 1));   // always some slack, so it hangs
+  for (const q of p) { const vx = (q.x - q.ox) * 0.985, vy = (q.y - q.oy) * 0.985; q.ox = q.x; q.oy = q.y; q.x += vx; q.y += vy + GRAV; }
+  for (let it = 0; it < 14; it++) {
+    p[0].x = a.x; p[0].y = a.y; p[N - 1].x = b.x; p[N - 1].y = b.y;
+    for (let i = 0; i < N - 1; i++) {
+      const q = p[i], r = p[i + 1], dx = r.x - q.x, dy = r.y - q.y, d = Math.hypot(dx, dy) || 1e-6;
+      if (d <= seg) continue;                       // a rope only resists stretching
+      const k = (d - seg) / d;
+      if (i === 0) { r.x -= dx * k; r.y -= dy * k; }
+      else if (i + 1 === N - 1) { q.x += dx * k; q.y += dy * k; }
+      else { q.x += dx * k / 2; q.y += dy * k / 2; r.x -= dx * k / 2; r.y -= dy * k / 2; }
+    }
+  }
+  p[0].x = a.x; p[0].y = a.y; p[N - 1].x = b.x; p[N - 1].y = b.y;
+}
+function draw(c) {
+  const p = c.pts; let d = `M${p[0].x.toFixed(1)} ${p[0].y.toFixed(1)}`;
+  for (let i = 1; i < N - 1; i++) { const mx = (p[i].x + p[i + 1].x) / 2, my = (p[i].y + p[i + 1].y) / 2; d += ` Q${p[i].x.toFixed(1)} ${p[i].y.toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`; }
+  d += ` L${p[N - 1].x.toFixed(1)} ${p[N - 1].y.toFixed(1)}`;
+  c.path.setAttribute("d", d); c.hi.setAttribute("d", d);
+  c.plugA.setAttribute("transform", `translate(${c.pa.x} ${c.pa.y})`); c.plugB.setAttribute("transform", `translate(${c.pb.x} ${c.pb.y})`);
+}
+(function loop() { for (const c of cables) { step(c); draw(c); } requestAnimationFrame(loop); })();
+
+function updateLeds() {
+  for (const j of jacks) j.plugs = 0;
+  for (const c of cables) { if (c.a) c.a.plugs++; if (c.b) c.b.plugs++; }
+  for (const j of jacks) j.led.classList.toggle("on", j.plugs > 0);
+}
+
+// ---------- interaction ----------
+const pt = (e) => { const r = svg.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const jackAt = (p) => jacks.find((j) => Math.hypot(j.x - p.x, j.y - p.y) < 24);
+let drag = null;      // { cable, end } the end following the pointer
+
+svg.addEventListener("pointerdown", (e) => {
+  const p = pt(e), j = jackAt(p); if (!j) return;
+  svg.setPointerCapture(e.pointerId);
+  const mine = cables.filter((c) => c.a === j || c.b === j).pop();      // grab the last cable plugged here, else start a new one
+  if (mine) { const end = mine.a === j ? "a" : "b"; mine[end] = null; drag = { cable: mine, end }; }
+  else drag = { cable: newCable(j, p), end: "b" };
+  moveEnd(p); updateLeds(); e.preventDefault();
+});
+svg.addEventListener("pointermove", (e) => { if (drag) moveEnd(pt(e)); });
+function moveEnd(p) { const { cable, end } = drag; cable[end === "a" ? "pa" : "pb"] = { x: p.x, y: p.y }; }
+svg.addEventListener("pointerup", (e) => {
+  if (!drag) return; const { cable, end } = drag; drag = null;
+  const j = jackAt(pt(e)), other = cable[end === "a" ? "b" : "a"];
+  if (j && j !== other) { cable[end] = j; cable[end === "a" ? "pa" : "pb"] = jackPos(j); }
+  else removeCable(cable);                       // dropped in empty space (or on its own other end): unplug
+  updateLeds();
+});
+svg.addEventListener("dblclick", (e) => { const j = jackAt(pt(e)); if (j) for (const c of cables.filter((c) => c.a === j || c.b === j)) removeCable(c); });
+
+addEventListener("resize", layout); layout();
+for (const [o, i] of [[4, 1], [5, 6], [0, 3]]) { const c = newCable(jacks[o], jackPos(jacks[8 + i])); c.b = jacks[8 + i]; c.pb = jackPos(c.b); }
+for (const c of cables) for (let i = 0; i < 300; i++) step(c);     // let them settle
+updateLeds();
+</script></body></html>
