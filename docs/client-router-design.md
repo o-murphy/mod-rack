@@ -90,8 +90,12 @@ Proposed mechanism: a tiny same-origin endpoint on the process that already serv
 - Writes are whole-file with a version / mtime check (compare-and-swap), so two clients editing at once get a conflict instead of silent overwrite.
 - It is a new endpoint of **our** server, not a MOD API change, so a plain MOD with only the static client still falls back to `off` (patchbay) with an in-memory default config.
 
-To revisit later: MOD devices run a separate File Manager service (port 8081, shown as an iframe in mod-ui; greyed out in MOD Desktop). Its API is unknown
-(not in mod-ui's code, nothing found online). If it turns out to read / overwrite arbitrary files, it can become another `ConfigSource` next to our endpoint.
+To revisit later: MOD devices run a separate File Manager service (port 8081, shown as an iframe in mod-ui; greyed out in MOD Desktop).
+**Found in our own code:** the Python router already reads its config from the MODEP file server, `GET http://<host>:8081/download/file/rack/config.toml`
+(`Orchestrator._fetch_config` via `Client.download_file`; ported as `ModClient.downloadFile` in `core/mod-client.ts`). So reading a config from the user's file tree
+over :8081 works today on MODEP; a **write** API of that service is still unknown (not in mod-ui's code, nothing found online, not testable in MOD Desktop).
+Candidate `ConfigSource` kinds, then: `fileserver` (read from :8081, plus write if the API turns out to allow it) next to our own `/_rack/config` endpoint.
+A browser needs CORS on :8081 for it; a Node router does not.
 
 Still open: with the file shared, two clients in `client` mode compute the same plan, so they converge (plans are idempotent). Whether to also require
 a manual "be the router" guard is now only a UX question, not a correctness one.

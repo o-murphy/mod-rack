@@ -59,3 +59,11 @@ test("the TS-only events keep working (the UI needs them)", () => {
   assert.deepEqual(parseWs("patch_set /graph/Notes 1 urn:x:text s # a b  c"), { type: "patch", label: "Notes", uri: "urn:x:text", vtype: "s", value: "# a b  c" });
   assert.deepEqual(parseWs("add /graph/DS1 http://x 150 100 1"), { type: "add", label: "DS1", uri: "http://x", x: 150, y: 100, bypassed: true });
 });
+
+// ---- transport helpers, same vectors file ----
+import { interpretResponse, wsUrlFromBase, fileServerUrl } from "../src/core/transport.ts";
+for (const c of golden.response) {
+  test(`response ${c.status} ${JSON.stringify(c.text)}`, () => assert.deepEqual(interpretResponse(c.status, c.text), c.result));
+}
+for (const c of golden.ws_url) test(`ws url of ${c.base}`, () => assert.equal(wsUrlFromBase(c.base), c.ws_url));
+for (const c of golden.file_url) test(`file server url of ${c.base} ${c.path}`, () => assert.equal(fileServerUrl(c.base, c.path), c.url));

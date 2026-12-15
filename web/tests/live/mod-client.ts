@@ -1,0 +1,68 @@
+// Drives the real Transport + ModClient against a live MOD (http://127.0.0.1:18181 or $MOD): adds plugins, links them, moves, bypasses, removes.
+// node tests/live/mod-client.ts
+import { createTransport } from "../../src/core/transport.ts";
+import { createModClient } from "../../src/core/mod-client.ts";
+
+const base = process.env.MOD || "http://127.0.0.1:18181";
+const transport = createTransport({ baseUrl: base, reconnectMs: 500, timeoutMs: 3000 });
+const client = createModClient({ transport, version: "live" });
+// MOD does not echo a WS command (plugin_pos, param_set) back to the socket that sent it, only to the other ones: a second client watches
+const watcher = createModClient({ transport: createTransport({ baseUrl: base }) });
+const echo: string[] = [];
+watcher.onAny((ev) => { if (ev.type === "pos" || ev.type === "param") echo.push(JSON.stringify(ev)); });
+watcher.connect();
+const seen: string[] = [], hw: string[] = [];
+client.onAny((ev) => { if (ev.type !== "stats" && ev.type !== "sysStats" && ev.type !== "ping" && ev.type !== "dataReady") seen.push(JSON.stringify(ev)); if (ev.type === "hwPort") hw.push(ev.path); });
+let failed = 0;
+const check = (name: string, ok: boolean, extra = "") => { console.log((ok ? "ok   " : "FAIL ") + name + (extra ? "  " + extra : "")); if (!ok) failed++; };
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const has = (needle: string) => seen.some((s) => s.includes(needle));
+
+client.connect();
+await wait(1500);
+check("websocket open", transport.connected, transport.wsUrl);
+check("hardware ports announced", hw.includes("capture_1") && hw.includes("playback_1"), hw.join(","));
+check("ping", (await client.ping()) !== undefined);
+await client.reset(); await wait(1500);
+const list = await client.effectList();
+check("effectList", list.length > 50, `${list.length} plugins`);
+const GAIN = "http://moddevices.com/plugins/mod-devel/Gain", FUZZ = "http://guitarix.sourceforge.net/plugins/gx_KnightFuzz_#_KnightFuzz_";
+const meta = (await client.effectGet(GAIN)) as { name?: string; ports?: unknown };
+check("effectGet", meta?.name === "Gain" && !!meta.ports, String(meta?.name));
+const [w, h] = await client.effectImageSize(GAIN, "screenshot.png");
+check("effectImageSize", w > 0 && h > 0, `${w}x${h}`);
+seen.length = 0;
+const added = (await client.effectAdd("g1", GAIN, 150, 100)) as { valid?: boolean };
+await client.effectAdd("f1", FUZZ, 650.5, 100);
+await wait(500);
+check("effectAdd", added?.valid === true);
+check("add events", has('"type":"add","label":"g1"') && has('"label":"f1"') && has('"x":650.5'));
+check("effectConnect", (await client.effectConnect("capture_1", "g1/In")) === true && (await client.effectConnect("g1/Out", "f1/in")) === true);
+await wait(300);
+check("connect events", has('"src":"capture_1","dst":"g1/In"') && has('"src":"g1/Out","dst":"f1/in"'));
+seen.length = 0;
+echo.length = 0;
+check("ws.pluginPos", client.ws.pluginPos("f1", 300, 120.5) === true); await wait(300);
+check("pos event (other client; MOD keeps whole numbers: 120.5 -> 120)", echo.some((s) => s.includes('"type":"pos","label":"f1","x":300,"y":120}')), echo.join(" "));
+check("effectPosition (WS)", (await client.effectPosition("g1", 160, 110)) === true);
+echo.length = 0;
+check("ws.effectParamSet", client.ws.effectParamSet("g1", "Gain", 3.5) === true); await wait(300);
+check("param event (other client)", echo.some((s) => s.includes('"symbol":"Gain","value":3.5')), echo.join(" "));
+echo.length = 0;
+client.ws.effectBypass("g1", true); await wait(300);
+check("bypass event, WS (other client)", echo.some((s) => s.includes('"symbol":":bypass","value":1')), echo.join(" "));
+echo.length = 0;
+check("effectBypass over REST answers true (MOD sends no event for a REST change)", (await client.effectBypass("g1", false)) === true); await wait(300);
+check("...and nobody is told about it", !echo.some((s) => s.includes(":bypass")), echo.join(" "));
+check("effectDisconnect", (await client.effectDisconnect("g1/Out", "f1/in")) === true); await wait(300);
+check("disconnect event", has('"type":"disconnect","src":"g1/Out","dst":"f1/in"'));
+check("effectRemove", (await client.effectRemove("f1")) === true); await wait(300);
+check("remove event", has('"type":"remove","label":"f1"'));
+const gone = await client.effectRemove("nope").then(() => "answered", (e) => String(e.message));
+check("removing a missing plugin: MOD never answers, the call times out", /no answer in 3000 ms/.test(gone), gone);
+await client.reset(); await wait(800);
+check("reset -> removeAll or remove events", has('"type":"removeAll"') || has('"type":"remove"'));
+client.disconnect(); watcher.disconnect(); await wait(200);
+check("disconnected", !transport.connected);
+console.log(failed ? `${failed} FAILED` : "all ok");
+process.exit(failed ? 1 : 0);

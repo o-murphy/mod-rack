@@ -121,4 +121,46 @@
 {"call":"effect_position","args":["gain1",150.5,100.25],"method":"GET","path":"/effect/position//graph/gain1/150.5/100.25","params":{}},
 {"call":"ping","args":[],"method":"GET","path":"/ping","params":{}},
 {"call":"reset","args":[],"method":"GET","path":"/reset","params":{}}
+],"response":[
+{"status":200,"text":"true","result":true},
+{"status":200,"text":"True","result":true},
+{"status":200,"text":" false\n","result":false},
+{"status":200,"text":"FALSE","result":false},
+{"status":200,"text":"{\"valid\": true, \"uri\": \"x\"}","result":{"valid":true,"uri":"x"}},
+{"status":200,"text":"[1, 2, 3]","result":[1,2,3]},
+{"status":200,"text":"null","result":null},
+{"status":200,"text":"7","result":7},
+{"status":200,"text":"\"str\"","result":"str"},
+{"status":200,"text":"plain text","result":"plain text"},
+{"status":200,"text":"  spaced  ","result":"spaced"},
+{"status":200,"text":"","result":null},
+{"status":200,"text":"   ","result":null},
+{"status":200,"text":"{broken","result":"{broken"},
+{"status":404,"text":"not found","result":null},
+{"status":500,"text":"true","result":null},
+{"status":400,"text":"","result":null},
+{"status":204,"text":"","result":null},
+{"status":302,"text":"","result":null},
+{"status":200,"text":"[]","result":[]},
+{"status":200,"text":"0","result":0},
+{"status":200,"text":"yes","result":"yes"}
+],"ws_url":[
+{"base":"http://127.0.0.1:18181","ws_url":"ws://127.0.0.1:18181/websocket"},
+{"base":"http://127.0.0.1:18181/","ws_url":"ws://127.0.0.1:18181/websocket"},
+{"base":"http://host","ws_url":"ws://host:18181/websocket"},
+{"base":"https://host","ws_url":"wss://host:443/websocket"},
+{"base":"http://host:8080/","ws_url":"ws://host:8080/websocket"},
+{"base":"http://host:8080/path?x=1","ws_url":"ws://host:8080/websocket"},
+{"base":"https://host:8443","ws_url":"wss://host:8443/websocket"},
+{"base":"http://HOST:80","ws_url":"ws://host:80/websocket"},
+{"base":"http://user:pw@host:9000","ws_url":"ws://host:9000/websocket"},
+{"base":"ws://host:1","ws_url":"ws://host:1/websocket"},
+{"base":"127.0.0.1:18181","ws_url":"ws://127.0.0.1:18181/websocket"},
+{"base":"modep.local","ws_url":"ws://modep.local:18181/websocket"},
+{"base":"http://192.168.88.247:80/","ws_url":"ws://192.168.88.247:80/websocket"}
+],"file_url":[
+{"base":"http://127.0.0.1:18181","path":"rack/config.toml","url":"http://127.0.0.1:8081/download/file/rack/config.toml"},
+{"base":"http://modep.local","path":"rack/config.toml","url":"http://modep.local:8081/download/file/rack/config.toml"},
+{"base":"http://192.168.1.5:80/","path":"a b/c.toml","url":"http://192.168.1.5:8081/download/file/a b/c.toml"},
+{"base":"https://host:443","path":"x","url":"https://host:8081/download/file/x"}
 ]}

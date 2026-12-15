@@ -7,6 +7,9 @@ must reproduce every vector. Python is the reference.
   * not_modelled : messages Python turns into an event / UnknownEvent that the TypeScript side deliberately does not model (-> null)
   * ws       : the text of the WS commands WsClient sends (effect_param_set, effect_bypass, plugin_pos)
   * rest     : the requests Client sends (path, query params or POST body) for the effect_* calls
+  * response : Client._parse_response for text / JSON bodies (status >= 400 -> None, "true" / "false" -> bool, JSON, text, empty -> None)
+  * ws_url   : WsClient.ws_url for a base URL (the default port is 18181, not 80)
+  * file_url : Client.download_file's URL on the MODEP file server (:8081)
 
 Not covered on purpose: `transport` (Python builds the event but forgets to return it), `patch_set` and `preset` (UnknownEvent in Python;
 the UI needs them, see web/tests/mod-api.test.js), pydantic-free numeric oddities like float("1_0") or float("nan").
@@ -22,6 +25,8 @@ import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+
+import requests
 
 from mod_rack import mod_client as mc
 from mod_rack.schema.effect import PortDirection
@@ -246,6 +251,84 @@ def rest_cases() -> list[dict]:
     return out
 
 
+RESPONSES = [
+    (200, "true"),
+    (200, "True"),
+    (200, " false\n"),
+    (200, "FALSE"),
+    (200, '{"valid": true, "uri": "x"}'),
+    (200, "[1, 2, 3]"),
+    (200, "null"),
+    (200, "7"),
+    (200, '"str"'),
+    (200, "plain text"),
+    (200, "  spaced  "),
+    (200, ""),
+    (200, "   "),
+    (200, "{broken"),
+    (404, "not found"),
+    (500, "true"),
+    (400, ""),
+    (204, ""),
+    (302, ""),
+    (200, "[]"),
+    (200, "0"),
+    (200, "yes"),
+]
+BASES = [
+    "http://127.0.0.1:18181",
+    "http://127.0.0.1:18181/",
+    "http://host",
+    "https://host",
+    "http://host:8080/",
+    "http://host:8080/path?x=1",
+    "https://host:8443",
+    "http://HOST:80",
+    "http://user:pw@host:9000",
+    "ws://host:1",
+    "127.0.0.1:18181",
+    "modep.local",
+    "http://192.168.88.247:80/",
+]
+FILES = [
+    ("http://127.0.0.1:18181", "rack/config.toml"),
+    ("http://modep.local", "rack/config.toml"),
+    ("http://192.168.1.5:80/", "a b/c.toml"),
+    ("https://host:443", "x"),
+]
+
+
+def response_cases() -> list[dict]:
+    c = mc.Client.__new__(mc.Client)
+    out = []
+    for status, text in RESPONSES:
+        r = requests.Response()
+        r.status_code = status
+        r._content = text.encode()
+        r.encoding = "utf-8"
+        r.headers["Content-Type"] = "application/json"
+        out.append({"status": status, "text": text, "result": c._parse_response(r)})
+    return out
+
+
+def ws_url_cases() -> list[dict]:
+    return [{"base": b, "ws_url": mc.WsClient(b).ws_url} for b in BASES]
+
+
+def file_url_cases() -> list[dict]:
+    out = []
+    for base, path in FILES:
+        got: list[str] = []
+        real_get = requests.get
+        requests.get = lambda url, **kw: got.append(url) or SimpleNamespace(content=b"")  # type: ignore[assignment]
+        try:
+            mc.Client.__new__(mc.Client).__class__.download_file(SimpleNamespace(base_url=base), path)  # type: ignore[arg-type]
+        finally:
+            requests.get = real_get
+        out.append({"base": base, "path": path, "url": got[0]})
+    return out
+
+
 def not_modelled_cases() -> list[dict]:
     return [{"message": m, "python": type(mc.WsProtocol.parse(m)).__name__} for m in NOT_MODELLED]
 
@@ -257,13 +340,16 @@ def build() -> dict:
         "not_modelled": not_modelled_cases(),
         "ws": ws_cases(),
         "rest": rest_cases(),
+        "response": response_cases(),
+        "ws_url": ws_url_cases(),
+        "file_url": file_url_cases(),
     }
 
 
 def render(data: dict) -> str:
     """One case per line: small file, line-based diffs."""
     parts = []
-    for key in ("parse", "not_modelled", "ws", "rest"):
+    for key in ("parse", "not_modelled", "ws", "rest", "response", "ws_url", "file_url"):
         lines = ",\n".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in data[key])
         parts.append(f'"{key}":[\n{lines}\n]')
     return '{"version":' + str(data["version"]) + "," + ",".join(parts) + "}\n"

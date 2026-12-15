@@ -1,0 +1,83 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createModClient } from "../src/core/mod-client.ts";
+
+// a Transport the test drives by hand
+function fakeTransport({ connected = true, base = "http://mod:18181" } = {}) {
+  const t = { baseUrl: base, wsUrl: "", reqs: [], sent: [], downloads: [], cb: null, answer: () => true, connected,
+    async request(r) { t.reqs.push(r); return t.answer(r); },
+    async download(u) { t.downloads.push(u); return new Uint8Array([1]); },
+    send(x) { if (!t.connected) return false; t.sent.push(x); return true; },
+    onMessage(cb) { t.cb = cb; return () => {}; }, onOpen: () => () => {}, onClose: () => () => {},
+    connect() { t.connectCalls = (t.connectCalls || 0) + 1; }, disconnect() {} };
+  return t;
+}
+
+test("events: typed listeners, onAny, unsubscribe, pong for ping", () => {
+  const t = fakeTransport(), c = createModClient({ transport: t });
+  const seen = [], all = [];
+  const off = c.on("connect", (ev) => seen.push(ev.src + ">" + ev.dst));
+  c.onAny((ev) => all.push(ev.type));
+  t.cb("connect /graph/a/out /graph/b/in"); t.cb("remove /graph/a"); t.cb("garbage line"); t.cb("ping");
+  assert.deepEqual(seen, ["a/out>b/in"]);
+  assert.deepEqual(all, ["connect", "remove", "ping"]);
+  assert.deepEqual(t.sent, ["pong"]);
+  off(); t.cb("connect /graph/x /graph/y");
+  assert.equal(seen.length, 1);
+});
+
+test("effectList: a non-list answer is an empty list", async () => {
+  const t = fakeTransport(), c = createModClient({ transport: t });
+  t.answer = () => [{ uri: "a" }]; assert.deepEqual(await c.effectList(), [{ uri: "a" }]);
+  t.answer = () => null; assert.deepEqual(await c.effectList(), []);
+});
+
+test("effectGet carries the version; add has the Python defaults", async () => {
+  const t = fakeTransport(), c = createModClient({ transport: t, version: "V9" });
+  await c.effectGet("urn:x"); await c.effectAdd("g1", "urn:x");
+  assert.deepEqual(t.reqs[0].params, { uri: "urn:x", version: "V9" });
+  assert.deepEqual(t.reqs[1].params, { uri: "urn:x", x: 200, y: 400 });
+  assert.equal(createModClient({ transport: fakeTransport() }).version, "0.0.0");
+});
+
+test("remove / connect / disconnect are true only when MOD answers true", async () => {
+  const t = fakeTransport(), c = createModClient({ transport: t });
+  t.answer = () => true;
+  assert.equal(await c.effectRemove("a"), true); assert.equal(await c.effectConnect("a/out", "b/in"), true); assert.equal(await c.effectDisconnect("a/out", "b/in"), true);
+  t.answer = () => "nope"; assert.equal(await c.effectRemove("a"), false);
+  t.answer = () => null; assert.equal(await c.effectConnect("a", "b"), false);
+  assert.equal(t.reqs[1].path, "/effect/connect//graph/a/out,/graph/b/in");
+});
+
+test("effectPosition: WS command when open, REST fallback otherwise", async () => {
+  const t = fakeTransport(), c = createModClient({ transport: t });
+  assert.equal(await c.effectPosition("g1", 150, 100), true);
+  assert.deepEqual(t.sent, ["plugin_pos /graph/g1 150.0 100.0"]); assert.equal(t.reqs.length, 0);
+  t.connected = false; t.answer = () => "ok";
+  assert.equal(await c.effectPosition("g1", 150, 100), "ok");
+  assert.equal(t.reqs[0].path, "/effect/position//graph/g1/150/100");
+});
+
+test("ws commands report whether they were sent", () => {
+  const t = fakeTransport(), c = createModClient({ transport: t });
+  assert.equal(c.ws.effectBypass("g1", true), true);
+  assert.equal(c.ws.effectParamSet("g1", "Gain", 0.5), true);
+  assert.equal(c.ws.patchGet("g1", "urn:p"), true);
+  assert.deepEqual(t.sent, ["param_set /graph/g1/:bypass 1", "param_set /graph/g1/Gain 0.5", "patch_get /graph/g1 urn:p"]);
+  t.connected = false; assert.equal(c.ws.pluginPos("g1", 1, 2), false);
+});
+
+test("effectImageSize reads a PNG header and never throws", async () => {
+  const t = fakeTransport(), c = createModClient({ transport: t });
+  const png = new Uint8Array(33); png.set([0x89, 0x50, 0x4e, 0x47]); new DataView(png.buffer).setUint32(16, 320); new DataView(png.buffer).setUint32(20, 240);
+  t.answer = () => png; assert.deepEqual(await c.effectImageSize("urn:x"), [320, 240]);
+  t.answer = () => new Uint8Array(5); assert.deepEqual(await c.effectImageSize("urn:x"), [0, 0]);
+  t.answer = () => { throw new Error("boom"); }; assert.deepEqual(await c.effectImageSize("urn:x"), [0, 0]);
+});
+
+test("downloadFile goes to the file server of the same host", async () => {
+  const t = fakeTransport({ base: "http://modep.local:18181" }), c = createModClient({ transport: t });
+  await c.downloadFile("rack/config.toml");
+  assert.deepEqual(t.downloads, ["http://modep.local:8081/download/file/rack/config.toml"]);
+  c.connect(); assert.equal(t.connectCalls, 1);
+});
