@@ -194,3 +194,6 @@ export interface Card {
   skinUri?: string;
   applyTint?: () => void;
 }
+
+/** The getElementById helper main.ts hands to the modules. */
+export type Dom = <T extends HTMLElement = HTMLElement>(id: string) => T;

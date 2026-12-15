@@ -163,16 +163,18 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   graph and rail SVG were compared with the pre-split build on the live board (identical). Next, one module per step with a browser check and a commit each:
   `rack.ts` (cards, render, drag, popup: done, `main.ts` 939 -> 560 lines; the rendered DOM and the WS traffic were compared with the pre-split build
   in 12 states, identical). Then, one commit each with the same DOM / WS comparison: `modgui.ts`, `params.ts` (meters, outputs, panel),
-  `status.ts` (footer chips), `demo.ts`, `router-link.ts`: `main.ts` is 281 lines now (model, connection, event application, views, the footer chips' wiring).
+  `status.ts` (footer chips), `demo.ts`, `router-link.ts`, then `toolbar.ts` (log, graph overlay, view toggles), `slots.ts` (router order, signal ports),
+  `events.ts` (WS event reducer), `connection.ts` (WebSocket link), `views.ts` (rack / MOD UI tabs): all done, `main.ts` 939 -> 86 lines, now only the wiring.
+  DOM and WS traffic were compared with the previous build after each step (14 mocked states + the demo + a fake modgui iframe), identical.
   **TypeScript**: all modules are `.ts` (shared types in `types.ts`; `npm run typecheck` = `tsc`, clean; Node runs the `.ts` tests directly, esbuild strips the types;
-  `erasableSyntaxOnly`, so no enums). Typing is loose (`strict` off) and `main.ts` still has `any` casts: tighten as it is split.
+  `erasableSyntaxOnly`, so no enums). Typing is loose (`strict` off); no explicit `any` is left in `src/js`.
   Remember to run `npm run build` before committing a change to `src/`.
   **Handoff (for the agent doing the `rack.ts` step on another machine)**: branch `fix/plugin-log-format`, everything is pushed, working tree was clean.
   Setup: `cd web && npm install`; checks: `npm run typecheck && npm run lint && npm test && npm run build` (all clean, 29 tests). `public/` is committed:
   rebuild before committing. Dev server: `cd web && uv run serve.py --port 8080` (proxy to the MOD host on :18181; the live board is the user's, restore anything you change).
   (Done in the step after this note: `src/js/rack.ts`.) `rack.ts` = cards (`cards` map, `makeCard`/render, header long-press menu, grip drag-reorder, popup) out of `src/js/main.ts` (~900 lines; the
   wiring pattern is `createX({ st, ... })` like `picker.ts` / `sheets.ts`). Keep the DOM/CSS unchanged: compare the rendered rack before/after
-  (collapsed, expanded, Rack style, bypass, drag, popup), then tighten the `any` casts in `main.ts`. After that: modgui / meters / status chips.
+  (collapsed, expanded, Rack style, bypass, drag, popup). (All of the planned steps are done, see above.)
   Constraints: never touch `main`; commit/push only when the user asks, without a `Co-Authored-By` trailer; UI text in English.
 - [ ] [P3] Patchbay view: jacks (outputs on top, inputs below) joined by hanging cables (rope physics, plugs, LEDs). Draft: `web/experiments/patchbay.html`
   (standalone, not wired to the app; the user liked the look). Idea: an alternative to the graph for editing links.
@@ -201,8 +203,10 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   `tests/test_routing_golden.py`: order, normalize, move_slot, insertion coords, connection pairs, every routing mode), the TypeScript
   port `web/src/js/routing.ts` (`web/tests/routing.test.js` replays all vectors; `tests/routing_diff.py` replays random ones) and the
   web client now uses its `sortSlots` (the old y/x/label sort disagreed with Python when rows differ by < 200 in y).
-  Open: the diff of the *current* links against the wanted ones inside `reconnect_seamless` (`diffConnections` has the TS side only);
-  quirk kept on purpose: `RoutingMode.LINEAR` is routed like `tripple_track` (`_calculate_linear_connections` is unused).
+  `reconnect_seamless` now goes through `RoutingManager.plan_chain` / `plan_sync` (the same diff as `planChain` / `planSync` in TS, both with
+  golden vectors); the README routing section was rewritten to match the code, and the `mv` message without `from_idx` / `to_idx` no longer
+  closes the service handler. Still open: nothing was run against a live MOD (only mocks and fake slots).
+  Quirk kept on purpose: `RoutingMode.LINEAR` is routed like `tripple_track` (`_calculate_linear_connections` is unused).
 - [ ] [P2] Report "plugin ignored (not in whitelist)" to clients instead of dropping it silently
 - [ ] [P2] Consistent recorder taps: `Record-Stereo/Quad Mini` have `disable_ports` for the outputs (a tap, the signal
   does not pass through), `Record-Mono Mini` does not (it sits inline). Pick one rule in the catalog
