@@ -150,8 +150,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   `index.html` with a content hash in the URLs), which `serve.py` serves; `public/` is **committed** (the Pi has no Node).
   Targets safari12 / chrome70 / firefox78 / ios12: syntax and CSS are lowered, **missing APIs are not polyfilled**.
   `npm run build -- --dev` = readable + source maps, `npm run watch`, `npm test` (node:test on the pure modules).
-  Done: build setup, CSS and the script moved out of `index.html`, `units.js` and `mod-api.js` (REST, WS commands, `parseWs`;
-  `createApi({ st, log, isDemo })`), both with tests. Next, one module per step with a browser check and a commit each: `model.js` (state, slots, meta), `knobs.js`,
+  Done: build setup, CSS and the script moved out of `index.html`, `units.js`, `mod-api.js` (REST, WS commands, `parseWs`;
+  `createApi({ st, log, isDemo })`), `prefs.js` and `model.js` (`createState`, `newSlot`, `applyMeta`), all with tests. Next, one module per step with a browser check and a commit each: `knobs.js`,
   `rack.js` (cards, drag), `graph.js`, `rail.js`, `sheets.js` (slot menu, transport, presets), `picker.js` (plugins, files).
   Remember to run `npm run build` before committing a change to `src/`.
 - [ ] [P2] Pedalboard save / load and snapshots
