@@ -24,8 +24,13 @@
   .name { flex:1; min-width:0; cursor:pointer; padding:8px 4px; }
   .name .lbl { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .name .sub { font-size:12px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .moves { display:flex; flex-direction:column; gap:4px; }
-  .moves button { padding:2px 10px; font-size:13px; line-height:1; }
+  .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--dim); cursor:grab; touch-action:none; user-select:none; border-radius:8px; }
+  .grip:active { cursor:grabbing; background:rgba(255,255,255,0.08); }
+  .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
+  .slot.drop-before { box-shadow:0 -3px 0 var(--accent); }
+  .slot.drop-after { box-shadow:0 3px 0 var(--accent); }
+  .slot-actions { display:flex; justify-content:flex-end; padding:0 12px 12px; }
+  .del { background:#4a1d1d; color:#ffb4b4; border-color:transparent; padding:10px 16px; }
   .bypass { min-width:96px; padding:12px 0; font-weight:600; background:var(--on); color:#fff; border-color:transparent; }
   .bypass.off { background:var(--off); color:var(--dim); }
 
@@ -254,7 +259,7 @@
   function scheduleRender() {
     if (st.renderQueued) return;
     st.renderQueued = true;
-    requestAnimationFrame(() => { st.renderQueued = false; renderChain(); });
+    requestAnimationFrame(() => { st.renderQueued = false; if (st.reorder) { st.renderPending = true; return; } renderChain(); });
   }
 
   // Dominant colour of the thumbnail -> dark tinted gradient for the slot background.
@@ -300,13 +305,10 @@
       card.className = "slot" + (isOpen ? " open" : "");
       card.innerHTML = `
         <div class="head">
+          <div class="grip" title="Перетягнути">⠿</div>
           <div class="idx">${idx + 1}</div>
           <img class="thumb" alt="">
           <div class="name"><div class="lbl"></div><div class="sub"></div></div>
-          <div class="moves">
-            <button data-act="up" ${idx === 0 ? "disabled" : ""}>▲</button>
-            <button data-act="down" ${idx === list.length - 1 ? "disabled" : ""}>▼</button>
-          </div>
           <button class="bypass ${slot.bypassed ? "off" : ""}">${slot.bypassed ? "BYPASS" : "ON"}</button>
         </div>`;
       card.querySelector(".lbl").textContent = slot.label;
@@ -323,8 +325,7 @@
 
       card.querySelector(".head").addEventListener("click", (e) => {
         const t = e.target;
-        if (t.dataset.act === "up") return moveSlot(list, idx, idx - 1);
-        if (t.dataset.act === "down") return moveSlot(list, idx, idx + 1);
+        if (t.classList.contains("grip")) return;
         if (t.classList.contains("bypass")) {
           const next = !slot.bypassed;
           slot.bypassed = next;            // optimistic; MOD echoes param_set :bypass
@@ -336,20 +337,78 @@
         scheduleRender();
       });
 
-      if (isOpen) card.appendChild(buildParams(slot));
+      card.querySelector(".grip").addEventListener("pointerdown", (e) => startDrag(e, card, list, idx));
+
+      if (isOpen) {
+        card.appendChild(buildParams(slot));
+        const act = document.createElement("div");
+        act.className = "slot-actions";
+        act.innerHTML = '<button class="del">🗑 Видалити</button>';
+        act.querySelector(".del").addEventListener("click", async () => {
+          if (!confirm(`Видалити ${slot.name || slot.label}?`)) return;
+          try { await effectRemove(slot.label); log(`remove ${slot.label}`); }
+          catch (e) { log(`remove failed: ${e.message || e}`); }
+        });
+        card.appendChild(act);
+      }
       chain.appendChild(card);
     });
   }
 
-  // swap positions of two slots: they trade places in the sorted order
-  function moveSlot(list, from, to) {
-    if (to < 0 || to >= list.length) return;
-    const a = list[from], b = list[to];
-    [a.x, b.x] = [b.x, a.x];
-    [a.y, b.y] = [b.y, a.y];
-    effectPosition(a.label, a.x, a.y);
-    effectPosition(b.label, b.x, b.y);
+  // move list[from] to index `to`; the sorted (x,y) coordinates stay in place and are
+  // re-assigned in the new order, so only the slots whose position changed are sent.
+  function reorderSlots(list, from, to) {
+    if (from === to || to < 0 || to >= list.length) return;
+    const coords = list.map((s) => [s.x, s.y]);
+    const next = list.slice();
+    next.splice(to, 0, next.splice(from, 1)[0]);
+    next.forEach((s, i) => {
+      const [x, y] = coords[i];
+      if (s.x !== x || s.y !== y) { s.x = x; s.y = y; effectPosition(s.label, x, y); }
+    });
     scheduleRender();
+  }
+
+  // drag by the ⠿ handle (pointer events -> mouse + touch)
+  function startDrag(e, card, list, from) {
+    e.preventDefault();
+    const grip = e.currentTarget;
+    const cards = Array.from($("chain").children);
+    const rects = cards.map((c) => c.getBoundingClientRect());
+    const startY = e.clientY;
+    let to = from;
+    st.reorder = true;
+    card.classList.add("dragging");
+    grip.setPointerCapture(e.pointerId);
+
+    const clear = () => cards.forEach((c) => c.classList.remove("drop-before", "drop-after"));
+    const move = (ev) => {
+      const dy = ev.clientY - startY;
+      card.style.transform = `translateY(${dy}px)`;
+      const mid = rects[from].top + rects[from].height / 2 + dy;
+      to = from;
+      rects.forEach((r, i) => {
+        if (i < from && mid < r.top + r.height / 2) to = Math.min(to, i);
+        if (i > from && mid > r.top + r.height / 2) to = Math.max(to, i);
+      });
+      clear();
+      if (to < from) cards[to].classList.add("drop-before");
+      else if (to > from) cards[to].classList.add("drop-after");
+    };
+    const end = (ev) => {
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", end);
+      grip.removeEventListener("pointercancel", end);
+      st.reorder = false;
+      clear();
+      card.classList.remove("dragging");
+      card.style.transform = "";
+      if (ev.type !== "pointercancel") reorderSlots(list, from, to);
+      if (st.renderPending) { st.renderPending = false; scheduleRender(); }
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
   }
 
   // ---------- knobs ----------
