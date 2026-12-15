@@ -1,3 +1,9 @@
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#     "tornado>=6.6.2",
+# ]
+# ///
 """Same-origin dev server for the prototype.
 
 MOD-UI's /websocket rejects WebSocket connections whose Origin host differs
@@ -5,7 +11,7 @@ from the Host header (Tornado default check_origin). Serving the page from
 this server and proxying everything to MOD with the browser's Host header
 keeps origin == host, so the browser can talk to MOD directly.
 
-Run:  uv run --with tornado python prototype/serve.py [--port 8080] [--mod 127.0.0.1:18181]
+Run:  uv run prototype/serve.py [--port 8080] [--mod 127.0.0.1:18181]
 """
 import argparse, json, os
 import tornado.httpclient, tornado.ioloop, tornado.web, tornado.websocket
