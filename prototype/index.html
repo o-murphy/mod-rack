@@ -409,7 +409,7 @@
     const lines = [];
     for (const [a, b, kind] of edges) lines.push({ a, b, kind, dbl: (g.pairs.get(a + ">" + b + ">" + kind) || 1) > 1 });   // a stereo pair stays ONE unit: two tight lines on a shared translucent band
     const pc = {}; for (const l of lines) if (l.dbl) l.shade = pc[l.kind] = (pc[l.kind] ?? -1) + 1;   // the n-th pair of a kind
-    const STEP = 5;
+    const STEP = 13, PO = 3, XO = 0, HG = 9;                                        // end spacing so the dots never overlap; HG = half gap between a node's input group (above) and output group (below)
     // inputs and outputs of a node are spread separately, each group around the same anchor, so one in + one out sit on the same level;
     // lines that leave from / arrive at the very same port(s) share ONE end (a fork or a sum point) instead of getting separate ones
     const ports = new Map();
@@ -424,22 +424,26 @@
       const k = endKey(l, side), g2 = side + (side === "o" ? l.a : l.b);
       if (!slots.has(k)) { slots.set(k, cnt.get(g2) || 0); cnt.set(g2, (cnt.get(g2) || 0) + 1); }
     }
-    const endY = (l, side) => { const id = side === "o" ? l.a : l.b; return baseY(id) + (slots.get(endKey(l, side)) - (cnt.get(side + id) - 1) / 2) * STEP; };
+    const endY = (l, side) => {                                                     // inputs sit ABOVE the anchor, outputs BELOW it (when a node has both)
+      const id = side === "o" ? l.a : l.b, k = slots.get(endKey(l, side)), n = cnt.get(side + id), both = cnt.get((side === "o" ? "i" : "o") + id);
+      if (!both) return baseY(id) + (k - (n - 1) / 2) * STEP;
+      return side === "i" ? baseY(id) - HG - (n - 1 - k) * STEP : baseY(id) + HG + k * STEP;
+    };
     for (const l of lines) { l.ya = endY(l, "o"); l.yb = endY(l, "i"); l.lo = Math.min(l.ya, l.yb); l.hi = Math.max(l.ya, l.yb); }
     // lanes by interval colouring: lines whose spans overlap go to different lanes
     const ends = []; lines.sort((p, q) => p.lo - q.lo || (p.hi - p.lo) - (q.hi - q.lo));
-    for (const l of lines) { let k = ends.findIndex((x) => x <= l.lo + 0.5); if (k < 0) k = ends.length; ends[k] = l.hi; l.lane = k; }
-    const RW = 12 + LANE * ends.length, dotX = 3;                                  // the rail sits to the RIGHT of the cards: x grows away from them
+    for (const l of lines) { let k = ends.findIndex((x) => x <= l.lo - 3); if (k < 0) k = ends.length; ends[k] = l.hi; l.lane = k; }
+    const RW = 12 + XO + LANE * ends.length, dotX = 3;                                  // the rail sits to the RIGHT of the cards: x grows away from them
     setPad(RW + 6 + "px", T + "px", B + "px");
     const out = [];
     for (const l of lines) {
-      const lx = 8 + l.lane * LANE, sy = l.yb >= l.ya ? 1 : -1, R = Math.min(6, Math.abs(l.yb - l.ya) / 2), col = RAIL_COL[l.kind];
-      const path = (o) => `M${dotX},${l.ya + o} H${lx + o - R} Q${lx + o},${l.ya + o} ${lx + o},${l.ya + o + sy * R} V${l.yb + o - sy * R} Q${lx + o},${l.yb + o} ${lx + o - R},${l.yb + o} H${dotX}`;
-      for (const o of l.dbl ? [-2.2, 2.2] : [0]) {
+      const lx = 8 + XO + l.lane * LANE, sy = l.yb >= l.ya ? 1 : -1, R = Math.min(6, Math.abs(l.yb - l.ya) / 2), col = RAIL_COL[l.kind];
+      const path = (o) => `M${dotX + XO},${l.ya + o} H${lx + o - R} Q${lx + o},${l.ya + o} ${lx + o},${l.ya + o + sy * R} V${l.yb + o - sy * R} Q${lx + o},${l.yb + o} ${lx + o - R},${l.yb + o} H${dotX}`;
+      for (const o of l.dbl ? [-PO, PO] : [0]) {
         const col = l.dbl ? `hsl(${RAIL_HUES[l.kind][l.shade % 5]} 100% ${l.shade % 2 ? 62 : 74}%)` : RAIL_COL[l.kind];
         out.push(sv("path", { d: path(o), fill: "none", stroke: col, "stroke-width": 1.8 }));
         out.push(sv("path", { d: l.dbl ? "M-2.5,-3 L2.5,-3 L0,3 z" : "M-4,-4 L4,-4 L0,5 z", fill: col, transform: `translate(${lx + o},${(l.ya + l.yb) / 2 + o}) rotate(${sy > 0 ? 0 : 180})` }));
-        out.push(sv("circle", { cx: dotX, cy: l.ya + o, r: 2.3, fill: col }), sv("circle", { cx: dotX, cy: l.yb + o, r: 2.3, fill: col }));
+        out.push(sv("circle", { cx: dotX + XO, cy: l.ya + o, r: 2.3, fill: col }), sv("circle", { cx: dotX, cy: l.yb + o, r: 2.3, fill: col }));
       }
     }
     for (const id of [...tops, ...bots]) { const t = sv("text", { x: dotX - 6, y: baseY(id) + 3, fill: RAIL_COL[kindOfIO(id)], "text-anchor": "end" }); t.textContent = ioLabel(id); out.push(t); }
