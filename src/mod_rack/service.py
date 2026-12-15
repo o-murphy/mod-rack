@@ -345,7 +345,8 @@ class RackWSServer:
                         from_idx = msg.get("from_idx")
                         to_idx = msg.get("to_idx")
                         if from_idx is None or to_idx is None:
-                            return
+                            _log.warning("[RACK WS] mv needs from_idx and to_idx: %s", msg)
+                            continue  # ignore this message, keep the connection (a `return` here closed the handler)
                         self._move_slot(from_idx, to_idx)
 
                     elif cmd == "config_get":
