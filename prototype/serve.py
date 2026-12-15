@@ -37,6 +37,24 @@ class Proxy(tornado.web.RequestHandler):
             self.write(resp.body)
 
 
+    async def post(self, path):
+        url = f"http://{MOD}/{path}"
+        if self.request.query:
+            url += "?" + self.request.query
+        headers = {"Host": self.request.host}
+        for h in ("Content-Type", "X-Upload-Config"):
+            if self.request.headers.get(h):
+                headers[h] = self.request.headers.get(h)
+        resp = await tornado.httpclient.AsyncHTTPClient().fetch(
+            url, method="POST", body=self.request.body, headers=headers, raise_error=False,
+            request_timeout=120)
+        self.set_status(resp.code)
+        if resp.headers.get("Content-Type"):
+            self.set_header("Content-Type", resp.headers.get("Content-Type"))
+        if resp.body:
+            self.write(resp.body)
+
+
 class WsProxy(tornado.websocket.WebSocketHandler):
     def check_origin(self, origin):
         return True
@@ -78,6 +96,6 @@ if __name__ == "__main__":
     ap.add_argument("--mod", default=MOD)
     ns = ap.parse_args()
     MOD = ns.mod
-    make_app().listen(ns.port, address="0.0.0.0")
+    make_app().listen(ns.port, address="0.0.0.0", max_buffer_size=200*1024*1024)
     print(f"prototype on :{ns.port} -> MOD {MOD}", flush=True)
     tornado.ioloop.IOLoop.current().start()
