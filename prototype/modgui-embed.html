@@ -31,6 +31,9 @@
   var TEMPLATES = {};                      // normally created by the official index.html
   var desktop = { ParameterSet: function () {}, openPresetSaveWindow: function () {},   // no pedalboard canvas here
                   pedalboard: { pedalboard: function () {}, data: function () { return null; } } };
+  // MOD's own UI defines Notification(type, message, timeout) (a toast); the browser's native Notification
+  // would throw on these arguments, so replace it with a no-op that just logs
+  window.Notification = function (type, message) { try { console.info("[modgui]", type, message); } catch (e) {} };
 </script>
 <script src="/js/lib/jquery-1.9.1.min.js"></script>
 <script src="/js/lib/jquery-ui-1.10.1.custom.min.js"></script>
@@ -54,9 +57,15 @@
   // Scale the pedal to the frame. The size comes from the pedal's actual CONTENT (union of its descendants),
   // not from the .mod-pedal box: some GUIs (e.g. x42 Tuna in Firefox) end up with a wrong inline width/height on
   // the wrapper while the real panel is larger, so the wrapper cannot be trusted.
+  // Firefox warns about layout forced before all stylesheets are in; don't measure until they are
+  let stylesOk = false;
+  const stylesLoaded = () => Promise.all([...document.querySelectorAll('link[rel="stylesheet"]')].map((l) =>
+    l.sheet ? 0 : new Promise((r) => { l.addEventListener("load", r); l.addEventListener("error", r); })));
+  function whenStyled(fn) { stylesLoaded().then(() => { stylesOk = true; fn(); }); }
+
   function fit() {
     const pedal = stage.querySelector(".mod-pedal");
-    if (!pedal) return;
+    if (!pedal || !stylesOk) return;
     pedal.style.transform = "none";
     pedal.style.setProperty("left", "0px", "important");
     pedal.style.setProperty("top", "0px", "important");
@@ -79,6 +88,14 @@
     if (height !== lastH) { lastH = height; post({ type: "size", height }); }
   }
 
+  // MOD echoes our own changes back (param_set); applying a stale echo mid-drag makes the knob jump, so skip
+  // host values for a control that is being dragged or that we changed a moment ago
+  const lastOut = new Map();
+  let pressed = false;
+  ["mousedown", "touchstart", "pointerdown"].forEach((n) => document.addEventListener(n, () => { pressed = true; }, true));
+  ["mouseup", "touchend", "touchcancel", "pointerup", "pointercancel"].forEach((n) => document.addEventListener(n, () => { pressed = false; }, true));
+  const isEcho = (symbol) => pressed || Date.now() - (lastOut.get(symbol) || 0) < 600;
+
   // values coming FROM the host: widgets only, never echoed back (only_gui = true)
   function setPort(symbol, value) {
     if (!gui || !gui.controls || !gui.controls[symbol]) return;
@@ -97,7 +114,7 @@
         (m.outputs || []).forEach(([s, v]) => gui.setOutputPortValue(s, v));
         (m.files || []).forEach(([u, t, v]) => { if (gui.parameters && gui.parameters[u]) gui.setWritableParameterValue(u, t, v, null, true); });
         break;
-      case "param": setPort(m.symbol, m.value); break;
+      case "param": if (m.symbol === ":bypass" || !isEcho(m.symbol)) setPort(m.symbol, m.value); break;
       case "output": gui.setOutputPortValue(m.symbol, m.value); break;
       case "patch":
         if (gui.parameters && gui.parameters[m.uri]) gui.setWritableParameterValue(m.uri, m.vtype, m.value, null, true);
@@ -112,7 +129,7 @@
         bypassed: bypassed ? 1 : 0,
         defaultIconTemplate: window.DEFAULT_ICON_TEMPLATE || "",
         defaultSettingsTemplate: window.DEFAULT_SETTINGS_TEMPLATE || "",
-        change: (port, value) => post({ type: "change", symbol: String(port).split("/").pop(), value }),
+        change: (port, value) => { const symbol = String(port).split("/").pop(); lastOut.set(symbol, Date.now()); post({ type: "change", symbol, value }); },
         patchGet: (u) => post({ type: "patchGet", uri: u }),
         patchSet: (u, vtype, value) => post({ type: "patchSet", uri: u, vtype, value }),
       });
@@ -129,6 +146,15 @@
         requestAnimationFrame(fit);
         setTimeout(fit, 400);                              // images / fonts may change the size
         icon.find("img").on("load", fit);
+        // Firefox applies the plugin's stylesheet after the GUI is rendered: the knobs then never learn their film
+        // strip (config waits for an element "resize" that nobody fires) and stay disabled. Nudge them until ready.
+        let tries = 0;
+        whenStyled(fit);                                   // every <link> (incl. the plugin's own) is loaded now
+        const nudge = setInterval(() => {
+          const pending = $(icon).find("[mod-role=input-control-port]").filter(function () { return !$(this).data("initialized"); });
+          if (!pending.length || ++tries > 40) { clearInterval(nudge); return; }
+          pending.trigger("resize");
+        }, 150);
         post({ type: "ready" });
       });
     } catch (e) { post({ type: "error", message: String(e && e.message || e) }); }
