@@ -2,8 +2,9 @@
 // Mirrors Client / WsClient of src/mod_rack/mod_client.py over a `Transport`; only the calls the Python router uses are ported
 // (pedalboard, snapshot, bank and MIDI-learn calls are not used by it). DOM-free.
 //
-// Difference from Python on purpose: WsClient replays the events it has seen to a listener that registers later (the Orchestrator starts in a
-// thread). Here everything is single-threaded: register the listeners first, then `connect()`; MOD replays the whole graph on every connect.
+// Like WsClient, `on()` first hands the listener the events seen since the socket opened (StateSnapshot), so a listener may register
+// after `connect()`. The snapshot keeps one event per identity (the dataclass equality of Python: e.g. param_set = label + symbol; a newer
+// event replaces the older and moves to the end) and is cleared when the socket opens and when it closes. `onAny` is ours (the UI): no replay.
 import { cmd, parseWs, rest } from "./protocol.ts";
 import type { Transport } from "./transport.ts";
 import { fileServerUrl } from "./transport.ts";
@@ -22,10 +23,35 @@ export function createModClient({ transport, version = "0.0.0", log = () => {} }
   const listeners = new Map<string, Set<(ev: never) => void>>();
   const anyListeners = new Set<(ev: WsEvent) => void>();
 
+  // StateSnapshot: bucket (a Python event class) -> identity -> event, in order of arrival
+  const snapshot = new Map<string, Map<string, WsEvent>>();
+  const bucketOf = (ev: WsEvent) => (ev.type === "param" && ev.symbol === ":bypass" ? "param:bypass" : ev.type);   // GraphParamSetBypassEvent is its own class
+  const identity = (ev: WsEvent): string => {
+    switch (ev.type) {
+      case "add": case "remove": case "pos": return ev.label;
+      case "param": case "output": return ev.label + "\u0000" + ev.symbol;
+      case "connect": case "disconnect": return ev.src + "\u0000" + ev.dst;
+      case "hwPort": case "hwPortRemove": return ev.path;
+      case "ping": case "loadingStart": case "loadingEnd": case "removeAll": case "resetConnections":
+      case "stats": case "sysStats": case "transport": case "dataReady": return "";     // no fields, or none that counts
+      default: return JSON.stringify(ev);                                            // not modelled in Python (UnknownEvent): the whole message
+    }
+  };
+  const remember = (ev: WsEvent) => {
+    const b = bucketOf(ev), id = identity(ev);
+    let m = snapshot.get(b);
+    if (!m) snapshot.set(b, (m = new Map()));
+    m.delete(id);                                                                      // a newer version goes to the end of the queue
+    m.set(id, ev);
+  };
+  transport.onOpen(() => snapshot.clear());
+  transport.onClose(() => snapshot.clear());
+
   transport.onMessage((text) => {
     const ev = parseWs(text);
     if (!ev) return;
     if (ev.type === "ping") transport.send("pong");
+    remember(ev);
     for (const cb of [...anyListeners]) cb(ev);
     for (const cb of [...(listeners.get(ev.type) || [])]) (cb as (e: WsEvent) => void)(ev);
   });
@@ -37,11 +63,12 @@ export function createModClient({ transport, version = "0.0.0", log = () => {} }
     transport,
 
     // ---------- events ----------
-    /** listen to one event type; returns the unsubscribe function */
+    /** listen to one event type (the events seen since the socket opened are replayed first); returns the unsubscribe function */
     on<T extends WsEvent["type"]>(type: T, cb: (ev: EventOf<T>) => void): () => void {
       let set = listeners.get(type);
       if (!set) listeners.set(type, (set = new Set()));
       set.add(cb as (ev: never) => void);
+      for (const b of type === "param" ? ["param", "param:bypass"] : [type]) for (const ev of [...(snapshot.get(b)?.values() ?? [])]) cb(ev as EventOf<T>);
       return () => { set.delete(cb as (ev: never) => void); };
     },
     /** listen to every parsed event */

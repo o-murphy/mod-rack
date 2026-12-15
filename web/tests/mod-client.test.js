@@ -8,7 +8,7 @@ function fakeTransport({ connected = true, base = "http://mod:18181" } = {}) {
     async request(r) { t.reqs.push(r); return t.answer(r); },
     async download(u) { t.downloads.push(u); return new Uint8Array([1]); },
     send(x) { if (!t.connected) return false; t.sent.push(x); return true; },
-    onMessage(cb) { t.cb = cb; return () => {}; }, onOpen: () => () => {}, onClose: () => () => {},
+    onMessage(cb) { t.cb = cb; return () => {}; }, onOpen(cb) { t.open = cb; return () => {}; }, onClose(cb) { t.close = cb; return () => {}; },
     connect() { t.connectCalls = (t.connectCalls || 0) + 1; }, disconnect() {} };
   return t;
 }
@@ -24,6 +24,30 @@ test("events: typed listeners, onAny, unsubscribe, pong for ping", () => {
   assert.deepEqual(t.sent, ["pong"]);
   off(); t.cb("connect /graph/x /graph/y");
   assert.equal(seen.length, 1);
+});
+
+test("replay (WsClient.on + StateSnapshot): a late listener gets what was seen since the socket opened", () => {
+  const t = fakeTransport(), c = createModClient({ transport: t });
+  t.cb("connect /graph/a/out /graph/b/in"); t.cb("connect /graph/c/out /graph/d/in");
+  t.cb("connect /graph/a/out /graph/b/in");                                     // the same link again: one event, moved to the end
+  t.cb("param_set /graph/p gain 1.0"); t.cb("param_set /graph/p gain 2.0");     // same label + symbol: the newer value wins
+  t.cb("param_set /graph/p :bypass 1");                                         // a bypass is its own class in Python
+  t.cb("disconnect /graph/c/out /graph/d/in");
+  const links = [], params = [];
+  c.on("connect", (ev) => links.push(ev.src));
+  c.on("param", (ev) => params.push(ev.symbol + "=" + ev.value));
+  assert.deepEqual(links, ["c/out", "a/out"]);
+  assert.deepEqual(params, ["gain=2", ":bypass=1"]);
+  t.cb("connect /graph/e/out /graph/f/in");                                     // live events still arrive, once
+  assert.deepEqual(links, ["c/out", "a/out", "e/out"]);
+  const disc = []; c.on("disconnect", (ev) => disc.push(ev.src));
+  assert.deepEqual(disc, ["c/out"]);                                            // no removal of the earlier connect: the router's cache does that
+  t.close();                                                                    // the snapshot is cleared when the socket closes (and opens)
+  const after = []; c.on("connect", (ev) => after.push(ev.src));
+  assert.deepEqual(after, []);
+  t.cb("connect /graph/g/out /graph/h/in"); t.open();
+  const afterOpen = []; c.on("connect", (ev) => afterOpen.push(ev.src));
+  assert.deepEqual(afterOpen, []);
 });
 
 test("effectList: a non-list answer is an empty list", async () => {
