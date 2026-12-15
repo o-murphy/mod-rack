@@ -48,18 +48,11 @@
   .more-params { display:block; width:100%; margin-top:12px; padding:10px; background:transparent; color:var(--sub); border:1px dashed rgba(255,255,255,0.3); border-radius:10px; }
   .skin-box { padding:0 !important; }
   .skinframe { display:block; width:100%; height:260px; border:0; background:transparent; }
-  .skin-toggle { flex:1 1 0; min-width:0; padding:11px; margin:0; background:transparent; color:var(--sub); border:1px solid rgba(255,255,255,0.25); border-radius:10px; font-weight:600; }
-  .slot-actions { display:flex; gap:10px; padding:14px 12px 14px; border-top:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.32); }
-  .del { flex:1 1 0; min-width:0; padding:11px; background:transparent; color:#ff9a9a; border:1px solid rgba(255,154,154,0.45); border-radius:10px; font-weight:600; }
-  .del:active { background:rgba(255,90,90,0.18); }
-  .bypass { min-width:96px; padding:12px 0; font-weight:700; letter-spacing:.04em; background:#22c55e; color:#04210f; border:2px solid #86efac; box-shadow:0 0 0 2px rgba(0,0,0,0.55); }
-  .slot.compact .head { padding:4px 10px; }
-  .slot.compact .thumb { width:32px; height:32px; flex-basis:32px; }
-  .slot.compact .name { padding:2px 4px; }
-  .slot.compact .head-del { width:36px; height:36px; }
-  .head-del { flex:0 0 auto; width:44px; height:44px; display:flex; align-items:center; justify-content:center; background:transparent; color:#ff9a9a; border:1px solid rgba(255,154,154,0.45); border-radius:10px; padding:0; }
-  .head-del[hidden], .bypass[hidden] { display:none; }
-  .head-del:active { background:rgba(255,90,90,0.18); }
+  .bypass { min-width:84px; padding:6px 0; font-weight:700; letter-spacing:.04em; background:#22c55e; color:#04210f; border:2px solid #86efac; box-shadow:0 0 0 2px rgba(0,0,0,0.55); }
+  .slot .head { padding:4px 10px; }
+  .slot .thumb { width:32px; height:32px; flex-basis:32px; }
+  .slot .name { padding:2px 4px; }
+  .bypass[hidden] { display:none; }
   .bypass.off { background:#0d0d0d; color:#bbb; border-color:#777; }
 
   .params { padding:4px 12px 12px; border-top:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.32); }
@@ -97,6 +90,14 @@
   .filerow .fl { font-size:12px; color:var(--sub); }
   .filerow .fv { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .filerow .fv.none { color:var(--sub); font-style:italic; }
+  .head { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+  .ctxmenu { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,0.55); display:none; align-items:flex-end; justify-content:center; }
+  .ctxmenu.show { display:flex; }
+  .ctxmenu .sheet { width:min(480px,100%); background:#222; border-radius:16px 16px 0 0; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:6px; }
+  .ctxmenu .ttl { padding:10px 8px 6px; color:var(--sub); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ctxmenu button { padding:14px; text-align:left; font-size:16px; background:#2c2c2c; border:0; border-radius:10px; color:var(--fg); }
+  .ctxmenu button.danger { color:#ff9a9a; }
+  .ctxmenu button.cancel { text-align:center; color:var(--sub); background:transparent; }
   .addbar { position:sticky; bottom:0; z-index:6; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid rgba(255,255,255,0.1); }
   #add { width:100%; padding:14px; font-weight:600; border-style:dashed; }
   .picker { position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10; display:none; flex-direction:column; }
@@ -137,6 +138,8 @@
 <div class="chain" id="chain"><div class="empty">Немає слотів</div></div>
 
 <div class="addbar"><button id="add">+ Додати плагін</button></div>
+
+<div class="ctxmenu" id="ctxmenu"><div class="sheet" id="ctxsheet"></div></div>
 
 <div class="picker" id="picker">
   <div class="pk-head">
@@ -541,11 +544,10 @@
         <img class="thumb" alt="">
         <div class="name"><div class="lbl"></div><div class="sub"></div></div>
         <button class="bypass"></button>
-        <button class="head-del" title="Видалити плагін" aria-label="Видалити плагін" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button>
       </div>`;
     const c = { el, slot, sig: "", extra: [], tinted: false,
                 idx: el.querySelector(".idx"), lbl: el.querySelector(".lbl"), sub: el.querySelector(".sub"),
-                byp: el.querySelector(".bypass"), hdel: el.querySelector(".head-del"), img: el.querySelector(".thumb") };
+                byp: el.querySelector(".bypass"), img: el.querySelector(".thumb") };
 
     const applyTint = () => {
       const tint = st.colors.get(slot.uri);
@@ -571,10 +573,27 @@
       const list = orderedSlots();
       startDrag(e, el, list, list.indexOf(slot));
     });
+    // long press (or right click) on the header -> action menu
+    const headEl = el.querySelector(".head");
+    let lpTimer = 0, lpX = 0, lpY = 0;
+    const lpCancel = () => { clearTimeout(lpTimer); lpTimer = 0; };
+    headEl.addEventListener("pointerdown", (e) => {
+      if (e.target.closest(".grip, .bypass") || (e.pointerType === "mouse" && e.button !== 0)) return;
+      lpX = e.clientX; lpY = e.clientY;
+      lpCancel();
+      lpTimer = setTimeout(() => { lpTimer = 0; c.lpAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15); openSlotMenu(slot); }, 500);
+    });
+    headEl.addEventListener("pointermove", (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 8) lpCancel(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach((n) => headEl.addEventListener(n, lpCancel));
+    headEl.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      if (e.target.closest(".grip")) return;
+      lpCancel(); c.lpAt = Date.now(); openSlotMenu(slot);
+    });
     el.querySelector(".head").addEventListener("click", (e) => {
+      if (c.lpAt && Date.now() - c.lpAt < 700) return;      // the click that ends a long press
       const t = e.target;
       if (t.classList.contains("grip")) return;
-      if (t.closest(".head-del")) { removeSlot(slot); return; }
       if (t.classList.contains("bypass")) {
         const next = !slot.bypassed;
         slot.bypassed = next;            // optimistic; MOD echoes param_set :bypass
@@ -669,9 +688,7 @@
 
     // params + actions are rebuilt only when their structure changes (not on knob values)
     const useMod = isOpen && wantsModSkin(slot);
-    c.el.classList.toggle("compact", useMod);
     c.byp.hidden = useMod;            // the MOD skin has its own bypass switch
-    c.hdel.hidden = !useMod;          // ...and delete moves to the header
     const sig = !isOpen ? "" : useMod ? "mod|" + slot.uri : [
       "gen",
       st.meta.has(slot.uri) ? "m" : "-",
@@ -679,7 +696,6 @@
       st.allParams.has(slot.uri) ? "all" : "panel",
       [...slot.outputs.keys()].join(","),
       [...slot.files.values()].map((f) => f.uri + "=" + f.value).join("|"),
-      hasModgui(slot) ? "toggle" : "",
     ].join("#");
     if (sig === c.sig) return;
     c.sig = sig;
@@ -688,23 +704,8 @@
     slot.skin = null;                                   // the previous iframe (if any) is gone
     if (!isOpen) return;
     const params = useMod ? buildSkin(slot) : buildParams(slot);
-    const act = document.createElement("div");
-    act.className = "slot-actions";
-    if (hasModgui(slot)) {                              // switch between the MOD GUI and the generic view
-      const tg = document.createElement("button");
-      tg.className = "skin-toggle";
-      tg.textContent = useMod ? "Стандартний вигляд" : "Вигляд MOD";
-      tg.addEventListener("click", () => { st.skin.set(slot.uri, useMod ? "generic" : "mod"); prefSave("skin", [...st.skin]); scheduleRender(); });
-      act.appendChild(tg);
-    }
-    if (!useMod) {
-      const del = document.createElement("button");
-      del.className = "del"; del.textContent = "Видалити плагін";
-      del.addEventListener("click", () => removeSlot(slot));
-      act.appendChild(del);
-    }
-    c.el.appendChild(params); c.el.appendChild(act);
-    c.extra = [params, act];
+    c.el.appendChild(params);
+    c.extra = [params];
   }
 
   // refresh just one card (bypass/file echoes)
@@ -1177,12 +1178,30 @@
     return [last.x + X_STEP + X_MIN_SPACING, last.y];
   }
 
+  const waitSlot = async (label, ms = 4000) => {
+    for (let t0 = Date.now(); Date.now() - t0 < ms; ) { if (st.slots.has(label)) return st.slots.get(label); await new Promise((r) => setTimeout(r, 80)); }
+    return null;
+  };
+  // put the freshly added slot next to `anchor` (positions are swapped among the existing ones)
+  async function placeNear(label, anchorLabel, where) {
+    if (!(await waitSlot(label))) return false;
+    const list = orderedSlots();
+    const from = list.findIndex((s) => s.label === label), a = list.findIndex((s) => s.label === anchorLabel);
+    if (from < 0 || a < 0) return true;
+    reorderSlots(list, from, where === "before" ? a : a + 1);
+    return true;
+  }
   async function addPlugin(uri) {
     const label = newLabel(uri);
     const [x, y] = appendCoords();
+    const target = st.pickTarget;
     closePicker();
     try {
       const res = await effectAdd(label, uri, x, y);
+      if (target && res && res.valid !== false) {
+        const ok = await placeNear(label, target.label, target.where === "before" ? "before" : "after");
+        if (ok && target.where === "replace") { await effectRemove(target.label); log(`replace ${target.label} -> ${label}`); }
+      }
       log(`add ${label}: valid=${res && res.valid} ${res && res.name ? res.name : ""}`);   // MOD then broadcasts `add` over WS
       // safety net: if the `add` event never arrived, resync by reconnecting (MOD replays all plugins)
       setTimeout(() => {
@@ -1214,8 +1233,9 @@
       pkList.appendChild(row);
     }
   }
-  async function openPicker() {
+  async function openPicker(target) {
     picker.classList.add("show");
+    st.pickTarget = target && target.label ? target : null;
     pkSearch.value = "";
     renderPicker();
     if (!st.catalog) {
@@ -1225,12 +1245,37 @@
     }
     pkSearch.focus();
   }
-  function closePicker() { picker.classList.remove("show"); }
+  function closePicker() { picker.classList.remove("show"); st.pickTarget = null; }
 
-  $("add").addEventListener("click", openPicker);
+  $("add").addEventListener("click", () => openPicker(null));
+
+  // ---------- slot action menu (long press on a header) ----------
+  const ctx = $("ctxmenu"), ctxSheet = $("ctxsheet");
+  const closeSlotMenu = () => ctx.classList.remove("show");
+  function openSlotMenu(slot) {
+    ctxSheet.innerHTML = "";
+    const ttl = document.createElement("div"); ttl.className = "ttl"; ttl.textContent = slot.name || slot.label; ctxSheet.appendChild(ttl);
+    const item = (text, fn, cls) => {
+      const b = document.createElement("button"); b.textContent = text; if (cls) b.className = cls;
+      b.addEventListener("click", () => { closeSlotMenu(); fn(); }); ctxSheet.appendChild(b);
+    };
+    item("Додати перед", () => openPicker({ label: slot.label, where: "before" }));
+    item("Додати після", () => openPicker({ label: slot.label, where: "after" }));
+    item("Замінити", () => openPicker({ label: slot.label, where: "replace" }));
+    if (hasModgui(slot)) {
+      const mod = wantsModSkin(slot);
+      item(mod ? "Стандартний вигляд" : "Вигляд MOD", () => {
+        st.skin.set(slot.uri, mod ? "generic" : "mod"); prefSave("skin", [...st.skin]); scheduleRender();
+      });
+    }
+    item("Видалити", () => removeSlot(slot), "danger");
+    item("Скасувати", () => {}, "cancel");
+    ctx.classList.add("show");
+  }
+  ctx.addEventListener("click", (e) => { if (e.target === ctx) closeSlotMenu(); });
   $("pk-close").addEventListener("click", closePicker);
   pkSearch.addEventListener("input", renderPicker);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePicker(); closeFilePicker(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSlotMenu(); closePicker(); closeFilePicker(); } });
 
   // ---------- views: our rack view / the official MOD UI (same origin through serve.py) ----------
   function setView(v) {
