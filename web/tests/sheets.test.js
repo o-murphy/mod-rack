@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { TR, clampBpm, clampBpb, transportLabel } from "../src/js/sheets.js";
+import { TR, clampBpm, clampBpb, transportLabel } from "../src/js/sheets.ts";
 
 test("transport limits are MOD's", () => {
   assert.deepEqual(TR, { bpm: [20, 280], bpb: [1, 16] });

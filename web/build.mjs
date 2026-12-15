@@ -22,7 +22,7 @@ function index() {            // src/index.html + a content hash on the bundles 
 }
 
 const opts = {
-  entryPoints: { app: "src/js/main.js" },
+  entryPoints: { app: "src/js/main.ts" },
   outdir: "public",
   bundle: true,
   format: "iife",            // no module scope change: the code is still one script

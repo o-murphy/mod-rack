@@ -55,9 +55,9 @@ export function buildGraph(st, labels) {
   }
   for (const [d, n] of srcCount) if (n > 1) mixed.add(nodeOf(st, d));                 // several sources into one port (a mix / sum)
   for (const [k, ports] of fan) if (ports.size > 1) spread.add(k.split(">").pop());   // one signal split over several inputs
-  const nodes = new Set(); for (const { a, b } of kinds.values()) { nodes.add(a); nodes.add(b); }
+  const nodes = new Set<string>(); for (const { a, b } of kinds.values()) { nodes.add(a); nodes.add(b); }
   const hasPred = new Set([...succ.values()].flatMap((s) => [...s]));
-  const level = new Map([...nodes].filter((n) => !hasPred.has(n)).map((n) => [n, 0]));    // sources (the IN terminals) start at level 0
+  const level = new Map<string, number>([...nodes].filter((n) => !hasPred.has(n)).map((n) => [n, 0] as [string, number]));    // sources (the IN terminals) start at level 0
   for (let pass = 0; pass < 64; pass++) {                                         // longest path; the pass cap guards against loops
     let ch = false;
     for (const [a, set] of succ) if (level.has(a)) for (const b of set) if (!(level.get(b) >= level.get(a) + 1)) { level.set(b, level.get(a) + 1); ch = true; }
@@ -86,7 +86,7 @@ export function layoutGraph(g, boxW, { st, labels, gthumbs, aspectOf }) {
     const to = item.get(b); prev.down.push(to); to.up.push(prev); chain.push(to);
     links.push({ chain, a, b, kind });
   }
-  levels.forEach((r) => r.sort((x, y) => (rank.get(x.node) ?? 1e6) - (rank.get(y.node) ?? 1e6)));
+  levels.forEach((r) => r.sort((x, y) => (Number(rank.get(x.node) ?? 1e6)) - (Number(rank.get(y.node) ?? 1e6))));
   const index = () => levels.forEach((r) => r.forEach((it, i) => { it.pos = i; }));
   const bary = (it, side) => it[side].length ? it[side].reduce((s, o) => s + o.pos, 0) / it[side].length : it.pos;
   index();

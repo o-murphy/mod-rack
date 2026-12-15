@@ -1,5 +1,12 @@
-// Lint: undefined names (a missing import is a ReferenceError at run time, the bundler does not catch it) and unused variables.
+import tseslint from "typescript-eslint";
+// Lint (tsc covers undefined names in .ts): undefined names (a missing import is a ReferenceError at run time, the bundler does not catch it) and unused variables.
 export default [{
+  files: ["src/**/*.ts"],
+  languageOptions: { parser: tseslint.parser, sourceType: "module" },
+  rules: { "no-unused-vars": "off", "@typescript-eslint/no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }] },
+  plugins: { "@typescript-eslint": tseslint.plugin },
+},
+{
   files: ["src/**/*.js"],
   languageOptions: { ecmaVersion: 2022, sourceType: "module",
     globals: { document: "readonly", window: "readonly", location: "readonly", localStorage: "readonly", sessionStorage: "readonly", navigator: "readonly",

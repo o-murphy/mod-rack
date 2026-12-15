@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fmtUnit, parseTyped } from "../src/js/units.js";
+import { fmtUnit, parseTyped } from "../src/js/units.ts";
 
 const f = (unit, value, integer = false) => fmtUnit({ unit, value, integer });
 const p = (text, unit) => parseTyped(text, { unit });

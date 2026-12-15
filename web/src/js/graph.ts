@@ -1,8 +1,8 @@
 // The graph drawer: the real connection graph (from MOD connect events) as an SVG "snake" layout.
 // createGraph({ st, $, getCards, orderedLabels, effectImageUrl, closeGraph }) -> { render }
 
-import { sv } from "./svg.js";
-import { IO_NAMES, ioLabel, kindOfIO, RAIL_HUES, buildGraph, layoutGraph, linkPorts, makeEnds, wrap2 } from "./graph-model.js";
+import { sv } from "./svg.ts";
+import { IO_NAMES, ioLabel, kindOfIO, RAIL_HUES, buildGraph, layoutGraph, linkPorts, makeEnds, wrap2 } from "./graph-model.ts";
 
 export function createGraph({ st, $, getCards, orderedLabels, effectImageUrl, closeGraph }) {
   const GTHUMBS = new URLSearchParams(location.search).get("gthumbs") !== "0";   // plugin thumbnails instead of name blocks (?gthumbs=0 = off)

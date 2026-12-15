@@ -1,10 +1,11 @@
 // The client state (one object, shared by every module) and the plugin model: slots and their controls built from /effect/get.
 
-import { prefLoad } from "./prefs.js";
+import { prefLoad } from "./prefs.ts";
+import type { State, Slot, EffectMeta } from "./types.ts";
 
 export const ATOM_PATH = "http://lv2plug.in/ns/ext/atom#Path";
 
-export function createState() {
+export function createState(): State {
   return {
     base: "", wsUrl: "", ws: null,
     slots: new Map(),   // label -> slot
@@ -29,12 +30,12 @@ export function createState() {
   };
 }
 
-export function newSlot(label, uri, x, y, bypassed = false) {
+export function newSlot(label: string, uri: string, x: number, y: number, bypassed = false): Slot {
   return { label, uri, x, y, bypassed, name: label, controls: new Map(), values: new Map(), files: new Map(), fileValues: new Map(), outputs: new Map(), outputValues: new Map() };
 }
 
 // controls from /effect/get (ports.control.input, ranges.{minimum,maximum,default})
-export function applyMeta(slot, data, askPatch) {
+export function applyMeta(slot: Slot, data: EffectMeta, askPatch?: (uri: string) => void): void {
   slot.name = data.name || slot.label;
   slot.brand = data.brand || "";
   slot.controls = new Map();

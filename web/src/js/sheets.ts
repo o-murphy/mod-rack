@@ -15,7 +15,7 @@ export function createSheets({ st, $, log, wsSend, effectGet, presetCall, openPi
   function openSlotMenu(slot) {
     ctxSheet.innerHTML = "";
     const ttl = document.createElement("div"); ttl.className = "ttl"; ttl.textContent = slot.name || slot.label; ctxSheet.appendChild(ttl);
-    const item = (text, fn, cls, parent = ctxSheet) => {
+    const item = (text, fn, cls?: string, parent = ctxSheet) => {
       const b = document.createElement("button"); b.textContent = text; if (cls) b.className = cls;
       b.addEventListener("click", () => { closeSlotMenu(); fn(); }); parent.appendChild(b);
     };
@@ -49,7 +49,7 @@ export function createSheets({ st, $, log, wsSend, effectGet, presetCall, openPi
   function renderPresets() {
     const slot = st.slots.get(presetsFor); if (!slot) return closeSlotMenu();
     ctxSheet.innerHTML = "";
-    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const mk = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
     ctxSheet.appendChild(mk("div", "ttl", `${slot.name || slot.label} - presets`));
     const list = mk("div", "plist"); ctxSheet.appendChild(list);
     const valid = presetList.filter((p) => p.valid !== false);
@@ -96,13 +96,13 @@ export function createSheets({ st, $, log, wsSend, effectGet, presetCall, openPi
   function openTransport() {
     if (!st.transport) return;
     ctxSheet.innerHTML = "";
-    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const mk = (tag: string, cls?: string, text?: string) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
     const row = (...kids) => { const r = mk("div", "tr-row"); kids.forEach((k) => r.appendChild(k)); ctxSheet.appendChild(r); return r; };
     ctxSheet.appendChild(mk("div", "ttl", "Transport"));
     const play = mk("button", "", ""); play.addEventListener("click", () => { const r = !st.transport.rolling; st.transport.rolling = r; wsSend(`transport-rolling ${r ? 1 : 0}`); syncTransportSheet(); });
     row(play);
     const setBpm = (v) => { v = clampBpm(v); if (!isFinite(v)) return; st.transport.bpm = v; wsSend(`transport-bpm ${v}`); syncTransportSheet(); };
-    const bpm = mk("input", "tr-in"); bpm.type = "number"; bpm.step = "0.1"; bpm.min = TR.bpm[0]; bpm.max = TR.bpm[1]; bpm.inputMode = "decimal";
+    const bpm = mk("input", "tr-in") as HTMLInputElement; bpm.type = "number"; bpm.step = "0.1"; bpm.min = String(TR.bpm[0]); bpm.max = String(TR.bpm[1]); bpm.inputMode = "decimal";
     bpm.addEventListener("change", () => setBpm(parseFloat(bpm.value)));
     const bm = mk("button", "", "−"), bp = mk("button", "", "+");
     bm.addEventListener("click", () => setBpm(st.transport.bpm - 1)); bp.addEventListener("click", () => setBpm(st.transport.bpm + 1));

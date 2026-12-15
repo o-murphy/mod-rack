@@ -1,8 +1,8 @@
 // The links rail: the connections between plugins drawn in a gutter to the right of the rack cards (from the same MOD
 // connect events as the graph). createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) -> { scheduleRail, railRO }
 
-import { sv } from "./svg.js";
-import { IO_NAMES, ioLabel, kindOfIO, RAIL_COL, RAIL_HUES, RAIL_LANE, buildGraph, linkPorts, makeEnds } from "./graph-model.js";
+import { sv } from "./svg.ts";
+import { IO_NAMES, ioLabel, kindOfIO, RAIL_COL, RAIL_HUES, RAIL_LANE, buildGraph, linkPorts, makeEnds } from "./graph-model.ts";
 
 export function createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) {
   let railQ = 0;

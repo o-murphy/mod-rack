@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { portKind, nodeOf, linkPorts, buildGraph, layoutGraph, makeEnds, wrap2, ioLabel, kindOfIO, IO_NAMES } from "../src/js/graph-model.js";
+import { portKind, nodeOf, linkPorts, buildGraph, layoutGraph, makeEnds, wrap2, ioLabel, kindOfIO, IO_NAMES } from "../src/js/graph-model.ts";
 
 // IN (stereo) -> A -> B -> OUT (stereo); C hangs on A's output as a tap
 function fixture() {

@@ -40,7 +40,7 @@ export function filterCatalog(catalog, q, allowed) {
     .filter((e) => !q || `${e.name} ${e.brand} ${catText(e)}`.toLowerCase().includes(q))
     .sort((a, b) => {
       const oa = allowed && !allowed.has(a.uri), ob = allowed && !allowed.has(b.uri);
-      return (oa - ob) || a.name.localeCompare(b.name);
+      return (Number(oa) - Number(ob)) || a.name.localeCompare(b.name);
     });
 }
 
@@ -155,7 +155,7 @@ export function createPickers({ st, $, log, apiGet, effectList, effectImageUrl, 
       row.className = "pk-item";
       row.innerHTML = '<img loading="lazy" alt=""><div><div class="pk-name"></div><div class="pk-sub"></div></div>';
       row.querySelector("img").src = effectImageUrl(e.uri);
-      row.querySelector("img").onerror = (ev) => { ev.target.style.visibility = "hidden"; };
+      row.querySelector("img").onerror = (ev: Event) => { (ev.target as HTMLElement).style.visibility = "hidden"; };
       row.querySelector(".pk-name").textContent = e.name;
       row.querySelector(".pk-sub").textContent = [e.brand, catText(e)].filter(Boolean).join(" · ");
       if (st.allowed && !st.allowed.has(e.uri)) {            // the router would drop it right after adding

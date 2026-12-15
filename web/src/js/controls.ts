@@ -2,7 +2,7 @@
 // createControls({ st, effectParamSet, wsSend }) -> { makeControl, makeKnob, makeSlider, makeProp }
 // A control `c` is built by model.js (applyMeta); the widgets set c.redraw so incoming values update them in place.
 
-import { fmtUnit, parseTyped } from "./units.js";
+import { fmtUnit, parseTyped } from "./units.ts";
 
 export const SEND_THROTTLE_MS = 40;
 export const ARC_START = -135, ARC_END = 135;
@@ -107,7 +107,7 @@ export function createControls({ st, effectParamSet, wsSend }) {
       try { el.setPointerCapture(pid); } catch (e) {}
     };
     el.addEventListener("pointerdown", (e) => {
-      if (e.pointerType === "touch" && !e.target.closest("svg")) return;      // text / gaps: let the page scroll
+      if (e.pointerType === "touch" && !(e.target as Element).closest("svg")) return;      // text / gaps: let the page scroll
       pid = e.pointerId; lastY = e.clientY;
       engage();
     });
@@ -209,8 +209,8 @@ export function createControls({ st, effectParamSet, wsSend }) {
     const inp = el.querySelector("input"), sval = el.querySelector(".sval");
     const { clamp01, toT, fromT } = valueMap(c);
     const emit = (v) => c.send ? c.send(v) : effectParamSet(slot.label, c.symbol, v);
-    const pos = () => direct ? Math.round(c.value - c.min) : Math.round(clamp01(toT(c.value)) * N), val = () => direct ? c.min + Number(inp.value) : fromT(inp.value / N);
-    const draw = () => { inp.value = pos(); sval.textContent = fmtUnit(c); };
+    const pos = () => direct ? Math.round(c.value - c.min) : Math.round(clamp01(toT(c.value)) * N), val = () => direct ? c.min + Number(inp.value) : fromT(Number(inp.value) / N);
+    const draw = () => { inp.value = String(pos()); sval.textContent = fmtUnit(c); };
     let last = 0;
     inp.addEventListener("pointerdown", () => { st.dragging = key; });
     inp.addEventListener("input", () => {
@@ -241,7 +241,7 @@ export function createControls({ st, effectParamSet, wsSend }) {
       el.addEventListener("change", () => send(el.checked ? 1 : 0));
       pr.sync = () => { el.checked = Number(pr.value) > 0 || pr.value === "true"; };
     } else {                                                                          // numbers are knobs, like the ordinary controls
-      const c = { symbol: pr.uri, name: pr.name, min: Number(pr.min), max: Number(pr.max), value: Number(pr.value), integer: pr.kind === "int", unit: pr.unit, send };
+      const c: any = { symbol: pr.uri, name: pr.name, min: Number(pr.min), max: Number(pr.max), value: Number(pr.value), integer: pr.kind === "int", unit: pr.unit, send };
       if (!(c.max > c.min)) { c.min = 0; c.max = Math.max(1, c.value * 2); }
       const knob = st.sliders ? makeSlider(slot, c) : makeKnob(slot, c);
       pr.sync = () => { if (st.dragging !== `${slot.label}/${pr.uri}`) { c.value = Number(pr.value); c.redraw(); } };

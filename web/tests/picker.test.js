@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { labelFromUri, newLabel, appendCoords, catText, filterCatalog, knownTypes, uploadFileType } from "../src/js/picker.js";
+import { labelFromUri, newLabel, appendCoords, catText, filterCatalog, knownTypes, uploadFileType } from "../src/js/picker.ts";
 
 test("labelFromUri", () => {
   assert.equal(labelFromUri("http://moddevices.com/plugins/mod-devel/DS1"), "DS1");

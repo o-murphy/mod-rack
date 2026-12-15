@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseWs, stripPrefix, createApi } from "../src/js/mod-api.js";
+import { parseWs, stripPrefix, createApi } from "../src/js/mod-api.ts";
 
 test("stripPrefix", () => {
   assert.equal(stripPrefix("/graph/DS1"), "DS1");

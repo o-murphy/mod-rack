@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { valueMap, hasDef, polar, arcPath, ARC_START, ARC_END } from "../src/js/controls.js";
+import { valueMap, hasDef, polar, arcPath, ARC_START, ARC_END } from "../src/js/controls.ts";
 
 test("valueMap: linear", () => {
   const { toT, fromT } = valueMap({ min: 0, max: 10, log: false, integer: false });

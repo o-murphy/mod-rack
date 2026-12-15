@@ -1,12 +1,13 @@
-import { fmtUnit } from "./units.js";
-import { createApi, parseWs } from "./mod-api.js";
-import { prefLoad, prefSave } from "./prefs.js";
-import { createControls } from "./controls.js";
-import { createRail } from "./rail.js";
-import { createGraph } from "./graph.js";
-import { createPickers } from "./picker.js";
-import { createSheets } from "./sheets.js";
-import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
+import { fmtUnit } from "./units.ts";
+import { createApi, parseWs } from "./mod-api.ts";
+import { prefLoad, prefSave } from "./prefs.ts";
+import { createControls } from "./controls.ts";
+import { createRail } from "./rail.ts";
+import { createGraph } from "./graph.ts";
+import { createPickers } from "./picker.ts";
+import { createSheets } from "./sheets.ts";
+import type { ViewMode } from "./types.ts";
+import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
 
 /*
  * Mirror of the MOD protocol subset used by src/mod_rack/mod_client.py.
@@ -22,7 +23,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
  * WS: text commands on ws://<host>:18181/websocket. REST: http://<host>:18181.
  */
 (() => {
-  const $ = (id) => document.getElementById(id);
+  const $ = (id: string): any => document.getElementById(id);
   const PORT = 18181;
 
   const st = createState();
@@ -45,7 +46,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
   showAcBtn();
   $("acbtn").addEventListener("click", () => {                                                       // cycles: auto-collapse -> keep open -> popups
     const order = ["accordion", "multi", "popup"];
-    st.mode = order[(order.indexOf(st.mode) + 1) % 3]; prefSave("mode", [st.mode]); showAcBtn();
+    st.mode = order[(order.indexOf(st.mode) + 1) % 3] as ViewMode; prefSave("mode", [st.mode]); showAcBtn();
     closePopup();
     if (st.mode === "popup") st.open.clear();
     else if (st.mode === "accordion" && st.open.size > 1) { const last = [...st.open].pop(); st.open.clear(); st.open.add(last); }   // keep only the last opened one
@@ -76,7 +77,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
   const graph = createGraph({ st, $, getCards: () => cards, orderedLabels, effectImageUrl, closeGraph: () => setGraph(false) });
   const { openPicker, closePicker, openFilePicker, closeFilePicker, refreshPicker } = createPickers({
     st, $, log, apiGet, effectList, effectImageUrl, effectAdd, effectRemove, effectPatchSet,
-    orderedSlots: () => orderedSlots(), reorderSlots: (...a) => reorderSlots(...a), scheduleRender: () => scheduleRender(), connect: () => connect() });
+    orderedSlots: () => orderedSlots(), reorderSlots: (list, from, to) => reorderSlots(list, from, to), scheduleRender: () => scheduleRender(), connect: () => connect() });
   const { openSlotMenu, syncTransportSheet, presetChanged, closeSlotMenu } = createSheets({
     st, $, log, wsSend, effectGet, presetCall, openPicker, prefSave,
     removeSlot: (s) => removeSlot(s), clearAll: () => clearAll(), hasModgui: (s) => hasModgui(s), wantsModSkin: (s) => wantsModSkin(s), scheduleRender: () => scheduleRender() });
@@ -358,9 +359,9 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
         <button class="bypass"></button>
         <button class="popclose" title="Close">✕</button>
       </div>`;
-    const c = { el, slot, sig: "", extra: [], tinted: false,
+    const c: any = { el, slot, sig: "", extra: [], tinted: false,
                 idx: el.querySelector(".idx"), lbl: el.querySelector(".lbl"), sub: el.querySelector(".sub"),
-                byp: el.querySelector(".bypass"), img: el.querySelector(".thumb") };
+                byp: el.querySelector(".bypass"), img: el.querySelector(".thumb") as HTMLImageElement };
 
     const applyTint = () => {
       const tint = st.colors.get(slot.uri);
@@ -379,8 +380,8 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
     if (c.img.complete && c.img.naturalWidth) c.img.onload();
     applyTint();
 
-    el.querySelector(".grip").addEventListener("pointerdown", (e) => {
-      const grip = e.currentTarget, pid = e.pointerId;
+    el.querySelector(".grip").addEventListener("pointerdown", (e: PointerEvent) => {
+      const grip = e.currentTarget as HTMLElement, pid = e.pointerId;
       const begin = (y) => {
         if (st.open.size) {                 // collapse everything so the list is short and easy to reorder
           const top0 = el.getBoundingClientRect().top;
@@ -413,20 +414,20 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
     const headEl = el.querySelector(".head");
     let lpTimer = 0, lpX = 0, lpY = 0;
     const lpCancel = () => { clearTimeout(lpTimer); lpTimer = 0; };
-    headEl.addEventListener("pointerdown", (e) => {
+    headEl.addEventListener("pointerdown", (e: any) => {
       if (e.target.closest(".grip, .bypass") || (e.pointerType === "mouse" && e.button !== 0)) return;
       lpX = e.clientX; lpY = e.clientY;
       lpCancel();
       lpTimer = setTimeout(() => { lpTimer = 0; c.lpAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15); openSlotMenu(slot); }, 500);
     });
-    headEl.addEventListener("pointermove", (e) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 8) lpCancel(); });
+    headEl.addEventListener("pointermove", (e: PointerEvent) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 8) lpCancel(); });
     ["pointerup", "pointercancel", "pointerleave"].forEach((n) => headEl.addEventListener(n, lpCancel));
-    headEl.addEventListener("contextmenu", (e) => {
+    headEl.addEventListener("contextmenu", (e: any) => {
       e.preventDefault();
       if (e.target.closest(".grip")) return;
       lpCancel(); c.lpAt = Date.now(); openSlotMenu(slot);
     });
-    el.querySelector(".head").addEventListener("click", (e) => {
+    el.querySelector(".head").addEventListener("click", (e: any) => {
       if (c.lpAt && Date.now() - c.lpAt < 700) return;      // the click that ends a long press
       const t = e.target;
       if (t.classList.contains("grip")) return;
@@ -636,7 +637,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
   function startDrag(e, card, list, from, bounds = [0, list.length - 1]) {
     e.preventDefault();
     const grip = e.currentTarget;
-    const cards = Array.from($("chain").children).filter((k) => k.classList.contains("slot"));
+    const cards = (Array.from($("chain").children) as HTMLElement[]).filter((k) => k.classList.contains("slot"));
     const rects = cards.map((c) => c.getBoundingClientRect());
     const startY = e.clientY;
     let to = from;
@@ -731,7 +732,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
     if (bipolar) el.classList.add("bipolar");
     const pos = (v) => span > 0 ? Math.min(1, Math.max(0, (v - o.min) / span)) : 0;
     const zero = bipolar ? pos(0) : 0;
-    if (bipolar) el.querySelector(".mbar").style.setProperty("--zero", (zero * 100).toFixed(1) + "%");
+    if (bipolar) (el.querySelector(".mbar") as HTMLElement).style.setProperty("--zero", (zero * 100).toFixed(1) + "%");
     // peak-hold tick for level-like (non-bipolar) meters: holds ~1s, then falls back
     const peak = document.createElement("b");
     if (!bipolar && !(o.enumeration || o.integer)) el.querySelector(".mbar").appendChild(peak);
@@ -836,7 +837,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
   // ---------- views: our rack view / the official MOD UI (same origin through serve.py) ----------
   function setView(v) {
     document.body.dataset.view = v;
-    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+    document.querySelectorAll("#tabs button").forEach((b: HTMLElement) => b.classList.toggle("on", b.dataset.view === v));
     document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px");
     document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px");
     const fr = $("mod-frame");
@@ -853,7 +854,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
   }
   window.addEventListener("resize", applyModZoom);
   applyModZoom();
-  $("tabs").addEventListener("click", (e) => { if (e.target.dataset.view) setView(e.target.dataset.view); });
+  $("tabs").addEventListener("click", (e: any) => { if (e.target.dataset.view) setView(e.target.dataset.view); });
   window.addEventListener("resize", () => setView(document.body.dataset.view || "rack"));
 
   // ---------- demo (?demo=tuner): a synthetic Instrument Tuner slot with simulated output_set events ----------
