@@ -136,6 +136,7 @@
   .ctxmenu .tr-row { display:flex; gap:6px; align-items:center; } .ctxmenu .tr-row button { flex:0 0 56px; text-align:center; padding:12px 0; } .ctxmenu .tr-row button:only-child { flex:1; }
   .ctxmenu .tr-lb { flex:0 0 52px; color:var(--sub); font-size:13px; padding-left:6px; } .ctxmenu .tr-val { flex:1; text-align:center; font-size:18px; font-weight:600; }
   .ctxmenu .tr-in { flex:1; min-width:0; padding:12px; text-align:center; font-size:18px; font-weight:600; background:#2c2c2c; color:var(--fg); border:1px solid #444; border-radius:10px; }
+  .ctxmenu .plist { display:flex; flex-direction:column; gap:6px; max-height:50vh; overflow-y:auto; } .ctxmenu .prow { display:flex; gap:6px; } .ctxmenu .prow button:first-child { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .ctxmenu .prow button.cur { color:var(--accent); } .ctxmenu .prow button.ic { flex:0 0 52px; text-align:center; padding:14px 0; }
   .ctxmenu .ttl { padding:10px 8px 6px; color:var(--sub); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ctxmenu button { padding:14px; text-align:left; font-size:16px; background:#2c2c2c; border:0; border-radius:10px; color:var(--fg); }
   .ctxmenu button.danger { color:#ff9a9a; }
@@ -640,6 +641,7 @@
   function effectGet(uri) { return apiGet("/effect/get", { uri }); }
   function effectImageUrl(uri) { return `${st.base}/effect/image/thumbnail.png?uri=${encodeURIComponent(uri)}`; }
   function effectAdd(label, uri, x, y) { return apiGet(`/effect/add//graph/${label}`, { uri, x, y }); }
+  const presetCall = (what, label, params) => apiGet(`/effect/preset/${what}//graph/${label}`, params);
   function effectRemove(label) { return apiGet(`/effect/remove//graph/${label}`); }
 
   // ---------- WS commands ----------
@@ -682,6 +684,8 @@
         return { type: "sysStats", mem: parseFloat(parts[1]), freq: parseInt(parts[2], 10) || 0, temp: parseInt(parts[3], 10) || 0 };
       case "transport":      // transport <rolling 0|1> <beats per bar> <bpm> <sync mode>
         return { type: "transport", rolling: Number(parts[1]) !== 0, bpb: parseFloat(parts[2]), bpm: parseFloat(parts[3]) };
+      case "preset":         // preset /graph/label <uri | null>: the plugin's current preset changed
+        return parts[1] ? { type: "preset", label: stripPrefix(parts[1]), uri: parts[2] && parts[2] !== "null" ? parts[2] : "" } : null;
       case "loading_start": return { type: "loadingStart" };
       case "add_hw_port":    // add_hw_port /graph/capture_1 audio 0 Capture_1 1   (dir 0 = source/capture, 1 = sink/playback)
         return parts[1] ? { type: "hwPort", path: stripPrefix(parts[1]), kind: parts[2], dir: Number(parts[3]) } : null;
@@ -812,6 +816,10 @@
         if (ev.temp) parts.push(`${Math.round(ev.temp / 1000)} °C`);
         $("s-sys").hidden = parts.length === 0;
         $("s-sys").textContent = parts.join(" / ");
+        break;
+      }
+      case "preset": {
+        const sl = st.slots.get(ev.label); if (sl) { sl.preset = ev.uri; if (presetsFor === sl.label) renderPresets(); }
         break;
       }
       case "transport": {
@@ -1943,8 +1951,9 @@
   $("add").addEventListener("click", () => openPicker(null));
 
   // ---------- slot action menu (long press on a header) ----------
+  let presetsFor = null;
   const ctx = $("ctxmenu"), ctxSheet = $("ctxsheet");
-  const closeSlotMenu = () => ctx.classList.remove("show");
+  const closeSlotMenu = () => { ctx.classList.remove("show"); presetsFor = null; };
   function openSlotMenu(slot) {
     ctxSheet.innerHTML = "";
     const ttl = document.createElement("div"); ttl.className = "ttl"; ttl.textContent = slot.name || slot.label; ctxSheet.appendChild(ttl);
@@ -1963,11 +1972,53 @@
         st.skin.set(slot.uri, mod ? "generic" : "mod"); prefSave("skin", [...st.skin]); scheduleRender();
       }, "", rv);
     }
+    item("💾 Presets", () => openPresets(slot));
     const del = document.createElement("div"); del.className = "pair"; ctxSheet.appendChild(del);              // Delete next to Clear all
     item("🗑 Delete", () => removeSlot(slot), "danger", del);
     item("🗑 Clear all", clearAll, "danger", del);
     item("✕ Cancel", () => {}, "cancel");
     ctx.classList.add("show");
+  }
+  // ---------- plugin presets (sheet): load / save as new / overwrite / delete, the same endpoints as the official UI ----------
+  let presetList = [];
+  async function openPresets(slot) {
+    presetsFor = slot.label; presetList = [];
+    renderPresets();
+    ctx.classList.add("show");
+    try { presetList = (await effectGet(slot.uri)).presets || []; } catch (e) { log(`presets: ${e.message || e}`); }
+    renderPresets();
+  }
+  function renderPresets() {
+    const slot = st.slots.get(presetsFor); if (!slot) return closeSlotMenu();
+    ctxSheet.innerHTML = "";
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    ctxSheet.appendChild(mk("div", "ttl", `${slot.name || slot.label} - presets`));
+    const list = mk("div", "plist"); ctxSheet.appendChild(list);
+    const valid = presetList.filter((p) => p.valid !== false);
+    if (!valid.length) list.appendChild(mk("div", "ttl", "No presets"));
+    const run = async (what, params) => {
+      try { const r = await presetCall(what, slot.label, params); if (r === false || (r && r.ok === false)) log(`preset ${what}: refused`); }
+      catch (e) { log(`preset ${what} failed: ${e.message || e}`); }
+      try { presetList = (await effectGet(slot.uri)).presets || []; } catch (e) { /* keep the old list */ }
+      renderPresets();
+    };
+    for (const p of valid) {
+      const row = mk("div", "prow"), b = mk("button", slot.preset === p.uri ? "cur" : "", (slot.preset === p.uri ? "● " : "") + (p.label || p.uri));
+      b.addEventListener("click", () => { slot.preset = p.uri; run("load", { uri: p.uri }); });
+      row.appendChild(b);
+      if (p.path && slot.preset === p.uri) {              // MOD only overwrites / deletes the user preset that is currently loaded (like its own UI)
+        const sv = mk("button", "ic", "💾"), rm = mk("button", "ic danger", "🗑");
+        sv.title = "Overwrite with the current values"; rm.title = "Delete";
+        sv.addEventListener("click", () => { if (confirm(`Overwrite "${p.label}" with the current values?`)) run("save_replace", { uri: p.uri, bundle: p.path, name: p.label }); });
+        rm.addEventListener("click", () => { if (confirm(`Delete preset "${p.label}"?`)) run("delete", { uri: p.uri, bundle: p.path }); });
+        row.appendChild(sv); row.appendChild(rm);
+      }
+      list.appendChild(row);
+    }
+    const nw = mk("button", "", "＋ Save current as new…");
+    nw.addEventListener("click", () => { const name = (prompt("Preset name") || "").trim(); if (name) run("save_new", { name }); });
+    ctxSheet.appendChild(nw);
+    const cl = mk("button", "cancel", "✕ Close"); cl.addEventListener("click", () => { presetsFor = null; closeSlotMenu(); }); ctxSheet.appendChild(cl);
   }
   // ---------- transport sheet (tap the BPM chip): play / stop, tempo, time signature - the same commands as the official UI ----------
   const TR = { bpm: [20, 280], bpb: [1, 16] };

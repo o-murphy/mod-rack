@@ -57,6 +57,12 @@ also lets you type a number (patch parameters: typing only, no default). **Clear
 Delete (confirm, then removes the plugins one by one; not yet checked against the router's re-sync). The slot menu keeps
 Add before / after, Replace + view switch and Delete + Clear all in one row each.
 
+**Plugin presets**: slot menu -> "Presets" sheet: the plugin's presets from `/effect/get` (`presets`), tap to load
+(`/effect/preset/load`), the current one is marked (WS `preset /graph/<label> <uri|null>`), "Save current as new",
+and for the currently loaded user preset (it has a bundle `path`) overwrite (`save_replace`) and delete; MOD refuses both for
+a preset that is not loaded in that instance (returns `false`). Checked live with MVerb
+(save_new / load / delete). Not done: the MOD view's own preset UI, presets in the picker, snapshots.
+
 **Units** (standard view): values are shown like MOD does (1200 Hz -> 1.20 kHz, 1500 ms -> 1.50 s, 0.25 s -> 250 ms, dB / % with one
 decimal, MIDI notes by name `C#4 (61)`; `fmtUnit`), and the typed value accepts suffixes (`1.2k`, `1.5 s`, `250ms`, `C#4`;
 `parseTyped`), always converted to the port's own unit before it is sent. Not done: MOD's own `units.render` templates
@@ -111,7 +117,6 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [x] Picker: plugins outside the router whitelist are greyed out (router WS `config_get`).
   Still open: a "hide / show all" toggle and showing the reason; and the router **removes** non-whitelisted plugins from
   MOD right after they are added (seen with Record Mini), so the list must stay in sync with the whitelist.
-- [ ] **[P1] Plugin presets** (`/effect/preset/load|save_new|save_replace|delete`)
 - [ ] **[P1] MIDI mapping of controls** (MIDI learn, as in the official web UI)
   - API (verified in `mod-ui` sources): `POST /effect/parameter/address//graph/<label>/<symbol>` with JSON
     `{uri, label, minimum, maximum, value, steps}`
