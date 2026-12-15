@@ -17,10 +17,10 @@
   .tabs button { flex:1; padding:9px; font-weight:600; background:#222; color:#bbb; border:1px solid #333; }
   .tabs button.on { background:var(--accent); color:#1a1200; border-color:transparent; }
   #view-mod { display:none; }
-  #view-mod iframe { display:block; width:100%; height:calc(100dvh - var(--hdr, 120px)); border:0; background:#000; }
+  #view-mod iframe { display:block; width:100%; height:calc(100dvh - var(--hdr, 120px) - var(--ftr, 0px)); border:0; background:#000; }
   body[data-view="mod"] #view-mod { display:block; }
-  body[data-view="mod"] #chain, body[data-view="mod"] .addbar, body[data-view="mod"] #log, body[data-view="mod"] #status { display:none; }
-  .stats { flex:1 0 100%; display:flex; flex-wrap:wrap; gap:6px; }
+  body[data-view="mod"] #chain, body[data-view="mod"] #add, body[data-view="mod"] #log, body[data-view="mod"] #status { display:none; }
+  .stats { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
   .chip { position:relative; overflow:hidden; font-size:12px; line-height:1; padding:7px 10px; border-radius:8px; background:#262626; color:#ddd; border:0; white-space:nowrap; }
   .chip[hidden] { display:none; }
   .chip.bar { min-width:84px; text-align:center; }
@@ -46,7 +46,13 @@
   .chain.sorting .slot:not(.dragging) { transition:transform .18s ease; }
   .slot.settling { transition:transform .18s ease; }
   .more-params { display:block; width:100%; margin-top:12px; padding:10px; background:transparent; color:var(--sub); border:1px dashed rgba(255,255,255,0.3); border-radius:10px; }
-  .skin-box { padding:0 !important; }
+  .skin-box { padding:0 !important; position:relative; }
+  .skinframe { transition:opacity .2s; }
+  .skin-box.loading .skinframe { opacity:0; }
+  .skin-box .spin { display:none; position:absolute; left:50%; top:50%; width:36px; height:36px; margin:-18px 0 0 -18px; border:3px solid rgba(255,255,255,0.18); border-top-color:var(--accent); border-radius:50%; animation:spin .8s linear infinite; pointer-events:none; }
+  .skin-box.loading .spin { display:block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .skin-box[hidden] { display:none; }
   .skinframe { display:block; width:100%; height:260px; border:0; background:transparent; }
   .bypass { min-width:84px; padding:6px 0; font-weight:700; letter-spacing:.04em; background:#22c55e; color:#04210f; border:2px solid #86efac; box-shadow:0 0 0 2px rgba(0,0,0,0.55); }
   .slot .head { padding:4px 10px; }
@@ -123,13 +129,6 @@
   </div>
   <input id="host" placeholder="host (напр. 127.0.0.1)">
   <button id="connect">Підключити</button>
-  <div class="stats" id="stats">
-    <div class="chip bar" id="s-cpu"><i></i><span>CPU –</span></div>
-    <button class="chip" id="s-xr" title="Натисніть, щоб скинути">0 Xruns</button>
-    <div class="chip bar" id="s-ram" hidden><i></i><span>RAM –</span></div>
-    <div class="chip" id="s-sys" hidden></div>
-    <div class="chip" id="s-bpm" hidden></div>
-  </div>
 </header>
 <div class="status" id="status">не підключено</div>
 
@@ -137,7 +136,16 @@
 
 <div class="chain" id="chain"><div class="empty">Немає слотів</div></div>
 
-<div class="addbar"><button id="add">+ Додати плагін</button></div>
+<footer class="addbar">
+  <div class="stats" id="stats">
+    <div class="chip bar" id="s-cpu"><i></i><span>CPU –</span></div>
+    <button class="chip" id="s-xr" title="Натисніть, щоб скинути">0 Xruns</button>
+    <div class="chip bar" id="s-ram" hidden><i></i><span>RAM –</span></div>
+    <div class="chip" id="s-sys" hidden></div>
+    <div class="chip" id="s-bpm" hidden></div>
+  </div>
+  <button id="add">+ Додати плагін</button>
+</footer>
 
 <div class="ctxmenu" id="ctxmenu"><div class="sheet" id="ctxsheet"></div></div>
 
@@ -198,7 +206,8 @@
     open: new Set(),    // labels of expanded slots
     dragging: null,
     allParams: new Set(prefLoad("allParams", [])), // plugin uris whose standard view shows every parameter (not only the MOD panel ones)
-    skin: new Map(prefLoad("skin", [])),    // plugin uri -> "mod" | "generic" (user choice; default "mod" when a MOD GUI exists)
+    skin: new Map(prefLoad("skin", [])),
+    skinH: new Map(prefLoad("skinH", [])),   // plugin uri -> last fitted panel height (initial size while loading)    // plugin uri -> "mod" | "generic" (user choice; default "mod" when a MOD GUI exists)
     renderQueued: false,
   };
 
@@ -627,7 +636,7 @@
   // height available for one plugin panel: the window minus the sticky header and the slot's own head
   function skinMaxH() {
     const hdr = document.querySelector("header");
-    return Math.max(240, window.innerHeight - (hdr ? hdr.offsetHeight : 0) - 115);   // 115 = slot head + gaps
+    return Math.max(240, window.innerHeight - (hdr ? hdr.offsetHeight : 0) - ($("stats").parentElement.offsetHeight || 0) - 115);   // 115 = slot head + gaps
   }
   window.addEventListener("resize", () => { for (const sl of st.slots.values()) postSkin(sl, { type: "viewport", maxh: skinMaxH() }); });
   function sendSkinInit(slot) {
@@ -645,8 +654,13 @@
     f.className = "skinframe";
     f.title = slot.name || slot.label;
     f.src = `/modgui-embed.html?label=${encodeURIComponent(slot.label)}&uri=${encodeURIComponent(slot.uri)}&bypassed=${slot.bypassed ? 1 : 0}`;
-    slot.skin = { frame: f, ready: false };
-    box.appendChild(f);
+    f.style.height = Math.min(st.skinH.get(slot.uri) || 140, skinMaxH()) + "px";   // last known size, so the box does not jump
+    slot.skin = { frame: f, ready: false, box };
+    box.classList.add("loading");                      // spinner until the panel is measured and fitted
+    const spin = document.createElement("div"); spin.className = "spin";
+    box.appendChild(f); box.appendChild(spin);
+    slot.skin.reveal = () => box.classList.remove("loading");
+    setTimeout(slot.skin.reveal, 6000);                // never hide the frame for good
     return box;
   }
   window.addEventListener("message", (e) => {
@@ -656,8 +670,9 @@
     if (!slot || !slot.skin || e.source !== slot.skin.frame.contentWindow) return;
     switch (m.type) {
       case "ready": slot.skin.ready = true; sendSkinInit(slot); break;
-      case "size": slot.skin.frame.style.height = m.height + "px"; break;
-      case "error": log(`modgui ${slot.label}: ${m.message}`); break;
+      case "size": slot.skin.frame.style.height = m.height + "px"; if (m.height > 0 && st.skinH.get(slot.uri) !== m.height) { st.skinH.set(slot.uri, m.height); prefSave("skinH", [...st.skinH]); } if (!slot.skin.settling) { const k = slot.skin; k.settling = true; setTimeout(() => k.reveal(), 150); }   // let the embed's first re-fits (fonts, images) settle
+        break;
+      case "error": log(`modgui ${slot.label}: ${m.message}`); slot.skin.reveal(); break;
       case "change":
         if (m.symbol === ":bypass") {
           slot.bypassed = Number(m.value) > 0;
@@ -688,7 +703,6 @@
 
     // params + actions are rebuilt only when their structure changes (not on knob values)
     const useMod = isOpen && wantsModSkin(slot);
-    c.byp.hidden = useMod;            // the MOD skin has its own bypass switch
     const sig = !isOpen ? "" : useMod ? "mod|" + slot.uri : [
       "gen",
       st.meta.has(slot.uri) ? "m" : "-",
@@ -699,11 +713,25 @@
     ].join("#");
     if (sig === c.sig) return;
     c.sig = sig;
+    // the MOD GUI iframe is kept alive (just hidden) while the slot is collapsed, so re-opening is instant
+    if (c.skinBox && (c.skinUri !== slot.uri || !wantsModSkin(slot))) {
+      c.skinBox.remove(); c.skinBox = null; slot.skin = null;
+    }
+    if (c.skinBox && !isOpen) {                         // collapse: hide, keep
+      c.skinBox.hidden = true; c.extra = [];
+      return;
+    }
+    if (c.skinBox && useMod) {                          // expand: reuse the loaded iframe
+      c.skinBox.hidden = false; c.extra = [c.skinBox];
+      postSkin(slot, { type: "viewport", maxh: skinMaxH() });
+      return;
+    }
     c.extra.forEach((n) => n.remove());
     c.extra = [];
-    slot.skin = null;                                   // the previous iframe (if any) is gone
+    slot.skin = null;
     if (!isOpen) return;
     const params = useMod ? buildSkin(slot) : buildParams(slot);
+    if (useMod) { c.skinBox = params; c.skinUri = slot.uri; }
     c.el.appendChild(params);
     c.extra = [params];
   }
@@ -1282,10 +1310,12 @@
     document.body.dataset.view = v;
     document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
     document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px");
+    document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px");
     const fr = $("mod-frame");
     if (v === "mod" && !fr.getAttribute("src")) fr.src = "/_mod/";       // loaded lazily, on first open
     try { sessionStorage.setItem("view", v); } catch (e) {}
   }
+  new ResizeObserver(() => document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px")).observe(document.querySelector("footer"));
   $("tabs").addEventListener("click", (e) => { if (e.target.dataset.view) setView(e.target.dataset.view); });
   window.addEventListener("resize", () => setView(document.body.dataset.view || "rack"));
 
