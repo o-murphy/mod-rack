@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { createRack } from "../src/core/engine.ts";
 import { validateConfig } from "../src/core/config.ts";
-import { parseWs } from "../src/core/protocol.ts";
+import { createModClient } from "../src/core/mod-client.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const golden = JSON.parse(readFileSync(process.env.ENGINE_GOLDEN || root + "tests/golden/engine.json", "utf8"));
@@ -32,32 +32,50 @@ function makeClock() {
   };
 }
 
+// a PNG header with the given size: all effectImageSize reads
+const png = ([w, h]) => { const b = new Uint8Array(24); b.set([0x89, 0x50, 0x4e, 0x47], 0); new DataView(b.buffer).setUint32(16, w); new DataView(b.buffer).setUint32(20, h); return b; };
+
 async function replay(c) {
   const clock = makeClock();
   const commands = [], emits = [];
-  const handlers = new Map();
   const plugins = new Set();
   let n = 0;
   const cmd = (name, ...args) => commands.push([clock.now, name, ...args]);
-  const client = {
-    on(type, cb) { (handlers.get(type) || handlers.set(type, []).get(type)).push(cb); return () => {}; },
+  const unGraph = (s) => (s.startsWith("/graph/") ? s.slice(7) : s);
+
+  // the wire: the REST answers of the generator's mock MOD, and the recorder of WS commands (the same names as in tests/gen_engine_golden.py)
+  const open = [], close = [];
+  let onMsg = () => {};
+  const transport = {
+    baseUrl: "http://mod:18181", wsUrl: "", connected: true,
+    onMessage(cb) { onMsg = cb; return () => {}; }, onOpen(cb) { open.push(cb); return () => {}; }, onClose(cb) { close.push(cb); return () => {}; },
     connect() {}, disconnect() {},
-    async effectList() { return Object.keys(golden.effects).map((uri) => ({ uri })); },
-    async effectGet(uri) { const e = golden.effects[uri]; if (!e) throw new Error("unknown " + uri); return structuredClone(e.data); },
-    async effectImageSize(uri) { return golden.effects[uri].size; },
-    async effectAdd(label, uri, x, y) { cmd("add", label, uri, x, y); plugins.add(label); return { valid: true }; },
-    async effectRemove(label) { cmd("remove", label); return !c.fail_remove && plugins.has(label); },
-    async effectConnect(a, b) { cmd("connect", a, b); return true; },
-    async effectDisconnect(a, b) { cmd("disconnect", a, b); return true; },
-    async effectPosition(label, x, y) { cmd("pos", label, x, y); return true; },
-    async reset() { cmd("reset"); plugins.clear(); return true; },
+    send(text) { cmd("ws", text); return true; },
+    async download() { throw new Error("no file server"); },
+    async request(req) {
+      const p = req.path;
+      if (p === "/effect/list") return Object.keys(golden.effects).map((uri) => ({ uri }));
+      if (p === "/effect/get") { const e = golden.effects[req.params.uri]; if (!e) throw new Error("unknown " + req.params.uri); return structuredClone(e.data); }
+      if (p.startsWith("/effect/image/")) return png(golden.effects[req.params.uri].size);
+      if (p.startsWith("/effect/add//graph/")) { const label = p.slice("/effect/add//graph/".length); cmd("add", label, req.params.uri, req.params.x, req.params.y); plugins.add(label); return { valid: true }; }
+      if (p.startsWith("/effect/remove//graph/")) { const label = p.slice("/effect/remove//graph/".length); cmd("remove", label); return !c.fail_remove && plugins.has(label); }
+      if (p.startsWith("/effect/connect//graph/") || p.startsWith("/effect/disconnect//graph/")) {
+        const dis = p.startsWith("/effect/disconnect"), [a, b] = p.slice(p.indexOf("//") + 1).split(",").map(unGraph);
+        cmd(dis ? "disconnect" : "connect", a, b); return true;
+      }
+      if (p === "/effect/parameter/set/") { const [label, symbol, value] = req.body.slice(7).split("/"); cmd("param_set", label, symbol, Number(value)); return true; }
+      if (p === "/reset") { cmd("reset"); plugins.clear(); return true; }
+      throw new Error("unexpected request " + p);
+    },
   };
+  const client = createModClient({ transport });
+
   // the same virtual MOD memory as the generator's mock, for the answers of effectRemove
   const observe = (text) => {
-    const p = text.split(/\s+/), pre = "/graph/", un = (s) => s.startsWith(pre) ? s.slice(pre.length) : s;
-    if (p[0] === "add" && p.length >= 3) plugins.add(un(p[1]));
-    else if ((p[0] === "remove" && p[1] === ":all") || p[0] === "loading_start") plugins.clear();
-    else if (p[0] === "remove" && p.length >= 2) plugins.delete(un(p[1]));
+    const q = text.split(/\s+/);
+    if (q[0] === "add" && q.length >= 3) plugins.add(unGraph(q[1]));
+    else if ((q[0] === "remove" && q[1] === ":all") || q[0] === "loading_start") plugins.clear();
+    else if (q[0] === "remove" && q.length >= 2) plugins.delete(unGraph(q[1]));
   };
   const rack = createRack({
     client, config: validateConfig(c.config), mode: c.mode, clock,
@@ -72,14 +90,15 @@ async function replay(c) {
     request_remove_plugin: (...a) => rack.requestRemovePlugin(...a),
     request_move_slot: (...a) => rack.requestMoveSlot(...a),
     clear: () => rack.clear(),
+    plugin_param_set: (label, symbol, value) => rack.paramSet(label, symbol, value).catch(() => {}),      // an unknown control: Python's KeyError, nothing sent
+    plugin_bypass: (label, on) => rack.bypass(label, on),
   };
   for (const op of c.ops) {
     await clock.advanceTo(op.t);
-    if (op.ws !== undefined) {
-      observe(op.ws);
-      const ev = parseWs(op.ws);
-      if (ev) for (const cb of handlers.get(ev.type) || []) cb(ev);
-    } else await methods[op.call[0]](...op.call.slice(1));
+    if (op.open) for (const cb of open) cb();
+    else if (op.close) for (const cb of close) cb();
+    else if (op.ws !== undefined) { observe(op.ws); onMsg(op.ws); }
+    else await methods[op.call[0]](...op.call.slice(1));
     await rack.idle(); await flush();
   }
   await clock.advanceTo(c.end);
@@ -87,7 +106,7 @@ async function replay(c) {
 
   const hw = (h) => ({ audio: h.audioPorts, midi: h.midiPorts, cv: h.cvPorts });
   const state = {
-    slots: rack.slots.map((s) => ({ label: s.label, x: s.x, y: s.y })),
+    slots: rack.slots.map((s) => ({ label: s.label, x: s.x, y: s.y, bypassed: s.bypassed, controls: Object.fromEntries([...s.controls].map(([k, v]) => [k, v.value])) })),
     connections: [...rack.connections].sort(),
     hw_in: hw(rack.inputSlot), hw_out: hw(rack.outputSlot),
     loading: rack.loading, normalizing: rack.normalizing,

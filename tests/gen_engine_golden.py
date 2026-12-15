@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import mod_rack.rack as rack_mod
-from mod_rack.mod_client import WsProtocol
+from mod_rack.mod_client import WsClient
 from mod_rack.rack import OrchestratorMode, Rack
 from mod_rack.schema.config import Config
 
@@ -41,6 +41,17 @@ ALPHABET = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 # ---------------------------------------------------------------------------------------------------------------------
 
 
+def _ctl(index, symbol, lo=0.0, hi=1.0, dflt=0.0, props=(), **extra) -> dict:
+    return {
+        "index": index,
+        "name": symbol.title(),
+        "symbol": symbol,
+        "properties": list(props),
+        "ranges": {"minimum": lo, "maximum": hi, "default": dflt},
+        **extra,
+    }
+
+
 def _ports(ins: list[str], outs: list[str]) -> dict:
     return {
         "input": [{"index": i, "name": s, "symbol": s} for i, s in enumerate(ins)],
@@ -51,11 +62,34 @@ def _ports(ins: list[str], outs: list[str]) -> dict:
 # uri -> (effect data, screenshot size)
 EFFECTS: dict[str, tuple[dict, tuple[int, int]]] = {
     "urn:mono": (
-        {"uri": "urn:mono", "name": "Mono", "ports": {"audio": _ports(["in"], ["out"])}},
+        {
+            "uri": "urn:mono",
+            "name": "Mono",
+            "ports": {
+                "audio": _ports(["in"], ["out"]),
+                "control": {
+                    "input": [
+                        _ctl(0, "gain", -60.0, 12.0, 0.0),
+                        _ctl(1, "mode", 0.0, 2.0, 1.0, ["enumeration", "integer"]),
+                    ],
+                    "output": [],
+                },
+            },
+        },
         (300, 150),
     ),
     "urn:stereo": (
-        {"uri": "urn:stereo", "name": "Stereo", "ports": {"audio": _ports(["in_l", "in_r"], ["out_l", "out_r"])}},
+        {
+            "uri": "urn:stereo",
+            "name": "Stereo",
+            "ports": {
+                "audio": _ports(["in_l", "in_r"], ["out_l", "out_r"]),
+                "control": {
+                    "input": [_ctl(0, "drive", 0.0, 10.0, 2.0, rangeSteps=5), _ctl(1, "hidden", props=["notOnGUI"])],
+                    "output": [_ctl(0, "level", -90.0, 6.0, -90.0)],
+                },
+            },
+        },
         (400, 200),
     ),
     "urn:synth": (  # MIDI in, stereo audio out
@@ -95,10 +129,12 @@ BASE_PLUGINS = [
 ]
 
 
-def config(mode: str = "hard_bypass", *, hw: dict | None = None, plugins: list[dict] | None = None) -> dict:
+def config(
+    mode: str = "hard_bypass", *, hw: dict | None = None, plugins: list[dict] | None = None, filter_gui: bool = True
+) -> dict:
     return {
         "hardware": hw or {},
-        "rack": {"routing_mode": mode},
+        "rack": {"routing_mode": mode, "filter_gui_controls": filter_gui},
         "plugins": plugins if plugins is not None else BASE_PLUGINS,
     }
 
@@ -127,23 +163,15 @@ class FakeTimer:
         self.cancelled = True
 
 
-class MockWs:
-    def __init__(self, drv: Driver):
-        self.drv = drv
-
-    def on(self, event_type, cb):
-        self.drv.handlers.setdefault(event_type, []).append(cb)
-
-    def connect(self):
-        pass
-
-
 class MockClient:
     """The MOD REST API as the router sees it, plus the events MOD would send back."""
 
     def __init__(self, drv: Driver, *, fail_remove: bool = False):
         self.drv = drv
-        self.ws = MockWs(drv)
+        # the REAL WsClient (StateSnapshot, replay to late listeners, pong), only its socket is replaced by the recorder
+        self.ws = WsClient("http://mod:18181")
+        self.ws.conn._connected.set()
+        self.ws.conn.send = lambda text: (drv.cmd("ws", text), True)[1]  # type: ignore[method-assign]
         self.edges: set[tuple[str, str]] = set()
         self.plugins: dict[str, str] = {}
         self.fail_remove = fail_remove
@@ -205,8 +233,18 @@ class MockClient:
         return True
 
     def effect_position(self, label, x, y):
-        self.drv.cmd("pos", label, x, y)  # WS plugin_pos: MOD does not echo it to the sender
+        # as Client.effect_position: the WS plugin_pos command first (MOD does not echo it to the sender)
+        if self.ws.plugin_pos(label, x, y):
+            return True
+        self.drv.cmd("position", label, x, y)
         return True
+
+    def effect_param_set(self, label, symbol, value):
+        self.drv.cmd("param_set", label, symbol, value)
+        return True
+
+    def effect_bypass(self, label, bypass):
+        return self.effect_param_set(label, ":bypass", 1 if bypass else 0)
 
     def reset(self):
         self.drv.cmd("reset")
@@ -221,7 +259,6 @@ class Driver:
         self.now = 0.0
         self.seq = itertools.count()
         self.timers: list[tuple[float, int, FakeTimer]] = []
-        self.handlers: dict[type, list] = {}
         self.inbox: list[str] = []
         self.ops: list[dict] = []
         self.commands: list[list] = []
@@ -261,22 +298,37 @@ class Driver:
     def dispatch(self, text: str):
         self.ops.append({"t": self.now, "ws": text})
         self.client.observe(text)
-        ev = WsProtocol.parse(text)
-        if ev is not None:
-            for cb in list(self.handlers.get(type(ev), [])):
-                try:
-                    cb(ev)
-                except Exception:  # the WS thread logs a failing handler and goes on
-                    pass
+        try:
+            self.client.ws._on_message(text)
+        except Exception:  # the WS thread logs a failing handler and goes on
+            pass
         self.drain()
+
+    def open(self):
+        self.ops.append({"t": self.now, "open": True})
+        self.client.ws._on_open()  # the snapshot is cleared
+
+    def close(self):
+        self.ops.append({"t": self.now, "close": True})
+        self.client.ws._on_close()
 
     def ws(self, text: str, dt: float = 0.0):
         self.advance(dt)
         self.dispatch(text)
 
     def call(self, method: str, *args):
+        if method in ("open", "close"):
+            return self.open() if method == "open" else self.close()
         self.ops.append({"t": self.now, "call": [method, *args]})
-        getattr(self.rack, method)(*args)
+        try:
+            if method == "plugin_param_set":  # Plugin.param_set / Plugin.bypass of a slot
+                self.rack.get_plugin_by_label(args[0]).param_set(args[1], args[2])
+            elif method == "plugin_bypass":
+                self.rack.get_plugin_by_label(args[0]).bypass(args[1])
+            else:
+                getattr(self.rack, method)(*args)
+        except KeyError:  # Plugin.param_set of an unknown control
+            pass
         self.drain()
 
     def emit_hook(self, slots):
@@ -331,6 +383,7 @@ def run(name: str, cfg: dict, script, *, mode: str = "manager", fail_remove: boo
         )
         drv.rack._connections = InsertionOrderedSet()  # type: ignore[assignment]
         drv.rack.on_rack_order_changed(drv.emit_hook)
+        drv.open()  # the socket opens: the snapshot starts empty
         script(drv)
         drv.advance(1.0)  # let every pending timer run
         r = drv.rack
@@ -339,7 +392,16 @@ def run(name: str, cfg: dict, script, *, mode: str = "manager", fail_remove: boo
             return {"audio": list(h.audio_ports), "midi": list(h.midi_ports), "cv": list(h.cv_ports)}
 
         state = {
-            "slots": [{"label": s.label, "x": s.pos_x, "y": s.pos_y} for s in r.slots],
+            "slots": [
+                {
+                    "label": s.label,
+                    "x": s.pos_x,
+                    "y": s.pos_y,
+                    "bypassed": s.plugin.bypassed,
+                    "controls": {k: c.value for k, c in s.plugin.controls.items()},
+                }
+                for s in r.slots
+            ],
             "connections": sorted(f"{a} {b}" for a, b in r._connections),
             "hw_in": ports(r.input_slot),
             "hw_out": ports(r.output_slot),
@@ -522,6 +584,52 @@ def s_remove_fails(d):
     d.advance(0.5)
 
 
+def s_controls(d):
+    boot(d, CHAIN3)
+    d.ws("param_set /graph/b_mono gain 6.5", 0.1)
+    d.ws("param_set /graph/b_mono gain 100.0", 0.1)  # out of range: the setter clamps
+    d.ws("param_set /graph/b_mono mode 1.6", 0.1)  # integer control
+    d.ws("param_set /graph/a_stereo drive 3.1", 0.1)  # rangeSteps = 5: quantized
+    d.ws("output_set /graph/a_stereo level -12.5", 0.1)
+    d.ws("param_set /graph/a_stereo hidden 0.5", 0.1)  # filtered out (notOnGUI): not a control
+    d.ws("param_set /graph/a_stereo nope 0.5", 0.1)  # not a control
+    d.ws("param_set /graph/unknown gain 1.0", 0.1)  # no such plugin
+    d.ws("param_set /graph/b_mono :bypass 1", 0.1)
+    d.ws("param_set /graph/a_stereo :bypass 0.4", 0.1)  # not above 0.5
+    d.ws("ping", 0.1)  # answered with pong
+    d.call("plugin_param_set", "b_mono", "gain", -3.25)  # WS command, then REST
+    d.call("plugin_param_set", "b_mono", "nope", 1.0)  # KeyError, nothing sent
+    d.call("plugin_bypass", "a_stereo", True)
+    d.call("plugin_bypass", "a_stereo", False)
+    d.advance(0.5)
+
+
+def s_replay(d):
+    """What the snapshot of WsClient does: values that arrived before a plugin was loaded are applied when it appears; a closed socket forgets."""
+    d.ws("loading_start")
+    for m in HW:
+        d.ws(m)
+    d.ws("param_set /graph/b_mono gain 4.0")  # before the plugin is added
+    d.ws("param_set /graph/b_mono gain 5.0")
+    d.ws("param_set /graph/b_mono :bypass 1")
+    d.ws("output_set /graph/a_stereo level -6.0")
+    d.ws("add /graph/b_mono urn:mono 700.0 100.0 0.0")
+    d.ws("add /graph/a_stereo urn:stereo 150.0 100.0 0.0")
+    d.ws("loading_end")
+    d.advance(0.5)
+
+
+def s_replay_reconnect(d):
+    s_replay(d)
+    d.call("close")  # connection lost: MOD sends everything again on reconnect
+    d.advance(0.3)
+    d.call("open")
+    d.ws("loading_start")
+    d.ws("add /graph/b_mono urn:mono 700.0 100.0 0.0")  # no stale values this time
+    d.ws("loading_end")
+    d.advance(0.5)
+
+
 SCENARIOS: list[tuple[str, dict, Any, dict]] = []
 
 
@@ -540,6 +648,14 @@ add("whitelist: not listed is removed, not installed is ignored", config("hard_b
 add("requests: add_at / add / move / remove", config("hard_bypass"), s_requests)
 add("requests (patchbay): no pre-connect, no routing", config("patchbay"), s_requests)
 add("requests (observer): no routing, no normalization", config("hard_bypass"), s_requests, mode="observer")
+add("controls: values, clamping, bypass, param_set / bypass calls", config("hard_bypass"), s_controls)
+add("controls: gui filter off shows notOnGUI ports", config("hard_bypass", filter_gui=False), s_controls)
+add("replay: values seen before a plugin is loaded", config("hard_bypass"), s_replay)
+add(
+    "replay: a closed socket forgets, values are not replayed after reconnect",
+    config("hard_bypass"),
+    s_replay_reconnect,
+)
 add("clear", config("hard_bypass"), s_clear)
 add("reload: loading_start / remove :all", config("hard_bypass"), s_reload)
 add("hardware ports: order, duplicates, unknown direction, removal", config("hard_bypass"), s_hw_ports)

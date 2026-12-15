@@ -10,7 +10,10 @@
 //  * The config comes in as a parsed `Config` (config.ts); `start()` fetches it from the MODEP file server when it is missing, as __init__ does.
 import { getPluginByUri, parseConfig } from "./config.ts";
 import type { Config } from "./config.ts";
+import { parseControlPorts } from "./controls.ts";
+import type { PortControl } from "./controls.ts";
 import type { ModClient } from "./mod-client.ts";
+import { isBypassOn, pyFloatStr } from "./protocol.ts";
 import { connectionPairs, insertionCoords, moveSlot, normalize, planChain, sortSlots } from "./routing.ts";
 import type { HwSpec, Kind, RSlot } from "./routing.ts";
 import type { WsEvent } from "./types.ts";
@@ -33,6 +36,12 @@ export interface PluginSlot extends RSlot {
   uri: string;
   /** the /effect/get data (controls, name, ...), for the UI */
   effect: Record<string, unknown>;
+  /** Plugin._controls: the control ports (inputs and outputs) by symbol, in index order, holding the last value MOD reported */
+  controls: Map<string, PortControl>;
+  /** Plugin._bypassed: the last bypass state MOD reported (not read from the `add` message, as in Python) */
+  bypassed: boolean;
+  /** stops the plugin's event listeners (Python drops them when the Plugin is garbage collected) */
+  dispose: () => void;
 }
 
 /** HardwareSlot: the ports (graph paths without "/graph/") of one side, in index order. */
@@ -139,6 +148,7 @@ export function createRack(opts: OrchestratorOptions) {
     log("◷ Loading start, initializing...");
     loading = true;
     normalizing = false;
+    disposeAll();
     slots.length = 0;
     connections.clear();
   }
@@ -155,6 +165,7 @@ export function createRack(opts: OrchestratorOptions) {
   }
 
   function onRemoveAll() {
+    disposeAll();
     slots.length = 0;
     scheduleReorder();
   }
@@ -200,8 +211,23 @@ export function createRack(opts: OrchestratorOptions) {
       const pick = (l: PortList | undefined) => (l || []).filter((p) => !disabled.has(p.symbol)).sort((a, b) => a.index - b.index).map((p) => p.symbol);
       ports[k] = { in: pick(g.input), out: pick(g.output) };
     }
-    return { label, uri, x: 0, y: 0, size, ports, join_in: pc.join_inputs, join_out: pc.join_outputs, effect };
+    const controls = new Map<string, PortControl>();
+    for (const c of parseControlPorts(effect as never, { filterGuiControls: cfg().rack.filter_gui_controls }).sort((a, b) => a.index - b.index)) controls.set(c.symbol, c);
+    const slot: PluginSlot = { label, uri, x: 0, y: 0, size, ports, join_in: pc.join_inputs, join_out: pc.join_outputs, effect, controls, bypassed: false, dispose: () => {} };
+    // Plugin._subscribe: listen to the parameter / output / bypass events of this plugin (the snapshot replays what MOD said before it was loaded)
+    const offs = [
+      client.on("param", (ev) => {
+        if (ev.label !== slot.label) return;
+        if (ev.symbol === ":bypass") slot.bypassed = isBypassOn(ev.value);          // _on_bypass_change
+        else { const c = slot.controls.get(ev.symbol); if (c) c.value = ev.value; }   // _on_control_change
+      }),
+      client.on("output", (ev) => { if (ev.label === slot.label) { const c = slot.controls.get(ev.symbol); if (c) c.value = ev.value; } }),
+    ];
+    slot.dispose = () => { for (const off of offs) off(); };
+    return slot;
   }
+
+  const disposeAll = () => { for (const s of slots) s.dispose(); };
 
   async function onPluginAdd(ev: Extract<WsEvent, { type: "add" }>) {
     log(`+ Plugin: ${ev.label}`);
@@ -228,6 +254,7 @@ export function createRack(opts: OrchestratorOptions) {
     const slot = getSlotByLabel(ev.label);
     if (!slot) return;
     slots.splice(slots.indexOf(slot), 1);
+    slot.dispose();
     if (!loading) scheduleReorder(true);
   }
 
@@ -461,6 +488,25 @@ export function createRack(opts: OrchestratorOptions) {
     scheduleReorder();
   }
 
+  // ---------- Plugin: control access ----------
+
+  /** Plugin.param_set: the WS command first, then REST. Throws for a control the plugin does not have (KeyError in Python). */
+  async function paramSet(label: string, symbol: string, value: number): Promise<unknown> {
+    const slot = getSlotByLabel(label);
+    if (!slot) throw new Error(`Plugin '${label}' not found`);
+    if (!slot.controls.has(symbol)) throw new Error(`Control '${symbol}' not found. Available: ${[...slot.controls.keys()].join(", ")}`);
+    const v = pyFloatStr(value);                      // Python sends the float's repr ("1.0")
+    client.ws.effectParamSet(label, symbol, v);
+    return client.effectParamSet(label, symbol, v);
+  }
+
+  /** Plugin.bypass: the WS command first, then REST. */
+  async function bypass(label: string, on = true): Promise<unknown> {
+    if (!getSlotByLabel(label)) throw new Error(`Plugin '${label}' not found`);
+    client.ws.effectBypass(label, on);
+    return client.effectBypass(label, on);
+  }
+
   subscribe();
 
   return {
@@ -495,6 +541,9 @@ export function createRack(opts: OrchestratorOptions) {
     requestAddPluginAt,
     requestRemovePlugin,
     requestMoveSlot,
+    // Plugin
+    paramSet,
+    bypass,
     // convenience
     getPluginByLabel: (label: string) => getSlotByLabel(label) ?? null,
     listSupportedPlugins: () => cfg().plugins,
