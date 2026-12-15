@@ -162,7 +162,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   snake `layoutGraph`, shared line ends `makeEnds`), `graph.js` (drawer), `rail.js`, `svg.js`, `picker.js` (plugin picker, file chooser) and `sheets.js` (slot menu, presets, transport), the pure parts with tests; the
   graph and rail SVG were compared with the pre-split build on the live board (identical). Next, one module per step with a browser check and a commit each:
   `rack.ts` (cards, render, drag, popup: done, `main.ts` 939 -> 560 lines; the rendered DOM and the WS traffic were compared with the pre-split build
-  in 12 states, identical) and the modgui / meters / status code still in `main.ts`.
+  in 12 states, identical). Then, one commit each with the same DOM / WS comparison: `modgui.ts`, `params.ts` (meters, outputs, panel),
+  `status.ts` (footer chips), `demo.ts`, `router-link.ts`: `main.ts` is 281 lines now (model, connection, event application, views, the footer chips' wiring).
   **TypeScript**: all modules are `.ts` (shared types in `types.ts`; `npm run typecheck` = `tsc`, clean; Node runs the `.ts` tests directly, esbuild strips the types;
   `erasableSyntaxOnly`, so no enums). Typing is loose (`strict` off) and `main.ts` still has `any` casts: tighten as it is split.
   Remember to run `npm run build` before committing a change to `src/`.
