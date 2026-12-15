@@ -103,6 +103,21 @@
     try { gui.setPortWidgetsValue(symbol, value, null, true); } catch (e) { /* ignore a bad value */ }
   }
 
+  // double-tap a knob = back to its default
+  const defaults = new Map();
+  let tapSym = "", tapAt = 0, downX = 0, downY = 0;
+  const symOf = (t) => { const n = t.closest && t.closest("[mod-role=input-control-port]"); return n ? (n.getAttribute("mod-port-symbol") || "") : ""; };
+  document.addEventListener("pointerdown", (e) => { downX = e.clientX; downY = e.clientY; }, true);
+  document.addEventListener("pointerup", (e) => {
+    const sym = symOf(e.target);
+    if (!sym || !defaults.has(sym) || Math.abs(e.clientX - downX) + Math.abs(e.clientY - downY) > 6) { tapSym = ""; return; }
+    const now = Date.now();
+    if (sym === tapSym && now - tapAt < 400) {
+      tapSym = "";
+      setTimeout(() => { try { gui.setPortValue(sym, defaults.get(sym), "from-js"); } catch (err) { /* ignore */ } }, 60);   // after the knob's own mouseup
+    } else { tapSym = sym; tapAt = now; }
+  }, true);
+
   window.addEventListener("message", (e) => {
     if (e.origin !== location.origin || e.source !== parent || !gui) return;
     const m = e.data || {};
@@ -127,6 +142,13 @@
   (async () => {
     try {
       const effect = await (await fetch("/effect/get?uri=" + encodeURIComponent(uri))).json();
+      // plain continuous controls that really have a default (not toggles / lists / triggers): double-tap resets them
+      ((effect.ports && effect.ports.control && effect.ports.control.input) || []).forEach((p) => {
+        const r = p.ranges || {}, pr = p.properties || [];
+        if (Number.isFinite(Number(r.default)) && r.default !== null && Number(r.maximum) > Number(r.minimum)
+            && !pr.some((x) => ["toggled", "trigger", "enumeration"].includes(x)) && !(p.scalePoints && p.scalePoints.length))
+          defaults.set(p.symbol, Number(r.default));
+      });
       gui = new GUI(effect, {
         bypassed: bypassed ? 1 : 0,
         defaultIconTemplate: window.DEFAULT_ICON_TEMPLATE || "",

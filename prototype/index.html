@@ -1375,6 +1375,30 @@
     return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
   }
 
+  // tap the value to type a number; returns nothing, calls apply(v) with the clamped value
+  function editValue(valEl, c, apply) {
+    valEl.style.cursor = "text";
+    valEl.addEventListener("pointerdown", (e) => e.stopPropagation());
+    valEl.addEventListener("click", () => {
+      if (valEl.querySelector("input")) return;
+      const inp = document.createElement("input");
+      inp.type = "number"; inp.inputMode = "decimal"; inp.step = c.integer ? 1 : "any"; inp.value = fmtValue(c);
+      inp.style.cssText = "width:5.5em;text-align:center;background:#000;color:#fff;border:1px solid var(--accent);border-radius:6px;padding:2px";
+      let done = false;
+      const fin = (ok) => {
+        if (done) return; done = true;
+        const v = parseFloat(inp.value);
+        inp.remove(); valEl.textContent = "";
+        if (ok && Number.isFinite(v)) apply(Math.min(c.max, Math.max(c.min, c.integer ? Math.round(v) : v)));
+        else c.redraw && c.redraw();
+      };
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") fin(true); else if (e.key === "Escape") fin(false); });
+      inp.addEventListener("blur", () => fin(true));
+      valEl.textContent = ""; valEl.appendChild(inp); inp.focus(); inp.select();
+    });
+  }
+  const hasDef = (c) => Number.isFinite(c.def) && c.def >= c.min && c.def <= c.max;
+
   function makeKnob(slot, c) {
     const key = `${slot.label}/${c.symbol}`;
     const el = document.createElement("div");
@@ -1446,8 +1470,16 @@
     });
     // the face has touch-action:none, so the browser does not scroll; this also covers older engines
     el.addEventListener("touchmove", (e) => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
+    let lastTap = 0;
     const end = () => {
-      if (dragging) emit(c.value);   // final value
+      if (dragging) {
+        if (Math.abs(lastY - startY) < 4) {            // a tap: two quick taps reset to the default (when the plugin has one)
+          const now = Date.now();
+          if (hasDef(c) && now - lastTap < 400) { lastTap = 0; setValue(c.def, true); }
+          else lastTap = now;
+        } else lastTap = 0;
+        emit(c.value);   // final value
+      }
       dragging = false; st.dragging = null;
       el.classList.remove("active");
     };
@@ -1455,6 +1487,7 @@
     el.addEventListener("pointercancel", end);
 
     c.redraw = draw;           // lets WS echoes update the knob in place
+    editValue(el.querySelector(".kval"), c, (v) => setValue(v, true));
     draw();
     return el;
   }
@@ -1600,6 +1633,9 @@
     });
     inp.addEventListener("change", () => { emit(c.value); st.dragging = null; });
     c.redraw = draw; draw();
+    const setTo = (v) => { c.value = v; draw(); emit(c.value); };
+    editValue(sval, c, setTo);
+    if (hasDef(c)) el.querySelector(".sname").addEventListener("dblclick", () => setTo(c.def));     // double-tap the name = default
     return el;
   }
 
