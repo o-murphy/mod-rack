@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>modep-rig prototype</title>
+<title>modep-rig prototype (MOD API)</title>
 <style>
   :root { --bg:#111; --card:#1d1d1d; --fg:#eee; --dim:#888; --on:#2fa84f; --off:#444; --accent:#f0a030; }
   * { box-sizing: border-box; }
@@ -15,22 +15,21 @@
   button:disabled { opacity:0.35; }
   .status { font-size:12px; color:var(--dim); padding:4px 10px; }
 
-  /* vertical chain: slots top-to-bottom in signal order */
   .chain { display:flex; flex-direction:column; gap:8px; padding:10px; width:100%; }
   .slot { background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; }
-  .slot.focus { border-color:var(--accent); }
+  .slot.open { border-color:var(--accent); }
   .head { display:flex; align-items:center; gap:8px; padding:10px; }
   .idx { width:26px; text-align:center; color:var(--dim); font-size:13px; }
   .thumb { width:44px; height:44px; flex:0 0 44px; object-fit:contain; border-radius:6px; background:#222; }
-  .name { flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; padding:8px 4px; }
+  .name { flex:1; min-width:0; cursor:pointer; padding:8px 4px; }
+  .name .lbl { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .name .sub { font-size:12px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .moves { display:flex; flex-direction:column; gap:4px; }
   .moves button { padding:2px 10px; font-size:13px; line-height:1; }
   .bypass { min-width:96px; padding:12px 0; font-weight:600; background:var(--on); color:#fff; border-color:transparent; }
   .bypass.off { background:var(--off); color:var(--dim); }
 
   .params { padding:4px 12px 12px; border-top:1px solid #2a2a2a; }
-  .ctrl { margin:10px 0; }
-  .ctrl .row { display:flex; justify-content:space-between; font-size:14px; }
   .knobs { display:flex; flex-wrap:wrap; gap:14px; justify-content:space-around; padding-top:6px; }
   .knob { width:92px; text-align:center; user-select:none; touch-action:none; cursor:ns-resize; }
   .knob svg { width:84px; height:84px; display:block; margin:0 auto; }
@@ -43,7 +42,7 @@
 <body>
 
 <header>
-  <input id="url" placeholder="ws://host:9000">
+  <input id="host" placeholder="host (напр. 127.0.0.1)">
   <button id="connect">Підключити</button>
 </header>
 <div class="status" id="status">не підключено</div>
@@ -53,113 +52,225 @@
 <div class="log" id="log"></div>
 
 <script>
+/*
+ * Mirror of the MOD protocol subset used by src/mod_rack/mod_client.py.
+ * Names follow mod_client.py where possible:
+ *   WsProtocol.parse   -> parseWs()
+ *   effect_get         -> effectGet()
+ *   effect_image       -> effectImageUrl()
+ *   effect_add         -> effectAdd()
+ *   effect_remove      -> effectRemove()
+ *   effect_param_set   -> effectParamSet()
+ *   effect_bypass      -> effectBypass()
+ *   plugin_pos         -> effectPosition()
+ * WS: text commands on ws://<host>:18181/websocket. REST: http://<host>:18181.
+ */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const state = { slots: [], open: new Set(), thumbs: new Map(), requested: new Set(), ws: null, dragging: null };
+  const PORT = 18181;
+  const GRAPH_PREFIX = "/graph/";
   const SEND_THROTTLE_MS = 40;
-  const lastSent = new Map();
 
-  // Default URL: the host the page was loaded from (router PC), otherwise localhost.
-  const host = location.hostname || "127.0.0.1";
-  $("url").value = `ws://${host}:9000`;
+  const st = {
+    base: "", wsUrl: "", ws: null,
+    slots: new Map(),   // label -> slot
+    meta: new Map(),    // uri -> effect JSON from /effect/get
+    open: new Set(),    // labels of expanded slots
+    dragging: null,
+    renderQueued: false,
+  };
 
+  const $log = $("log");
   function log(msg) {
-    const el = $("log");
-    el.textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + el.textContent;
-    el.textContent = el.textContent.slice(0, 4000);
+    $log.textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + $log.textContent;
+    $log.textContent = $log.textContent.slice(0, 4000);
+  }
+  function setStatus(t) { $("status").textContent = t; }
+  function stripPrefix(s) { return s.startsWith(GRAPH_PREFIX) ? s.slice(GRAPH_PREFIX.length) : s; }
+
+  // ---------- REST ----------
+  async function apiGet(path, params = {}) {
+    const q = new URLSearchParams(params).toString();
+    const r = await fetch(`${st.base}${path}${q ? "?" + q : ""}`);
+    if (!r.ok) throw new Error(`${path} -> ${r.status}`);
+    return r.json();
+  }
+  function effectGet(uri) { return apiGet("/effect/get", { uri }); }
+  function effectImageUrl(uri) { return `${st.base}/effect/image/thumbnail.png?uri=${encodeURIComponent(uri)}`; }
+  function effectAdd(label, uri, x, y) { return apiGet(`/effect/add//graph/${label}`, { uri, x, y }); }
+  function effectRemove(label) { return apiGet(`/effect/remove//graph/${label}`); }
+
+  // ---------- WS commands ----------
+  function wsSend(text) {
+    if (!st.ws || st.ws.readyState !== WebSocket.OPEN) { log("не підключено, команда пропущена"); return false; }
+    st.ws.send(text);
+    return true;
+  }
+  function effectParamSet(label, symbol, value) { return wsSend(`param_set /graph/${label}/${symbol} ${value}`); }
+  function effectBypass(label, bypass) { return effectParamSet(label, ":bypass", bypass ? 1 : 0); }
+  function effectPosition(label, x, y) { return wsSend(`plugin_pos /graph/${label} ${Number(x)} ${Number(y)}`); }
+
+  // ---------- WS events ----------
+  function parseWs(message) {
+    const parts = message.split(/\s+/);
+    switch (parts[0]) {
+      case "add":            // add /graph/label uri x y ...
+        if (parts.length >= 3) return { type: "add", label: stripPrefix(parts[1]), uri: parts[2],
+                                        x: parseFloat(parts[3]) || 0, y: parseFloat(parts[4]) || 0,
+                                        bypassed: Number(parts[5]) > 0 };   // initial bypass state is the 5th field after the uri
+        return null;
+      case "remove":         // remove /graph/label | remove :all
+        if (parts[1] === ":all") return { type: "removeAll" };
+        return parts[1] ? { type: "remove", label: stripPrefix(parts[1]) } : null;
+      case "plugin_pos":     // plugin_pos /graph/label x y
+        return { type: "pos", label: stripPrefix(parts[1]), x: parseFloat(parts[2]), y: parseFloat(parts[3]) };
+      case "param_set":      // param_set /graph/label symbol value
+        return { type: "param", label: stripPrefix(parts[1]), symbol: parts[2], value: parseFloat(parts[3]) };
+      case "loading_start": return { type: "loadingStart" };
+      default: return null;  // stats, transport, add_hw_port, connect, ...
+    }
   }
 
-  function setStatus(text) { $("status").textContent = text; }
-
-  function send(obj) {
-    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) { log("не підключено, команда пропущена"); return; }
-    state.ws.send(JSON.stringify(obj));
+  // ---------- model ----------
+  function ensureSlot(label, uri, x, y, bypassed = false) {
+    const s = st.slots.get(label) || { label, uri, x, y, bypassed, name: label, controls: new Map(), values: new Map() };
+    Object.assign(s, { uri, x, y, bypassed });
+    st.slots.set(label, s);
+    applyMeta(s);
+    return s;
   }
 
-  function connect() {
-    if (state.ws) { state.ws.onclose = null; state.ws.close(); }
-    const url = $("url").value.trim();
-    setStatus(`підключення до ${url}…`);
-    const ws = new WebSocket(url);
-    state.ws = ws;
-    ws.onopen = () => { setStatus(`підключено: ${url}`); $("connect").textContent = "Відключити"; log("open"); };
-    ws.onclose = () => { setStatus("відключено"); $("connect").textContent = "Підключити"; log("close"); };
-    ws.onerror = () => { setStatus("помилка з'єднання"); };
-    ws.onmessage = (e) => onMessage(e.data);
+  // controls from /effect/get (ports.control.input, ranges.{minimum,maximum,default})
+  function applyMeta(slot) {
+    const data = st.meta.get(slot.uri);
+    if (!data) return;
+    slot.name = data.name || slot.label;
+    slot.controls = new Map();
+    const inputs = (data.ports && data.ports.control && data.ports.control.input) || [];
+    for (const p of inputs) {
+      if (p.valid === false || p.symbol.startsWith(":")) continue;
+      const r = p.ranges || {};
+      slot.controls.set(p.symbol, {
+        symbol: p.symbol,
+        name: p.name || p.symbol,
+        min: Number(r.minimum), max: Number(r.maximum),
+        unit: (p.units && p.units.symbol) || "",
+        value: slot.values.has(p.symbol) ? slot.values.get(p.symbol) : Number(r.default),
+      });
+    }
   }
 
-  function onMessage(raw) {
-    let msg;
-    try { msg = JSON.parse(raw); } catch { log("bad json"); return; }
-    if (msg.error) { log(`error: ${msg.error}`); return; }
-    switch (msg.event) {
-      case "order":
-        state.slots = msg.slots || [];
-        // keep only open slots that still exist
-        const labels = new Set(state.slots.map(s => s.label));
-        for (const l of [...state.open]) if (!labels.has(l)) state.open.delete(l);
-        // request thumbnails we don't have yet
-        for (const s of state.slots) {
-          if (s.uri && !state.requested.has(s.uri)) { state.requested.add(s.uri); send({ cmd: "thumb", uri: s.uri }); }
-        }
-        renderChain();
-        log(`order: ${state.slots.length} слотів`);
+  async function loadMeta(uri) {
+    if (st.meta.has(uri)) return;
+    try {
+      st.meta.set(uri, await effectGet(uri));
+      for (const s of st.slots.values()) if (s.uri === uri) applyMeta(s);
+      scheduleRender();
+    } catch (e) { log(`effect/get: ${e.message}`); }
+  }
+
+  function applyEvent(ev) {
+    switch (ev.type) {
+      case "loadingStart":
+        st.slots.clear();
         break;
-      case "thumb":
-        if (msg.data) state.thumbs.set(msg.uri, "data:image/png;base64," + msg.data);
-        renderChain();
+      case "add":
+        ensureSlot(ev.label, ev.uri, ev.x, ev.y, ev.bypassed);
+        loadMeta(ev.uri);
         break;
-      case "bypass": {
-        const s = state.slots.find(x => x.label === msg.label);
-        if (s) { s.bypassed = msg.bypassed; renderChain(); }
+      case "remove": st.slots.delete(ev.label); st.open.delete(ev.label); break;
+      case "removeAll": st.slots.clear(); st.open.clear(); break;
+      case "pos": {
+        const s = st.slots.get(ev.label);
+        if (s) { s.x = ev.x; s.y = ev.y; }
         break;
       }
       case "param": {
-        const s = state.slots.find(x => x.label === msg.label);
-        const c = s && s.controls.find(x => x.symbol === msg.symbol);
-        if (c) {
-          c.value = msg.value;
-          // don't rebuild DOM while the user is dragging a slider
-          if (!state.dragging) renderChain();
-        }
+        const s = st.slots.get(ev.label);
+        if (!s) break;
+        if (ev.symbol === ":bypass") { s.bypassed = ev.value > 0; break; }
+        s.values.set(ev.symbol, ev.value);
+        const c = s.controls.get(ev.symbol);
+        if (c && st.dragging !== `${ev.label}/${ev.symbol}`) c.value = ev.value;
         break;
       }
-      default:
-        log(`event: ${msg.event}`);
+      default: return;
     }
+    scheduleRender();
+  }
+
+  // same key as GridLayoutManager.get_clustered_rows: y, then x, then label
+  function orderedSlots() {
+    return [...st.slots.values()].sort((a, b) => (a.y - b.y) || (a.x - b.x) || a.label.localeCompare(b.label));
+  }
+
+  // ---------- connection ----------
+  function connect() {
+    // "host:port" as typed; a bare host means the MOD port. By default we use the
+    // page's own origin (served through serve.py), which is same-origin with MOD.
+    const typed = $("host").value.trim() || location.host || `127.0.0.1:${PORT}`;
+    const hostPort = typed.includes(":") ? typed : `${typed}:${PORT}`;
+    st.base = `http://${hostPort}`;
+    st.wsUrl = `ws://${hostPort}/websocket`;
+    if (st.ws) { st.ws.onclose = null; st.ws.close(); }
+    setStatus(`підключення до ${st.wsUrl}…`);
+    const ws = new WebSocket(st.wsUrl);
+    st.ws = ws;
+    ws.onopen = () => { setStatus(`підключено: ${st.wsUrl}`); $("connect").textContent = "Відключити"; log("open"); };
+    ws.onclose = () => { setStatus("відключено"); $("connect").textContent = "Підключити"; log("close"); };
+    ws.onerror = () => setStatus("помилка з'єднання");
+    ws.onmessage = (e) => {
+      const ev = parseWs(e.data);
+      if (ev) applyEvent(ev);
+    };
+  }
+
+  // ---------- render ----------
+  function scheduleRender() {
+    if (st.renderQueued) return;
+    st.renderQueued = true;
+    requestAnimationFrame(() => { st.renderQueued = false; renderChain(); });
   }
 
   function renderChain() {
     const chain = $("chain");
     chain.innerHTML = "";
-    if (state.slots.length === 0) { chain.innerHTML = '<div class="empty">Немає слотів</div>'; return; }
-    state.slots.forEach((slot, idx) => {
+    const list = orderedSlots();
+    if (list.length === 0) { chain.innerHTML = '<div class="empty">Немає слотів</div>'; return; }
+    list.forEach((slot, idx) => {
+      const isOpen = st.open.has(slot.label);
       const card = document.createElement("div");
-      const isOpen = state.open.has(slot.label);
-      card.className = "slot" + (isOpen ? " focus" : "");
+      card.className = "slot" + (isOpen ? " open" : "");
       card.innerHTML = `
         <div class="head">
           <div class="idx">${idx + 1}</div>
           <img class="thumb" alt="">
-          <div class="name"></div>
+          <div class="name"><div class="lbl"></div><div class="sub"></div></div>
           <div class="moves">
             <button data-act="up" ${idx === 0 ? "disabled" : ""}>▲</button>
-            <button data-act="down" ${idx === state.slots.length - 1 ? "disabled" : ""}>▼</button>
+            <button data-act="down" ${idx === list.length - 1 ? "disabled" : ""}>▼</button>
           </div>
           <button class="bypass ${slot.bypassed ? "off" : ""}">${slot.bypassed ? "BYPASS" : "ON"}</button>
         </div>`;
-      card.querySelector(".name").textContent = slot.label;
+      card.querySelector(".lbl").textContent = slot.label;
+      card.querySelector(".sub").textContent = slot.name !== slot.label ? slot.name : slot.uri;
       const img = card.querySelector(".thumb");
-      if (state.thumbs.has(slot.uri)) img.src = state.thumbs.get(slot.uri); else img.style.visibility = "hidden";
+      img.src = effectImageUrl(slot.uri);
+      img.onerror = () => { img.style.visibility = "hidden"; };
 
       card.querySelector(".head").addEventListener("click", (e) => {
         const t = e.target;
-        if (t.dataset.act === "up") return moveSlot(idx, idx - 1);
-        if (t.dataset.act === "down") return moveSlot(idx, idx + 1);
-        if (t.classList.contains("bypass")) return send({ cmd: "bypass", label: slot.label, bypassed: !slot.bypassed });
-        // tap on the head toggles this slot; several can be open at once
-        if (state.open.has(slot.label)) state.open.delete(slot.label); else state.open.add(slot.label);
-        renderChain();
+        if (t.dataset.act === "up") return moveSlot(list, idx, idx - 1);
+        if (t.dataset.act === "down") return moveSlot(list, idx, idx + 1);
+        if (t.classList.contains("bypass")) {
+          const next = !slot.bypassed;
+          slot.bypassed = next;            // optimistic; MOD echoes param_set :bypass
+          effectBypass(slot.label, next);
+          scheduleRender();
+          return;
+        }
+        if (st.open.has(slot.label)) st.open.delete(slot.label); else st.open.add(slot.label);
+        scheduleRender();
       });
 
       if (isOpen) card.appendChild(buildParams(slot));
@@ -167,7 +278,19 @@
     });
   }
 
-  const ARC_START = -135, ARC_END = 135;   // degrees, 0 = up
+  // swap positions of two slots: they trade places in the sorted order
+  function moveSlot(list, from, to) {
+    if (to < 0 || to >= list.length) return;
+    const a = list[from], b = list[to];
+    [a.x, b.x] = [b.x, a.x];
+    [a.y, b.y] = [b.y, a.y];
+    effectPosition(a.label, a.x, a.y);
+    effectPosition(b.label, b.x, b.y);
+    scheduleRender();
+  }
+
+  // ---------- knobs ----------
+  const ARC_START = -135, ARC_END = 135;
   function polar(cx, cy, r, deg) {
     const a = (deg - 90) * Math.PI / 180;
     return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
@@ -178,9 +301,8 @@
     return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
   }
 
-  function makeKnob(c, onChange) {
-    const min = Number(c.minimum), max = Number(c.maximum);
-    const unit = c.units && c.units.symbol ? ` ${c.units.symbol}` : "";
+  function makeKnob(slot, c) {
+    const key = `${slot.label}/${c.symbol}`;
     const el = document.createElement("div");
     el.className = "knob";
     el.innerHTML = `
@@ -191,45 +313,52 @@
       </svg>
       <div class="kval"></div>
       <div class="kname"></div>`;
-    el.querySelector(".kname").textContent = c.name || c.symbol;
+    el.querySelector(".kname").textContent = c.name;
     const cx = 42, cy = 42, r = 34;
-    let value = Number(c.value);
     const track = el.querySelector(".track"), fill = el.querySelector(".fill"), ptr = el.querySelector(".pointer");
     track.setAttribute("d", arcPath(cx, cy, r, ARC_START, ARC_END));
+    const span = c.max - c.min;
 
     function draw() {
-      const t = max === min ? 0 : (value - min) / (max - min);
+      const t = span === 0 ? 0 : (c.value - c.min) / span;
       const ang = ARC_START + t * (ARC_END - ARC_START);
       fill.setAttribute("d", t > 0 ? arcPath(cx, cy, r, ARC_START, ang) : "");
       const [x1, y1] = polar(cx, cy, 14, ang), [x2, y2] = polar(cx, cy, r - 6, ang);
       ptr.setAttribute("x1", x1); ptr.setAttribute("y1", y1);
       ptr.setAttribute("x2", x2); ptr.setAttribute("y2", y2);
-      el.querySelector(".kval").textContent = value.toFixed(2) + unit;
-    }
-    function setValue(v) {
-      value = Math.min(max, Math.max(min, v));
-      draw();
-      onChange(value);
+      el.querySelector(".kval").textContent = c.value.toFixed(2) + (c.unit ? " " + c.unit : "");
     }
 
-    // vertical drag: 200px = full range; fine control with Shift
+    let lastSentAt = 0;
+    function setValue(v, force = false) {
+      c.value = Math.min(c.max, Math.max(c.min, v));
+      draw();
+      const now = Date.now();
+      if (!force && now - lastSentAt < SEND_THROTTLE_MS) return;
+      lastSentAt = now;
+      effectParamSet(slot.label, c.symbol, c.value);
+    }
+
+    // vertical drag: 200px = full range; Shift = fine
     let startY = 0, startVal = 0, dragging = false;
     el.addEventListener("pointerdown", (e) => {
-      dragging = true; startY = e.clientY; startVal = value;
-      state.dragging = onChange.key;
+      dragging = true; startY = e.clientY; startVal = c.value; st.dragging = key;
       el.setPointerCapture(e.pointerId);
     });
     el.addEventListener("pointermove", (e) => {
       if (!dragging) return;
       const scale = e.shiftKey ? 0.1 : 1;
-      setValue(startVal + ((startY - e.clientY) / 200) * (max - min) * scale);
+      setValue(startVal + ((startY - e.clientY) / 200) * span * scale);
     });
-    const end = () => { dragging = false; state.dragging = null; };
+    const end = () => {
+      if (dragging) effectParamSet(slot.label, c.symbol, c.value);   // final value
+      dragging = false; st.dragging = null;
+    };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
     el.addEventListener("wheel", (e) => {
       e.preventDefault();
-      setValue(value - Math.sign(e.deltaY) * (max - min) * 0.01);
+      setValue(c.value - Math.sign(e.deltaY) * span * 0.01, true);
     }, { passive: false });
 
     draw();
@@ -239,34 +368,19 @@
   function buildParams(slot) {
     const box = document.createElement("div");
     box.className = "params";
-    const inputs = slot.controls.filter(c => c.direction === "INPUT" && c.port_type === "CONTROL" && !c.symbol.startsWith(":"));
-    if (inputs.length === 0) { box.innerHTML = '<div class="empty">Немає керованих параметрів</div>'; return box; }
+    if (!st.meta.has(slot.uri)) { box.innerHTML = '<div class="empty">Завантаження параметрів…</div>'; return box; }
+    if (slot.controls.size === 0) { box.innerHTML = '<div class="empty">Немає керованих параметрів</div>'; return box; }
     const grid = document.createElement("div");
     grid.className = "knobs";
-    inputs.forEach((c) => {
-      const key = `${slot.label}/${c.symbol}`;
-      const onChange = (v) => {
-        const now = Date.now();
-        if (now - (lastSent.get(key) || 0) < SEND_THROTTLE_MS) return;
-        lastSent.set(key, now);
-        send({ cmd: "param", label: slot.label, symbol: c.symbol, value: v });
-      };
-      onChange.key = key;
-      grid.appendChild(makeKnob(c, onChange));
-    });
+    for (const c of slot.controls.values()) grid.appendChild(makeKnob(slot, c));
     box.appendChild(grid);
     return box;
   }
 
-  function moveSlot(from, to) {
-    if (to < 0 || to >= state.slots.length) return;
-    send({ cmd: "mv", from_idx: from, to_idx: to });
-  }
-
   $("connect").addEventListener("click", () => {
-    if (state.ws && state.ws.readyState === WebSocket.OPEN) { state.ws.close(); } else { connect(); }
+    if (st.ws && st.ws.readyState === WebSocket.OPEN) st.ws.close(); else connect();
   });
-
+  $("host").value = location.host || `127.0.0.1:${PORT}`;
   connect();
 })();
 </script>
