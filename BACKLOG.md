@@ -51,8 +51,19 @@ font-height knob) are supported in the standard view (`patch_set` / `patch_get`)
 remembered `patch_set` value in its `init` (so the Notes text survives a reload).
 
 Layout: compact slot header, sticky header (connection row, tabs Rack / MOD UI), **fixed footer** (CPU / xruns / RAM /
-temp / BPM chips, "Patchbay" and "Knobs / Sliders" toggles, "Graph", "Log", "+ Add plugin"), log in a side drawer,
-MOD UI tab (official UI in an iframe, scale from the window width, `?modzoom=`, `?modw=`).
+temp / BPM chips, three mode chips (open behaviour, "Knobs / Sliders", "Patchbay"), "Graph", "Log", "+ Add plugin"),
+log in a side drawer, MOD UI tab (official UI in an iframe, scale from the window width, `?modzoom=`, `?modw=`).
+
+**Open behaviour** (one footer chip, cycles, remembered, coloured by mode): **Auto-collapse** (default; opening a plugin
+collapses the others; for performing live), **Keep open** (several plugins open; the expanded ids are remembered in
+`localStorage`, they survive reloads and pedalboard loads), **Popups** (the plugin opens as a full-screen dialog between
+the header and the footer, closed by the X or Escape; the most comfortable one while setting up the board).
+The remembered expanded state is by instance id (a pedalboard name is not available: `/pedalboard/current` is a 404);
+the view (standard / MOD skin) stays per plugin URI.
+
+Slots **without any audio / MIDI / CV port** (only Notes among the 238 installed plugins) have no bypass button, are not
+numbered and sit in their own "No signal ports" group below the chain; the rail does not squeeze them and the OUT
+terminals stay above them.
 
 **Transport dialog** (tap the BPM chip): play / stop, tempo (20-280) and beats per bar (1-16, the denominator is always 4)
 with `transport-rolling|bpm|bpb`. MOD does not echo these back to any client, so the chip is updated locally.
@@ -103,7 +114,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   - Open questions: mappings are stored in the pedalboard (so they depend on pedalboard save / load, see below),
     and the router must not fight them. Hardware actuators (encoders, footswitches on a real device) use the same
     endpoint with a different `uri`, so this is the first step towards the physical controls goal.
-- [ ] [P2] Live mode: large bypass buttons only, no knobs (nothing to touch by accident)
+- [ ] [P2] Edit / Live switch: Edit = Popups (set up the board), Live = Auto-collapse + large bypass buttons, no knobs, no drag
+  handles / delete (nothing to touch by accident); the single chips stay for fine tuning
 - [ ] [P2] Double-tap a control to reset to default; tap the value to type a number
 - [ ] [P2] Picker: categories, favourites, brand filter
 - [ ] [P2] Undo for delete / reorder
