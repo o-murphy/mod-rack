@@ -20,9 +20,7 @@ def main():
 
     base_path = Path(__file__).parent
 
-    if command == "headless" or (
-        sys.platform == "linux" and not os.environ.get("DISPLAY")
-    ):
+    if command == "headless" or (sys.platform == "linux" and not os.environ.get("DISPLAY")):
         target_script = base_path / "service.py"
         mode_name = "SERVICE (Headless)"
     elif command == "gui":

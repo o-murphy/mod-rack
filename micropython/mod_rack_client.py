@@ -179,7 +179,7 @@ class RackClient:
     def get_list(self):
         if not self._connected:
             return []
-        
+
         self._send({"cmd": "list"})
         response = self._recv_frame()
         response = self._recv_frame()
@@ -206,21 +206,17 @@ class RackClient:
                 return self._slots
 
         return []
-    
+
     def move_slot(self, from_idx, to_idx):
         if not self._connected:
             return
-        self._send(
-            {"cmd": "mv", "from_idx": from_idx, "to_idx": to_idx}
-        )
+        self._send({"cmd": "mv", "from_idx": from_idx, "to_idx": to_idx})
 
     def set_param(self, label, symbol, value):
         """Set a plugin parameter (only INPUT controls). Fire and forget."""
         if not self._connected:
             return
-        self._send(
-            {"cmd": "param", "label": label, "symbol": symbol, "value": value}
-        )
+        self._send({"cmd": "param", "label": label, "symbol": symbol, "value": value})
 
     def set_bypass(self, label, bypassed):
         """Set plugin bypass state. Fire and forget."""

@@ -44,7 +44,6 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QDialogButtonBox,
     QLineEdit,
-    QSizePolicy,
 )
 from PySide6.QtCore import Qt, Signal, QTimer, QRect, QSize, QPoint, QMimeData
 from PySide6.QtGui import (
@@ -57,7 +56,6 @@ from PySide6.QtGui import (
     QDrag,
     QPixmap,
     QIcon,
-    QFontMetrics,
 )
 
 

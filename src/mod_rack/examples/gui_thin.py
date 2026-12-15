@@ -56,26 +56,20 @@ class MainWindow(QMainWindow):
                     slider = QSlider(Qt.Horizontal)
                     slider.setRange(0, 1000)
                     # Convert value to slider position
-                    val = int(
-                        (ctrl["value"] - ctrl["minimum"])
-                        / (ctrl["maximum"] - ctrl["minimum"])
-                        * 1000
-                    )
+                    val = int((ctrl["value"] - ctrl["minimum"]) / (ctrl["maximum"] - ctrl["minimum"]) * 1000)
                     slider.setValue(val)
 
                     # On change - send command to server
                     slider.valueChanged.connect(
-                        lambda v,
-                        lbl=slot["label"],
-                        s=ctrl["symbol"],
-                        min_v=ctrl["minimum"],
-                        max_v=ctrl["maximum"]: self.client.send_cmd(
-                            {
-                                "cmd": "param",
-                                "label": lbl,
-                                "symbol": s,
-                                "value": min_v + (v / 1000) * (max_v - min_v),
-                            }
+                        lambda v, lbl=slot["label"], s=ctrl["symbol"], min_v=ctrl["minimum"], max_v=ctrl["maximum"]: (
+                            self.client.send_cmd(
+                                {
+                                    "cmd": "param",
+                                    "label": lbl,
+                                    "symbol": s,
+                                    "value": min_v + (v / 1000) * (max_v - min_v),
+                                }
+                            )
                         )
                     )
                     self.layout.addWidget(slider)

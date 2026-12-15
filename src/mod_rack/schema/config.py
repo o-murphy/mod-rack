@@ -1,13 +1,10 @@
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
 from pydantic import BaseModel, Field
 
 from mod_rack.logger import logger
 
-try:
-    import tomllib  # type: ignore[import-not-found]  # Python 3.11+
-except ImportError:
-    import tomli as tomllib  # pip install tomli for Python < 3.11
+import tomllib
 
 
 __all__ = [
@@ -41,7 +38,7 @@ class HardwareConfig(BaseModel):
     join_outputs: bool = False  # Join last plugin outputs to all hardware outputs
 
 
-class RoutingMode(str, Enum):
+class RoutingMode(StrEnum):
     LINEAR = "linear"  # Strict 1->2->3 (with risk of breaks)
     # Each output looks for nearest next input (parallelism)
     HARD_BYPASS = "hard_bypass"
@@ -69,7 +66,7 @@ class Config(BaseModel):
             _log.warning("[CONFIG] Config file %s not found, using defaults", path)
             return cls()
 
-        with open(path, "r") as fp:
+        with open(path) as fp:
             data = fp.read()
 
         return cls.parse(data)

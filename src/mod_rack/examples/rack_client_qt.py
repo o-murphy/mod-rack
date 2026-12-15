@@ -98,9 +98,7 @@ class RackWSClient(QObject):
                 if event == "order":
                     self.order_changed.emit(data.get("slots", []))
                 elif event == "param":
-                    self.param_changed.emit(
-                        data["label"], data["symbol"], data["value"]
-                    )
+                    self.param_changed.emit(data["label"], data["symbol"], data["value"])
                 elif event == "bypass":
                     self.bypass_changed.emit(data["label"], data["bypassed"])
             except Exception as err:
