@@ -149,13 +149,13 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   `style.css`, `js/main.js` + modules), `npm run build` (esbuild, `build.mjs`) writes `web/public/` (`app.js`, `app.css`,
   `index.html` with a content hash in the URLs), which `serve.py` serves; `public/` is **committed** (the Pi has no Node).
   Targets safari12 / chrome70 / firefox78 / ios12: syntax and CSS are lowered, **missing APIs are not polyfilled**.
-  `npm run build -- --dev` = readable + source maps, `npm run watch`, `npm test` (node:test on the pure modules).
+  `npm run build -- --dev` = readable + source maps, `npm run watch`, `npm test` (node:test on the pure modules), `npm run lint` (ESLint `no-undef`: the bundler does not catch a missing import, the browser does, at run time).
   Done: build setup, CSS and the script moved out of `index.html`, `units.js`, `mod-api.js` (REST, WS commands, `parseWs`;
   `createApi({ st, log, isDemo })`), `prefs.js`, `model.js` (`createState`, `newSlot`, `applyMeta`) `controls.js` (knob, slider, switch, trigger, list, patch
   parameters; `createControls({ st, effectParamSet, wsSend })`, plus the pure `valueMap`), `graph-model.js` (pure: node ids, `buildGraph`,
-  snake `layoutGraph`, shared line ends `makeEnds`), `graph.js` (drawer), `rail.js` and `svg.js`, all but the drawers / rail with tests; the
+  snake `layoutGraph`, shared line ends `makeEnds`), `graph.js` (drawer), `rail.js`, `svg.js`, `picker.js` (plugin picker, file chooser) and `sheets.js` (slot menu, presets, transport), the pure parts with tests; the
   graph and rail SVG were compared with the pre-split build on the live board (identical). Next, one module per step with a browser check and a commit each:
-  `rack.js` (cards, drag), `sheets.js` (slot menu, transport, presets), `picker.js` (plugins, files).
+  `rack.js` (cards, render, drag) and the modgui / meters / status code still in `main.js`.
   Remember to run `npm run build` before committing a change to `src/`.
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner

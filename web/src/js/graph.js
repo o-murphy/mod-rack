@@ -13,7 +13,7 @@ export function createGraph({ st, $, getCards, orderedLabels, effectImageUrl, cl
     const box = $("graph"), g = buildGraph(st, orderedLabels());
     box.innerHTML = "";
     if (!g.any) { box.innerHTML = '<div class="empty">No connections (MOD has not reported the graph yet)</div>'; return; }
-    const L = layoutGraph(g, Math.min(box.clientWidth - 24 || 360, 420), { st, labels: orderedLabels(), gthumbs: GTHUMBS, aspectOf }), { NW, NH } = L;
+    const L = layoutGraph(g, Math.min(box.clientWidth - 24 || 360, 420), { st, labels: orderedLabels(), gthumbs: GTHUMBS, aspectOf }), { NH } = L;
     const turns = new Map();                                                       // lanes for the U-turns between two rows
     const R = 8;                                                                    // corner radius
     const arrowPaths = [];

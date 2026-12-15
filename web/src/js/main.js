@@ -1,10 +1,12 @@
 import { fmtUnit } from "./units.js";
-import { createApi, parseWs, stripPrefix } from "./mod-api.js";
+import { createApi, parseWs } from "./mod-api.js";
 import { prefLoad, prefSave } from "./prefs.js";
 import { createControls } from "./controls.js";
 import { createRail } from "./rail.js";
 import { createGraph } from "./graph.js";
-import { createState, newSlot, applyMeta as applyMetaData, ATOM_PATH } from "./model.js";
+import { createPickers } from "./picker.js";
+import { createSheets } from "./sheets.js";
+import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
 
 /*
  * Mirror of the MOD protocol subset used by src/mod_rack/mod_client.py.
@@ -68,6 +70,12 @@ import { createState, newSlot, applyMeta as applyMetaData, ATOM_PATH } from "./m
   const orderedLabels = () => orderedSlots().map((s) => s.label);
   const { scheduleRail, railRO } = createRail({ st, $, getCards: () => cards, orderedLabels, hasSignalPorts });
   const graph = createGraph({ st, $, getCards: () => cards, orderedLabels, effectImageUrl, closeGraph: () => setGraph(false) });
+  const { openPicker, closePicker, openFilePicker, closeFilePicker, refreshPicker } = createPickers({
+    st, $, log, apiGet, effectList, effectImageUrl, effectAdd, effectRemove, effectPatchSet,
+    orderedSlots: () => orderedSlots(), reorderSlots: (...a) => reorderSlots(...a), scheduleRender: () => scheduleRender(), connect: () => connect() });
+  const { openSlotMenu, syncTransportSheet, presetChanged, closeSlotMenu } = createSheets({
+    st, $, log, wsSend, effectGet, presetCall, openPicker, prefSave,
+    removeSlot: (s) => removeSlot(s), clearAll: () => clearAll(), hasModgui: (s) => hasModgui(s), wantsModSkin: (s) => wantsModSkin(s), scheduleRender: () => scheduleRender() });
 
   // ---------- model ----------
   function ensureSlot(label, uri, x, y, bypassed = false) {
@@ -127,7 +135,7 @@ import { createState, newSlot, applyMeta as applyMetaData, ATOM_PATH } from "./m
         break;
       }
       case "preset": {
-        const sl = st.slots.get(ev.label); if (sl) { sl.preset = ev.uri; if (presetsFor === sl.label) renderPresets(); }
+        const sl = st.slots.get(ev.label); if (sl) { sl.preset = ev.uri; presetChanged(sl.label); }
         break;
       }
       case "transport": {
@@ -816,287 +824,6 @@ import { createState, newSlot, applyMeta as applyMetaData, ATOM_PATH } from "./m
     return box;
   }
 
-  // ---------- file chooser (GET /files/list, POST /files/upload/, then patch_set) ----------
-  // the dirs MOD knows how to list (webserver.FilesList); other fileTypes are skipped
-  const KNOWN_FILETYPES = ["audioloop","audiorecording","audiosample","audiotrack","cabsim","h2drumkit","ir",
-                           "midiclip","midisong","sf2","sfz","aidadspmodel","nammodel","easyspinprog"];
-  const fpick = $("filepick"), fpList = $("fp-list"), fpSearch = $("fp-search");
-  let fpTarget = null, fpFiles = [];
-
-  function knownTypes(f) { return f.fileTypes.filter((t) => KNOWN_FILETYPES.includes(t)); }
-
-  async function loadFiles() {
-    const types = knownTypes(fpTarget.f);
-    if (!types.length) { fpFiles = []; return; }
-    try { fpFiles = (await apiGet("/files/list", { types: types.join(",") })).files || []; }
-    catch (e) { log(`files/list: ${e.message}`); fpFiles = []; }
-  }
-  function renderFiles() {
-    const q = fpSearch.value.trim().toLowerCase();
-    fpList.innerHTML = "";
-    const items = fpFiles.filter((x) => !q || `${x.dirname} ${x.basename}`.toLowerCase().includes(q));
-    if (!items.length) { fpList.innerHTML = '<div class="empty">No files. Press “Upload”</div>'; return; }
-    for (const x of items) {
-      const row = document.createElement("div");
-      row.className = "pk-item";
-      row.innerHTML = '<div><div class="pk-name"></div><div class="pk-sub"></div></div>';
-      row.querySelector(".pk-name").textContent = x.basename;
-      row.querySelector(".pk-sub").textContent = x.dirname || "";
-      if (x.fullname === fpTarget.f.value) row.style.outline = "2px solid var(--accent)";
-      row.addEventListener("click", () => chooseFile(x.fullname));
-      fpList.appendChild(row);
-    }
-  }
-  async function openFilePicker(slot, f) {
-    fpTarget = { slot, f };
-    fpSearch.value = "";
-    fpick.classList.add("show");
-    fpList.innerHTML = '<div class="empty">Loading…</div>';
-    await loadFiles();
-    renderFiles();
-  }
-  function closeFilePicker() { fpick.classList.remove("show"); fpTarget = null; }
-  function chooseFile(path) {
-    const { slot, f } = fpTarget;
-    f.value = path; slot.fileValues.set(f.uri, path);      // optimistic; MOD echoes patch_set
-    effectPatchSet(slot.label, f.uri, path);
-    log(`patch_set ${slot.label} ${path.split("/").pop()}`);
-    closeFilePicker();
-    scheduleRender();
-  }
-  async function uploadFile(file) {
-    const types = knownTypes(fpTarget.f);
-    const ext = (file.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
-    const byExt = { ".nam": "nammodel", ".aidax": "aidadspmodel", ".sf2": "sf2", ".sfz": "sfz" };
-    const filetype = byExt[ext] && types.includes(byExt[ext]) ? byExt[ext] : types[0];
-    if (!filetype) { log("no known file type for this parameter"); return; }
-    try {
-      const r = await fetch(`${st.base}/files/upload/`, {
-        method: "POST", body: file,
-        headers: { "X-Upload-Config": encodeURIComponent(JSON.stringify({ filename: file.name, filetype })) },
-      });
-      const j = await r.json();
-      log(`upload ${file.name}: ok=${j.ok} -> ${j.result ? j.result.basename : "?"}`);
-      if (j.ok && j.result) { await loadFiles(); renderFiles(); }
-    } catch (e) { log(`upload failed: ${e.message}`); }
-  }
-  $("fp-upload").addEventListener("click", () => $("fp-input").click());
-  $("fp-input").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f && fpTarget) uploadFile(f); });
-  $("fp-close").addEventListener("click", closeFilePicker);
-  fpSearch.addEventListener("input", renderFiles);
-
-  // ---------- add plugin ----------
-  // Label and coordinates follow Rack._generate_label / GridLayoutManager.get_insertion_coords
-  // (append to the end of the chain: right of the last slot, same row).
-  const BASE_X = 150, BASE_Y = 100, X_STEP = 500, X_MIN_SPACING = 70;
-
-  function labelFromUri(uri) {                       // PluginSlot._label_from_uri
-    const path = uri.split("#")[0].replace(/\/+$/, "");
-    return path.split("/").pop().replace(/[# -]/g, "_");
-  }
-  function newLabel(uri) {                           // Rack._generate_label
-    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-    let uid = "";
-    for (let i = 0; i < 8; i++) uid += alphabet[Math.floor(Math.random() * alphabet.length)];
-    return `${labelFromUri(uri)}_${uid}`;
-  }
-  function appendCoords() {
-    const list = orderedSlots();
-    if (list.length === 0) return [BASE_X, BASE_Y];
-    const last = list[list.length - 1];
-    return [last.x + X_STEP + X_MIN_SPACING, last.y];
-  }
-
-  const waitSlot = async (label, ms = 4000) => {
-    for (let t0 = Date.now(); Date.now() - t0 < ms; ) { if (st.slots.has(label)) return st.slots.get(label); await new Promise((r) => setTimeout(r, 80)); }
-    return null;
-  };
-  // put the freshly added slot next to `anchor` (positions are swapped among the existing ones)
-  async function placeNear(label, anchorLabel, where) {
-    if (!(await waitSlot(label))) return false;
-    const list = orderedSlots();
-    const from = list.findIndex((s) => s.label === label), a = list.findIndex((s) => s.label === anchorLabel);
-    if (from < 0 || a < 0) return true;
-    reorderSlots(list, from, where === "before" ? a : a + 1);
-    return true;
-  }
-  async function addPlugin(uri) {
-    const label = newLabel(uri);
-    const [x, y] = appendCoords();
-    const target = st.pickTarget;
-    closePicker();
-    try {
-      const res = await effectAdd(label, uri, x, y);
-      if (target && res && res.valid !== false) {
-        const ok = await placeNear(label, target.label, target.where === "before" ? "before" : "after");
-        if (ok && target.where === "replace") { await effectRemove(target.label); log(`replace ${target.label} -> ${label}`); }
-      }
-      log(`add ${label}: valid=${res && res.valid} ${res && res.name ? res.name : ""}`);   // MOD then broadcasts `add` over WS
-      // safety net: if the `add` event never arrived, resync by reconnecting (MOD replays all plugins)
-      setTimeout(() => {
-        if (res && res.valid !== false && !st.slots.has(label)) { log(`add ${label}: no event received, resyncing`); connect(); }
-      }, 1500);
-    } catch (e) { log(`add ${label} failed: ${e.message}`); }
-  }
-
-  const picker = $("picker"), pkList = $("pk-list"), pkSearch = $("pk-search");
-  function catText(e) { return Array.isArray(e.category) ? e.category.join(", ") : (e.category || ""); }
-
-  function renderPicker() {
-    const q = pkSearch.value.trim().toLowerCase();
-    pkList.innerHTML = "";
-    if (!st.catalog) { pkList.innerHTML = '<div class="empty">Loading…</div>'; return; }
-    const items = st.catalog
-      .filter(e => !q || `${e.name} ${e.brand} ${catText(e)}`.toLowerCase().includes(q))
-      .sort((a, b) => {
-        const oa = st.allowed && !st.allowed.has(a.uri), ob = st.allowed && !st.allowed.has(b.uri);   // allowed ones first
-        return (oa - ob) || a.name.localeCompare(b.name);
-      });
-    if (items.length === 0) { pkList.innerHTML = '<div class="empty">Nothing found</div>'; return; }
-    for (const e of items) {
-      const row = document.createElement("div");
-      row.className = "pk-item";
-      row.innerHTML = '<img loading="lazy" alt=""><div><div class="pk-name"></div><div class="pk-sub"></div></div>';
-      row.querySelector("img").src = effectImageUrl(e.uri);
-      row.querySelector("img").onerror = (ev) => { ev.target.style.visibility = "hidden"; };
-      row.querySelector(".pk-name").textContent = e.name;
-      row.querySelector(".pk-sub").textContent = [e.brand, catText(e)].filter(Boolean).join(" · ");
-      if (st.allowed && !st.allowed.has(e.uri)) {            // the router would drop it right after adding
-        row.classList.add("off");
-        row.title = "Not in the router whitelist";
-        row.insertAdjacentHTML("beforeend", '<span class="pk-tag">not whitelisted</span>');
-      } else row.addEventListener("click", () => addPlugin(e.uri));
-      pkList.appendChild(row);
-    }
-  }
-  async function openPicker(target) {
-    picker.classList.add("show");
-    st.pickTarget = target && target.label ? target : null;
-    pkSearch.value = "";
-    renderPicker();
-    if (!st.catalog) {
-      try { st.catalog = await effectList(); }
-      catch (e) { log(`effect/list: ${e.message}`); st.catalog = []; }
-      renderPicker();
-    }
-    pkSearch.focus();
-  }
-  function closePicker() { picker.classList.remove("show"); st.pickTarget = null; }
-
-  $("add").addEventListener("click", () => openPicker(null));
-
-  // ---------- slot action menu (long press on a header) ----------
-  let presetsFor = null;
-  const ctx = $("ctxmenu"), ctxSheet = $("ctxsheet");
-  const closeSlotMenu = () => { ctx.classList.remove("show"); presetsFor = null; };
-  function openSlotMenu(slot) {
-    ctxSheet.innerHTML = "";
-    const ttl = document.createElement("div"); ttl.className = "ttl"; ttl.textContent = slot.name || slot.label; ctxSheet.appendChild(ttl);
-    const item = (text, fn, cls, parent = ctxSheet) => {
-      const b = document.createElement("button"); b.textContent = text; if (cls) b.className = cls;
-      b.addEventListener("click", () => { closeSlotMenu(); fn(); }); parent.appendChild(b);
-    };
-    const pair = document.createElement("div"); pair.className = "pair"; ctxSheet.appendChild(pair);        // "before" and "after" share one row
-    item("↑ Add before", () => openPicker({ label: slot.label, where: "before" }), "", pair);
-    item("↓ Add after", () => openPicker({ label: slot.label, where: "after" }), "", pair);
-    const rv = document.createElement("div"); rv.className = "pair"; ctxSheet.appendChild(rv);                 // Replace and the view switch share one row
-    item("⇄ Replace", () => openPicker({ label: slot.label, where: "replace" }), "", rv);
-    if (hasModgui(slot)) {
-      const mod = wantsModSkin(slot);
-      item(mod ? "☰ Standard view" : "🎛 MOD view", () => {
-        st.skin.set(slot.uri, mod ? "generic" : "mod"); prefSave("skin", [...st.skin]); scheduleRender();
-      }, "", rv);
-    }
-    item("💾 Presets", () => openPresets(slot));
-    const del = document.createElement("div"); del.className = "pair"; ctxSheet.appendChild(del);              // Delete next to Clear all
-    item("🗑 Delete", () => removeSlot(slot), "danger", del);
-    item("🗑 Clear all", clearAll, "danger", del);
-    item("✕ Cancel", () => {}, "cancel");
-    ctx.classList.add("show");
-  }
-  // ---------- plugin presets (sheet): load / save as new / overwrite / delete, the same endpoints as the official UI ----------
-  let presetList = [];
-  async function openPresets(slot) {
-    presetsFor = slot.label; presetList = [];
-    renderPresets();
-    ctx.classList.add("show");
-    try { presetList = (await effectGet(slot.uri)).presets || []; } catch (e) { log(`presets: ${e.message || e}`); }
-    renderPresets();
-  }
-  function renderPresets() {
-    const slot = st.slots.get(presetsFor); if (!slot) return closeSlotMenu();
-    ctxSheet.innerHTML = "";
-    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-    ctxSheet.appendChild(mk("div", "ttl", `${slot.name || slot.label} - presets`));
-    const list = mk("div", "plist"); ctxSheet.appendChild(list);
-    const valid = presetList.filter((p) => p.valid !== false);
-    if (!valid.length) list.appendChild(mk("div", "ttl", "No presets"));
-    const run = async (what, params) => {
-      try {
-        const r = await presetCall(what, slot.label, params);
-        if (r === false || (r && r.ok === false)) log(`preset ${what}: refused`);
-        else if ((what === "save_new" || what === "save_replace") && r && r.uri) slot.preset = r.uri;     // like the official UI: the saved preset becomes the current one (its uri can change)
-        else if (what === "delete") slot.preset = "";
-      }
-      catch (e) { log(`preset ${what} failed: ${e.message || e}`); }
-      try { presetList = (await effectGet(slot.uri)).presets || []; } catch (e) { /* keep the old list */ }
-      renderPresets();
-    };
-    for (const p of valid) {
-      const row = mk("div", "prow"), b = mk("button", slot.preset === p.uri ? "cur" : "", (slot.preset === p.uri ? "● " : "") + (p.label || p.uri));
-      b.addEventListener("click", () => { slot.preset = p.uri; run("load", { uri: p.uri }); });
-      row.appendChild(b);
-      if (p.path && slot.preset === p.uri) {              // MOD only overwrites / deletes the user preset that is currently loaded (like its own UI)
-        const sv = mk("button", "ic", "💾"), rm = mk("button", "ic danger", "🗑");
-        sv.title = "Overwrite with the current values"; rm.title = "Delete";
-        sv.addEventListener("click", () => { if (confirm(`Overwrite "${p.label}" with the current values?`)) run("save_replace", { uri: p.uri, bundle: p.path, name: p.label }); });
-        rm.addEventListener("click", () => { if (confirm(`Delete preset "${p.label}"?`)) run("delete", { uri: p.uri, bundle: p.path }); });
-        row.appendChild(sv); row.appendChild(rm);
-      }
-      list.appendChild(row);
-    }
-    const nw = mk("button", "", "＋ Save current as new…");
-    nw.addEventListener("click", () => { const name = (prompt("Preset name") || "").trim(); if (name) run("save_new", { name }); });
-    ctxSheet.appendChild(nw);
-    const cl = mk("button", "cancel", "✕ Close"); cl.addEventListener("click", () => { presetsFor = null; closeSlotMenu(); }); ctxSheet.appendChild(cl);
-  }
-  // ---------- transport sheet (tap the BPM chip): play / stop, tempo, time signature - the same commands as the official UI ----------
-  const TR = { bpm: [20, 280], bpb: [1, 16] };
-  let trEls = null;
-  function syncTransportSheet() {                                                  // MOD does not echo transport changes back to the sender, so the chip is updated here
-    const t = st.transport; if (!t) return;
-    $("s-bpm").textContent = `${t.rolling ? "▶" : "■"} ${t.bpm.toFixed(1)} BPM · ${t.bpb}/4`;
-    if (!trEls) return;
-    trEls.play.textContent = st.transport.rolling ? "■ Stop" : "▶ Play";
-    if (document.activeElement !== trEls.bpm) trEls.bpm.value = st.transport.bpm.toFixed(1);
-    trEls.bpb.textContent = `${st.transport.bpb} / 4`;
-  }
-  function openTransport() {
-    if (!st.transport) return;
-    ctxSheet.innerHTML = "";
-    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-    const row = (...kids) => { const r = mk("div", "tr-row"); kids.forEach((k) => r.appendChild(k)); ctxSheet.appendChild(r); return r; };
-    ctxSheet.appendChild(mk("div", "ttl", "Transport"));
-    const play = mk("button", "", ""); play.addEventListener("click", () => { const r = !st.transport.rolling; st.transport.rolling = r; wsSend(`transport-rolling ${r ? 1 : 0}`); syncTransportSheet(); });
-    row(play);
-    const setBpm = (v) => { v = Math.min(TR.bpm[1], Math.max(TR.bpm[0], Math.round(v * 10) / 10)); if (!isFinite(v)) return; st.transport.bpm = v; wsSend(`transport-bpm ${v}`); syncTransportSheet(); };
-    const bpm = mk("input", "tr-in"); bpm.type = "number"; bpm.step = "0.1"; bpm.min = TR.bpm[0]; bpm.max = TR.bpm[1]; bpm.inputMode = "decimal";
-    bpm.addEventListener("change", () => setBpm(parseFloat(bpm.value)));
-    const bm = mk("button", "", "−"), bp = mk("button", "", "+");
-    bm.addEventListener("click", () => setBpm(st.transport.bpm - 1)); bp.addEventListener("click", () => setBpm(st.transport.bpm + 1));
-    const lb = mk("span", "tr-lb", "BPM"); row(lb, bm, bpm, bp);
-    const setBpb = (v) => { v = Math.min(TR.bpb[1], Math.max(TR.bpb[0], v)); st.transport.bpb = v; wsSend(`transport-bpb ${v}`); syncTransportSheet(); };
-    const bpb = mk("span", "tr-val"), sm = mk("button", "", "−"), sp = mk("button", "", "+");
-    sm.addEventListener("click", () => setBpb(st.transport.bpb - 1)); sp.addEventListener("click", () => setBpb(st.transport.bpb + 1));
-    row(mk("span", "tr-lb", "Beats"), sm, bpb, sp);
-    const cl = mk("button", "cancel", "✕ Close"); cl.addEventListener("click", closeSlotMenu); ctxSheet.appendChild(cl);
-    trEls = { play, bpm, bpb }; syncTransportSheet();
-    ctx.classList.add("show");
-  }
-  $("s-bpm").addEventListener("click", openTransport);
-  ctx.addEventListener("click", (e) => { if (e.target === ctx) closeSlotMenu(); });
-  $("pk-close").addEventListener("click", closePicker);
-  pkSearch.addEventListener("input", renderPicker);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePopup(); setLog(false); setGraph(false); closeSlotMenu(); closePicker(); closeFilePicker(); } });
 
   // ---------- views: our rack view / the official MOD UI (same origin through serve.py) ----------
@@ -1162,7 +889,7 @@ import { createState, newSlot, applyMeta as applyMetaData, ATOM_PATH } from "./m
         let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
         if (m.event !== "config" || !Array.isArray(m.plugins)) return;
         st.allowed = new Set(m.plugins.map((x) => x.uri));
-        if (picker.classList.contains("show")) renderPicker();
+        refreshPicker();                       // the whitelist changed: redraw the list if it is open
       };
       ws.onclose = () => { st.allowed = null; setTimeout(open, 5000); };
       ws.onerror = () => { try { ws.close(); } catch (e) {} };

@@ -30,7 +30,7 @@ export function createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) {
     const H0 = wrap.offsetHeight - P0t - P0b + T + B;                              // height with the new paddings
     // the output terminals sit right under the last slot with signal ports (above the "No signal ports" group, if there is one)
     let sigBottom = 0, extras = false;
-    for (const [label, c] of getCards()) if (c.el.parentNode === chain) { if (hasSignalPorts(c.slot)) sigBottom = Math.max(sigBottom, c.el.offsetTop + c.el.offsetHeight); else extras = true; }
+    for (const [, c] of getCards()) if (c.el.parentNode === chain) { if (hasSignalPorts(c.slot)) sigBottom = Math.max(sigBottom, c.el.offsetTop + c.el.offsetHeight); else extras = true; }
     const botY = (i) => extras ? sigBottom + 10 + 13 * i + (T - P0t) : H0 - 8 - 13 * i;
     const baseY = (id) => IO_NAMES.has(id) ? (tops.includes(id) ? 8 + 13 * tops.indexOf(id) : botY(bots.indexOf(id))) : ys.get(id) + (T - P0t);
     // every line (a stereo pair = two lines) has its own end on each node: ends of one node are spread around its anchor
@@ -54,7 +54,7 @@ export function createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) {
     setPad(RW + 6 + "px", T + "px", B + "px");
     const out = [];
     for (const l of lines) {
-      const lx = 8 + XO + l.lane * RAIL_LANE, sy = l.yb >= l.ya ? 1 : -1, R = Math.min(6, Math.abs(l.yb - l.ya) / 2), col = RAIL_COL[l.kind];
+      const lx = 8 + XO + l.lane * RAIL_LANE, sy = l.yb >= l.ya ? 1 : -1, R = Math.min(6, Math.abs(l.yb - l.ya) / 2);
       const path = (o) => `M${dotX + XO},${l.ya + o} H${lx + o - R} Q${lx + o},${l.ya + o} ${lx + o},${l.ya + o + sy * R} V${l.yb + o - sy * R} Q${lx + o},${l.yb + o} ${lx + o - R},${l.yb + o} H${dotX}`;
       for (const o of l.dbl ? [-PO, PO] : [0]) {
         const col = l.dbl ? `hsl(${RAIL_HUES[l.kind][l.shade % 5]} 100% ${l.shade % 2 ? 62 : 74}%)` : RAIL_COL[l.kind];
