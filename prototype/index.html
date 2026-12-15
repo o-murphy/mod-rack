@@ -156,7 +156,7 @@
   #gsvg text { fill:#eee; font-size:12px; text-anchor:middle; pointer-events:none; font-family:system-ui,sans-serif; }
   #gsvg .node.io text { fill:#cfcfcf; font-size:11px; }
   #gsvg .node.byp { opacity:0.5; } #gsvg .node.byp text { text-decoration:line-through; }
-  #gsvg .node rect.bypmark, #gsvg .node.bare rect.bypmark { fill:none; stroke:#ef4444; stroke-width:1.5; stroke-dasharray:5 3; }
+  #gsvg .node rect.bypmark, #gsvg .node.bare rect.bypmark { fill:none; stroke:#f59e0b; stroke-width:1.5; stroke-dasharray:5 3; }
   #gsvg .node.byp image { opacity:1; filter:grayscale(1) brightness(.4); } #gsvg .node.bare.byp { opacity:1; }
   #gsvg .spr { fill:#7ab8ff; font-size:13px; text-anchor:start; }
   #gsvg .mix { fill:#f0a030; font-size:12px; text-anchor:end; }
@@ -522,22 +522,15 @@
       }
       else {
         const tint = slot && st.colors.get(slot.uri);
-        n.appendChild(sv("rect", { x: -nw / 2, y: -NH / 2, width: nw, height: NH, rx: 10, ...(tint && !GTHUMBS ? { style: `fill:${tint}` } : {}) }));
-        if (GTHUMBS && slot) n.appendChild(sv("image", { href: effectImageUrl(slot.uri), x: -nw / 2 + 3, y: -NH / 2 + 3, width: nw - 6, height: NH - 6, preserveAspectRatio: "xMidYMid meet" }));
+        const c0 = cards.get(id), asp = c0 && c0.img && c0.img.naturalWidth ? c0.img.naturalWidth / c0.img.naturalHeight : 1.5;
+        const bh = GTHUMBS && slot ? Math.min(NH, (nw - 6) / asp + 6) : NH;           // the frame follows the picture's real height (wide pedals are shorter than the node box)
+        n.appendChild(sv("rect", { x: -nw / 2, y: -bh / 2, width: nw, height: bh, rx: 10, ...(tint && !GTHUMBS ? { style: `fill:${tint}` } : {}) }));
+        if (GTHUMBS && slot) n.appendChild(sv("image", { href: effectImageUrl(slot.uri), x: -nw / 2 + 3, y: -bh / 2 + 3, width: nw - 6, height: bh - 6, preserveAspectRatio: "xMidYMid meet" }));
         else {
           const lines = wrap2((slot && (slot.name || slot.label)) || id);
           lines.forEach((s, i) => { const tx = sv("text", { y: lines.length === 1 ? 4 : i * 14 - 2 }); tx.textContent = s; n.appendChild(tx); });
         }
-        if (slot && slot.bypassed) {                                                // bypass: the signal passes through, drawn as a dashed line across the plugin
-          const inc = new Map(); for (const [ea, eb, k] of g.edges) if (eb === id) inc.set(k, (g.pairs.get(ea + ">" + eb + ">" + k) || 1) > 1 || inc.get(k));
-          if (!inc.size) inc.set("audio", false);
-          const KC = { audio: "#b388ff", midi: "#4fc3f7", cv: "#ffd54f" };
-          for (const [k, dbl] of inc) for (const dy of dbl ? [-3.5, 3.5] : [0]) {
-            n.appendChild(sv("line", { x1: -nw / 2, x2: nw / 2, y1: dy, y2: dy, stroke: "#111", "stroke-width": 4.5 }));
-            n.appendChild(sv("line", { x1: -nw / 2, x2: nw / 2, y1: dy, y2: dy, stroke: KC[k], "stroke-width": 2, "stroke-dasharray": "5 4" }));
-          }
-        }
-        if (slot && slot.bypassed) n.appendChild(sv("rect", { class: "bypmark", x: -nw / 2, y: -NH / 2, width: nw, height: NH, rx: 10 }));
+        if (slot && slot.bypassed) n.appendChild(sv("rect", { class: "bypmark", x: -nw / 2, y: -bh / 2, width: nw, height: bh, rx: 10 }));
         if (g.mixed.has(id)) { const m = sv("text", { class: "mix", x: nw / 2 - 6, y: -NH / 2 + 13 }); m.textContent = "Σ"; n.appendChild(m); }
         if (g.spread.has(id)) { const m = sv("text", { class: "spr", x: -nw / 2 + 6, y: -NH / 2 + 13 }); m.textContent = "⇉"; n.appendChild(m); }
         n.appendChild(sv("title")).textContent = ((slot && (slot.name || slot.label)) || id) + (g.mixed.has(id) ? " — кілька джерел в одному вході (суміш)" : "") + (g.spread.has(id) ? " — один сигнал розведено на кілька входів" : "");
