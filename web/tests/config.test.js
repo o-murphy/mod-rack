@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { parseConfig, dumpConfig, validateConfig, ConfigError, getPluginByUri } from "../src/core/config.ts";
+import { parseConfig, dumpConfig, validateConfig, ConfigError, getPluginByUri, getPluginByName, isSupported, getPluginsByCategory, listCategories } from "../src/core/config.ts";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const golden = JSON.parse(readFileSync(process.env.CONFIG_GOLDEN || root + "tests/golden/config.json", "utf8"));
@@ -18,6 +18,12 @@ for (const c of golden.cases) {
     assert.deepEqual(cfg, exp.config);                         // same value, same key order for the dump
     assert.equal(dumpConfig(cfg), exp.toml);                   // the text Config.to_toml() writes
     assert.deepEqual(parseConfig(dumpConfig(cfg)), cfg);       // and it reads back
+    const q = exp.queries, uriOf = (p) => (p ? p.uri : null);
+    for (const [n, u] of Object.entries(q.by_name)) assert.equal(uriOf(getPluginByName(cfg, n)), u, "by name " + n);
+    for (const [u, r] of Object.entries(q.by_uri)) assert.equal(uriOf(getPluginByUri(cfg, u)), r, "by uri " + u);
+    for (const [u, r] of Object.entries(q.is_supported)) assert.equal(isSupported(cfg, u), r, "supported " + u);
+    for (const [k, r] of Object.entries(q.by_category)) assert.deepEqual(getPluginsByCategory(cfg, k).map((p) => p.uri), r, "category " + k);
+    assert.deepEqual(listCategories(cfg), q.categories);
   });
 }
 

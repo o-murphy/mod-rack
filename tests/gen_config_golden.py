@@ -65,6 +65,21 @@ TEXTS: list[tuple[str, str]] = [
 ]
 
 
+def queries(cfg: Config) -> dict:
+    """What the lookup methods of Config answer: by name (case-insensitive), by uri, by category."""
+    names = [n for p in cfg.plugins for n in (p.name, p.name.upper(), p.name.lower())] + ["nope"]
+    uris = [p.uri for p in cfg.plugins] + ["urn:nope"]
+    cats = cfg.list_categories() + ["nope"]
+    uri_of = lambda p: p.uri if p else None  # noqa: E731
+    return {
+        "by_name": {n: uri_of(cfg.get_plugin_by_name(n)) for n in names},
+        "by_uri": {u: uri_of(cfg.get_plugin_by_uri(u)) for u in uris},
+        "is_supported": {u: cfg.is_supported(u) for u in uris},
+        "by_category": {c: [p.uri for p in cfg.get_plugins_by_category(c)] for c in cats},
+        "categories": cfg.list_categories(),
+    }
+
+
 def case(name: str, text: str, source: str | None = None) -> dict:
     out: dict = {"name": name, "text": text} if source is None else {"name": name, "file": source}
     try:
@@ -74,7 +89,7 @@ def case(name: str, text: str, source: str | None = None) -> dict:
     except ValidationError as e:
         out["expected"] = {"error": "schema", "loc": ".".join(str(p) for p in e.errors()[0]["loc"])}
     else:
-        out["expected"] = {"config": cfg.model_dump(mode="json"), "toml": cfg.to_toml()}
+        out["expected"] = {"config": cfg.model_dump(mode="json"), "toml": cfg.to_toml(), "queries": queries(cfg)}
     return out
 
 

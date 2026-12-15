@@ -8,7 +8,7 @@
 //  * `Clock` replaces threading.Timer so the tests can drive time.
 //  * No threading.RLock: JS is single-threaded between awaits.
 //  * The config comes in as a parsed `Config` (config.ts); `start()` fetches it from the MODEP file server when it is missing, as __init__ does.
-import { getPluginByUri, parseConfig } from "./config.ts";
+import { getPluginByUri, getPluginsByCategory, listCategories, parseConfig } from "./config.ts";
 import type { Config } from "./config.ts";
 import { parseControlPorts } from "./controls.ts";
 import type { PortControl } from "./controls.ts";
@@ -513,6 +513,7 @@ export function createRack(opts: OrchestratorOptions) {
     // state (read-only for callers)
     get config() { return cfg(); },
     mode,
+    client,
     get slots() { return slots; },
     inputSlot,
     outputSlot,
@@ -547,8 +548,8 @@ export function createRack(opts: OrchestratorOptions) {
     // convenience
     getPluginByLabel: (label: string) => getSlotByLabel(label) ?? null,
     listSupportedPlugins: () => cfg().plugins,
-    listCategories: () => [...new Set(cfg().plugins.flatMap((p) => p.category))].sort(),
-    getPluginsByCategory: (category: string) => cfg().plugins.filter((p) => p.category.includes(category)),
+    listCategories: () => listCategories(cfg()),
+    getPluginsByCategory: (category: string) => getPluginsByCategory(cfg(), category),
   };
 }
 

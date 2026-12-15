@@ -84,4 +84,13 @@ export function dumpConfig(cfg: Config): string {
   return [...tbl("[hardware]", cfg.hardware), ...tbl("[rack]", cfg.rack), ...cfg.plugins.flatMap((p) => tbl("[[plugins]]", p))].join("\n");
 }
 
+// ---------- lookups (the methods of Config) ----------
 export const getPluginByUri = (cfg: Config, uri: string): PluginConfig | undefined => cfg.plugins.find((p) => p.uri === uri);
+/** Config.get_plugin_by_name: case-insensitive */
+export const getPluginByName = (cfg: Config, name: string): PluginConfig | undefined => { const n = name.toLowerCase(); return cfg.plugins.find((p) => p.name.toLowerCase() === n); };
+/** Config.is_supported */
+export const isSupported = (cfg: Config, uri: string): boolean => getPluginByUri(cfg, uri) !== undefined;
+/** Config.get_plugins_by_category */
+export const getPluginsByCategory = (cfg: Config, category: string): PluginConfig[] => cfg.plugins.filter((p) => p.category.includes(category));
+/** Config.list_categories: every category once, sorted */
+export const listCategories = (cfg: Config): string[] => [...new Set(cfg.plugins.flatMap((p) => p.category))].sort();

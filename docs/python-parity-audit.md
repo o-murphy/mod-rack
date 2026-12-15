@@ -1,0 +1,66 @@
+# Python ↔ TypeScript parity audit
+
+What of `src/mod_rack/` is ported to `web/src/core/`, how it is verified, where the two differ **on purpose**, and what is **not
+ported yet**. The Python code is the reference; the TypeScript tests replay vectors that the real Python classes wrote
+(`tests/gen_*_golden.py` → `tests/golden/*.json`, kept current by `tests/test_*_golden.py`).
+
+## 1. Ported and verified against Python
+
+| Python | TypeScript | Verified by |
+|---|---|---|
+| `rack.GridLayoutManager`, `RoutingManager` (`calculate_chain_connections`, `plan_sync`, `plan_chain`, pairs, join rules) | `routing.ts` | `golden/routing.json` (730 cases) |
+| `schema.config` (`Config`, `parse`, `to_toml`, lookups: by name / uri / category, `is_supported`, `list_categories`) | `config.ts` | `golden/config.json` (26 cases, incl. the lookups) |
+| `mod_client.WsProtocol.parse`, WS command text, REST request shapes, `_parse_response`, `ws_url`, `download_file` URL | `protocol.ts`, `transport.ts` | `golden/protocol.json` (121 vectors) |
+| `mod_client.WsClient` (`on` with `StateSnapshot` replay, `pong`, `effect_*` over WS), `Client` calls used by the router | `mod-client.ts` | `golden/engine.json` (the TS test runs over the real `createModClient`) |
+| `controls.PortControl`, `parse_control_ports` | `controls.ts` | `golden/controls.json` (6 effects × probes) |
+| `plugin.Plugin` (ports filter / sort, `disable_ports`, control cache, bypass, `param_set`, `bypass`, `load_supported`) | `engine.ts` | `golden/engine.json` |
+| `rack.PluginSlot`, `HardwareSlot`, `Orchestrator`, `Rack` (all handlers, debounce, normalisation, `reconnect_seamless`, `request_*`, `clear`, OBSERVER / MANAGER, whitelist removal) | `engine.ts` | `golden/engine.json` (25 scenarios: commands with times, WS text, final state, order emissions) |
+
+## 2. Differences on purpose
+
+| What | Python | TypeScript | Why |
+|---|---|---|---|
+| Float text in commands | `f"{1.0}"` → `1.0`; ints stay `1` | `param_set` values are sent as the float repr (`pyFloatStr`); a REST position of a whole number is `220`, not `220.0` | JS cannot tell `1` from `1.0`. MOD parses both. |
+| REST timeout | none (`requests.get` without `timeout`; removing a plugin MOD does not have hangs forever) | `timeoutMs` (15 s), rejects | found on a live MOD; a hang is never wanted |
+| No reconnect after a DNS / SSL error | `WsConnection._is_recoverable` | always reconnects | a browser `WebSocket` does not say why it failed |
+| Threads and locks | WS thread + `threading.Timer` + `RLock` | one event queue (`enqueue`: events run one after another, like the single WS thread) + `Clock` timers; async REST | JS has no threads; same observable order (tested) |
+| `StateSnapshot` identity for events Python leaves unmodelled (`patch_set`, `preset`, `truebypass`, …) | `UnknownEvent`: the whole message | the whole event as JSON | same effect |
+| Config values | pydantic lax mode (`"yes"` → `true`, `1` → bool) | strict types, `ConfigError(path)` | shipped configs do not rely on coercion; documented in `config.ts` |
+| `onAny` | — | extra listener for the UI, no replay | the UI needs every event |
+| Event listeners | weak references | explicit unsubscribe (`slot.dispose()` when a slot goes) | no GC hook in JS |
+| `Plugin.__init__` validation | `Effect.model_validate` (every port needs `index`, `name`, `symbol`) | only `uri` / `name` are required; a port without `index` sorts oddly instead of failing | the whole pydantic `Effect` model is not ported (see §3) |
+
+## 3. Not ported yet
+
+| Python | Used by | Plan |
+|---|---|---|
+| `Client._get_version` (MOD version from the redirect of `/`, sent as `version=` with `/effect/get`) | `effect_get` | TS defaults to `"0.0.0"`. A browser cannot read a redirect (`opaqueredirect`); the Node adapter (P4) will detect it. MOD answers either way. |
+| `Client.effect_image_size` for non-PNG | `Plugin.size` | TS checks the PNG signature (Python the `Content-Type`); both give `0, 0` for a JPEG |
+| `Client.pedalboard_*`, `snapshot_*`, `banks_*`, `midi_*`, `system_info`, `system_prefs` | nothing in Python (router, service, config_gen) | not needed for parity; the web UI has its own calls where it needs them |
+| `schema.effect` (pydantic `Effect`, `Port`, `Gui`, `Preset`, …) | `Plugin`, `controls` | TS reads the `/effect/get` JSON as is. Port later if a validation difference matters. |
+| `Config.load(path)` (file; missing file → defaults + warning) | service | Node adapter (P4); the browser gets the text from `ConfigSource` |
+| `Plugin.thumbnail` (cached `thumbnail.png`) | `service._serialize_slot` | the UI loads images itself; add with the service port |
+| `service.py` (WS server :9000: `config_get`, `list`, `order`, `param`, `bypass`, `mv`, `config_set`, `plugin_allow/deny/set`, `config_save`; `_set_param` accepts INPUT controls only) | the web UI in `server` mode | P4 (Node adapter) |
+| `config_gen.py` + `assets/plugins.toml` (generate a config from MOD's plugin list) | CLI `mod-rack config` | P4 decision: port or keep as a small script |
+| `__main__.py` CLI, `logger.py` | — | P4 |
+
+## 4. Quirks of Python kept in the port (so the vectors match)
+
+* A second `add` of a label the rack already has appends the slot again (MOD never sends it).
+* `resetConnections` alone clears the connection cache but does not schedule a reconnect; the cache stays empty until the order changes.
+* A plugin that fails to load (`/effect/get` error) is neither added nor removed; only a plugin that is *not whitelisted* is removed (after one debounce).
+* Values reported before a plugin is loaded are applied when it loads (the snapshot replay) and are forgotten when the socket closes.
+* `plan_sync` with an empty wanted set plans nothing, so nothing is disconnected either.
+
+## 5. The web UI model is not replaced by the engine
+
+The browser keeps its own presentation model (`core/graph.ts`, `model.ts`, `graph-model.ts`) next to the engine. Replacing it with the
+engine's state was considered and rejected, because they answer different questions:
+
+* the UI shows **every plugin MOD has**, also those the whitelist does not allow (greyed out) and in `patchbay` / `off` mode, with no config at
+  all; the engine, like the Python router, ignores and removes plugins that are not whitelisted and cannot start without a config;
+* a UI control carries presentation data (`kind`, `group`, `inPanel`, patch parameters, files, output meters, skin state) that `PortControl` does not have;
+* the UI keeps hardware ports that the config disables (the Jacks view needs them).
+
+What is shared is the wire (`ModClient`, `protocol`) and the pure routing / layout code. In client mode (P3) both models listen to one
+`ModClient`: the engine decides the routing, the UI draws what MOD reports.
