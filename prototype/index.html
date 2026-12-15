@@ -29,8 +29,9 @@
   .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
   .chain.sorting .slot:not(.dragging) { transition:transform .18s ease; }
   .slot.settling { transition:transform .18s ease; }
-  .slot-actions { display:flex; justify-content:flex-end; padding:0 12px 12px; }
-  .del { background:#4a1d1d; color:#ffb4b4; border-color:transparent; padding:10px 16px; }
+  .slot-actions { padding:14px 12px 14px; border-top:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.32); }
+  .del { display:block; width:100%; padding:11px; background:transparent; color:#ff9a9a; border:1px solid rgba(255,154,154,0.45); border-radius:10px; font-weight:600; }
+  .del:active { background:rgba(255,90,90,0.18); }
   .bypass { min-width:96px; padding:12px 0; font-weight:700; letter-spacing:.04em; background:#22c55e; color:#04210f; border:2px solid #86efac; box-shadow:0 0 0 2px rgba(0,0,0,0.55); }
   .bypass.off { background:#0d0d0d; color:#bbb; border-color:#777; }
 
@@ -424,7 +425,7 @@
     const params = buildParams(slot);
     const act = document.createElement("div");
     act.className = "slot-actions";
-    act.innerHTML = '<button class="del">🗑 Видалити</button>';
+    act.innerHTML = '<button class="del">Видалити плагін</button>';
     act.querySelector(".del").addEventListener("click", async () => {
       if (!confirm(`Видалити ${slot.name || slot.label}?`)) return;
       try { await effectRemove(slot.label); log(`remove ${slot.label}`); }
