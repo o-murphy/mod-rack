@@ -106,11 +106,11 @@ a manual "be the router" guard is now only a UX question, not a correctness one.
 ## 7. Phases
 
 - **P0** this document, decisions below.
-- **P1** `core/config` (+ vectors) and `core/graph` (reducer extracted from `events.ts`, UI effects stay in `events.ts` as a thin subscriber); `ConfigSource` interface with the `server` implementation (what `router-link.ts` does today). No behaviour change; DOM / WS comparison must stay identical.
-- **Jacks (read-only) can start after P1**: it needs only the graph state and `ConfigSource.get()` (`routing_mode`).
-- **P2** `engine` with fake Transport / Clock, event-stream replay tests against Python.
-- **P3** `client` mode in the browser behind a flag; `local` / host-stored config; mode selector in the UI.
-- **P4** Node adapter (headless entry, `file` config), live-MOD run, then decide about retiring Python.
+- **P1** `core/config` (+ vectors), `core/graph` (reducer), `ConfigSource` interface with the `server` implementation (what `router-link.ts` did). No behaviour change; DOM / WS comparison stays identical.
+- **P2** `core/engine`: the Orchestrator (events -> state -> debounced reconcile with `planChain`, layout normalisation / `plugin_pos`, whitelist policy), `core/mod-client` (REST + WS commands behind `Transport`), with fake Transport / Clock and event-stream replay tests against Python.
+- **P3** `client` mode in the browser (`/_rack/config` endpoint, mode selector), `serve.py` side of the endpoint.
+- **P4** Node adapter (headless entry on Node 24+, `file` config, the :9000 WS server for the existing clients), live-MOD parity with the Python router in every mode, then decide about `config_gen.py`, `micropython/` and the uv + systemd install, freeze the golden vectors, and remove the Python service.
+- **Then Jacks** (Front / Back view, read-only first), on top of the finished core.
 
 ## 8. Decisions (all taken)
 
@@ -118,7 +118,7 @@ a manual "be the router" guard is now only a UX question, not a correctness one.
 2. Config location in `client` mode: one host file behind our own endpoint `/_rack/config` (section 5b), CLI override of the path. No "be the router" button for now (shared config + idempotent plans make it a UX question only).
 3. TOML in the client: yes, with a small dependency (`smol-toml`); one schema and one format everywhere.
 4. Minimum Node: 24+ (type stripping, global `fetch` / `WebSocket`); Bun / Deno optional.
-5. Order: P1 (core / config / graph / `ConfigSource`) before Jacks, then Jacks, then P2.
+5. Order: the **whole port first** (P1 core / config / graph / `ConfigSource`, P2 engine, P3 client mode, P4 Node adapter and live parity), Python removed after that; **Jacks come after the port**.
 
 UI notes from the owner (for the Jacks / settings work, not for P1): the footer is already crowded, so the host (IP) field and some of the toggles move to a side dialog;
 the Jacks (Front / Back) toggle goes into the top row next to Rack / MOD UI.
