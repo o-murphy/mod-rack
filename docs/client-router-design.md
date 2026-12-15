@@ -34,7 +34,7 @@ what needs the data layer.
 ```
 
 Rule: `core/` imports nothing from the DOM, `window`, `location`, `localStorage`, `fs`. Everything it needs from the outside comes through a port.
-`erasableSyntaxOnly` is already on, so Node can run the `.ts` files directly (no build step for the headless entry).
+`erasableSyntaxOnly` is already on, so Node 24+ (the chosen minimum) runs the `.ts` files directly (no build step for the headless entry).
 
 What is already core-shaped today: `routing.ts`, `graph-model.ts` (takes `st` as data), `parseWs` in `mod-api.ts`, `model.ts` (`createState`, `newSlot`,
 `applyMeta`). What is mixed: `events.ts` (updates `st` **and** calls `scheduleRender` / `postSkin` / `touchCard`), `connection.ts` (WebSocket + DOM status line),
@@ -114,5 +114,5 @@ a manual "be the router" guard is now only a UX question, not a correctness one.
 1. Directory layout: a new `web/src/core/` (no DOM) next to the UI files, moving `routing.ts`, `graph-model.ts`, `model.ts`, `config.ts` there; or keep a flat folder and enforce "no DOM" by an eslint rule. (I would move them: the boundary is then visible.)
 2. (decided: host file shared by all clients, CLI override; see 5b.) Confirm the endpoint on our own server (`/_rack/config`), since the MOD API cannot overwrite or read back user files; and whether the manual guard is still wanted.
 3. TOML in the client: accept a small dependency (`smol-toml`), or have the client speak JSON and keep TOML only at the Python / file edge?
-4. Minimum Node version for the headless router (running `.ts` directly needs Node >= 22.18 or a flag; the Pi OS package may be older).
+4. (decided: **Node 24+**; runs `.ts` directly with type stripping, global `fetch` / `WebSocket`, no build step for the headless entry.) The Pi image must then ship Node 24+ (not the distro package); Bun / Deno stay optional.
 5. Do the P1 refactor before Jacks (my suggestion), or Jacks first on the current `st`?
