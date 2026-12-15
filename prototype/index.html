@@ -312,6 +312,7 @@
     const data = st.meta.get(slot.uri);
     if (!data) return;
     slot.name = data.name || slot.label;
+    slot.brand = data.brand || "";
     slot.controls = new Map();
     const inputs = (data.ports && data.ports.control && data.ports.control.input) || [];
     // gui.ports = the ports the plugin author put on the MOD panel; empty/missing for plugins without a curated panel
@@ -716,8 +717,9 @@
     const isOpen = st.open.has(slot.label);
     c.el.className = "slot" + (isOpen ? " open" : "") + (c.el.classList.contains("dragging") ? " dragging" : "");
     c.idx.textContent = idx + 1;
-    c.lbl.textContent = slot.label;
-    c.sub.textContent = slot.name !== slot.label ? slot.name : slot.uri;
+    // friendly name (from /effect/get); the instance label (e.g. "screcord_13eEV0M0") is only a fallback
+    c.lbl.textContent = slot.name || slot.label;
+    c.sub.textContent = slot.brand || (slot.name && slot.name !== slot.label ? "" : slot.uri);
     c.byp.className = "bypass" + (slot.bypassed ? " off" : "");
     c.byp.textContent = slot.bypassed ? "BYPASS" : "ON";
     if (!c.tinted) c.applyTint();
