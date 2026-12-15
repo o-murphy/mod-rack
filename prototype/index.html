@@ -279,6 +279,7 @@
   }
   // node id of a port: the plugin instance, or a hardware terminal per signal kind (IN/OUT audio, MIDI IN/OUT, CV IN/OUT)
   const IO_NAMES = new Set(["IN", "OUT", "MIDI IN", "MIDI OUT", "CV IN", "CV OUT"]);
+  const ioLabel = (id) => (id === "IN" ? "AUDIO IN" : id === "OUT" ? "AUDIO OUT" : id);       // the audio terminals are named like the MIDI / CV ones
   const kindOfIO = (id) => id.startsWith("MIDI") ? "midi" : id.startsWith("CV") ? "cv" : "audio";
   function nodeOf(path) {
     const hw = st.hw.get(path);
@@ -343,7 +344,7 @@
       (down ? levels.slice(1) : levels.slice(0, -1).reverse()).forEach((r) => { r.sort((x, y) => bary(x, down ? "up" : "down") - bary(y, down ? "up" : "down")); index(); });
     }
     const NW = 104, NH = 38, IO = 38, DH = 12, GAP = 30, VG = 8, ROWG = 14, MARGIN = 30;
-    const ioW = (id) => Math.max(IO, id.length * 6.6 + 16);
+    const ioW = (id) => Math.max(IO, ioLabel(id).length * 6.6 + 16);
     const wOf = (it) => !it.node ? 10 : IO_NAMES.has(it.node) ? ioW(it.node) : NW;
     const hOf = (it) => !it.node ? DH : IO_NAMES.has(it.node) ? IO : NH;
     const usable = Math.max(NW, boxW) - 2 * MARGIN;
@@ -413,9 +414,9 @@
       const n = sv("g", { class: cls, transform: `translate(${it.x},${it.y})` });
       if (io) {
         const w = L.ioW(id);
-        n.appendChild(sv("rect", { x: -w / 2, y: -19, width: w, height: 38, rx: 19 })); const tx = sv("text", { y: 4 }); tx.textContent = id; n.appendChild(tx);
+        n.appendChild(sv("rect", { x: -w / 2, y: -19, width: w, height: 38, rx: 19 })); const tx = sv("text", { y: 4 }); tx.textContent = ioLabel(id); n.appendChild(tx);
         if (g.spread.has(id)) { const m = sv("text", { class: "spr", x: w / 2 - 12, y: -12 }); m.textContent = "⇉"; n.appendChild(m); }
-        n.appendChild(sv("title")).textContent = id + (g.spread.has(id) ? " — один сигнал розведено на кілька портів" : "");
+        n.appendChild(sv("title")).textContent = ioLabel(id) + (g.spread.has(id) ? " — один сигнал розведено на кілька портів" : "");
       }
       else {
         const tint = slot && st.colors.get(slot.uri);
