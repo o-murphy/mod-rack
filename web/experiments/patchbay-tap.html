@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Patchbay tap-tap (mod-rack)</title>
+<meta name="claude:search" content="Mobile-first patchbay demo for an audio plugin rack. A vertical chain of plugin cards (hardware in, mono and stereo effects, a 4-input mixer, hardware out) with large jacks; tap an OUT jack, then tap an IN jack to patch a cable. Only outputs can connect to inputs. Cables are colored lines running in a side gutter; tap a cable to disconnect it. Dark steel studio-rack look.">
+<style>
+  :root{--bg:#15171b;--panel:#2e3239;--panel2:#3a3f47;--ink:#cfd3da;--dim:#8a93a0;--acc:#3b9eff;--jack:46px}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
+  body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+  header{position:sticky;top:0;z-index:20;background:#0f1114ee;backdrop-filter:blur(6px);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;border-bottom:1px solid #000;display:flex;gap:8px;align-items:center}
+  #status{flex:1;min-width:0;font-size:13px;line-height:1.25;color:var(--dim)}
+  #status b{color:var(--ink)}
+  button{font:600 13px system-ui;color:var(--ink);background:var(--panel2);border:1px solid #000;border-radius:8px;padding:10px 12px;min-height:44px}
+  button:active{background:#4a505a}
+  #board{position:relative;padding:14px 34px 14px 12px}
+  #cab{position:absolute;left:0;top:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+  #cab path.cable{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-width:5}
+  #cab path.casing{fill:none;stroke:#000;stroke-opacity:.45;stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+  #cab path.hit{fill:none;stroke:transparent;stroke-width:26;pointer-events:stroke;cursor:pointer}
+  #cab path.cable.sel{stroke-width:8;filter:drop-shadow(0 0 4px #fff8)}
+  #cab path.cable.dim{opacity:.35}
+  .card{position:relative;background:linear-gradient(#3b3f47,#2c3037);border:1px solid #0008;border-radius:6px;padding:4px 12px 10px;margin-bottom:46px}
+  .card:last-child{margin-bottom:0}
+  .card::before,.card::after{content:"";position:absolute;top:6px;width:7px;height:7px;border-radius:50%;background:#20242a;box-shadow:0 0 0 1px #0008}
+  .card::before{left:6px}.card::after{right:6px}
+  .head{display:flex;align-items:baseline;gap:8px;padding:2px 10px;margin:2px 0 4px}
+  .name{font:700 13px system-ui;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+  .meta{font-size:11px;color:var(--dim);letter-spacing:.05em}
+  .row{display:flex;align-items:center;gap:10px;min-height:var(--jack);padding:0 4px}
+  .row .tag{width:30px;font:700 10px system-ui;letter-spacing:.2em;color:#8a93a0}
+  .row.ins{margin-bottom:2px}
+  .jack{position:relative;width:var(--jack);height:var(--jack);border-radius:50%;display:grid;place-items:center;
+    font:700 12px system-ui;color:#0b0c0e;background:radial-gradient(circle at 40% 35%,#d8dce2,#7d838c 60%,#4b5058);border:1px solid #000a;cursor:pointer;
+    transition:transform .12s, opacity .12s, box-shadow .12s}
+  .jack::after{content:"";position:absolute;inset:11px;border-radius:50%;background:#050607;z-index:0}
+  .jack span{position:relative;z-index:1;color:#aab2bd;font-size:12px;pointer-events:none}
+  .jack.used::after{background:var(--c,#050607)}
+  .jack.used span{color:#0b0c0e}
+  .jack.sel{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--c,var(--acc));transform:scale(1.08)}
+  .picking .jack.out:not(.sel){opacity:.35}
+  .picking .jack.in.invalid{opacity:.25}
+  .picking .jack.in.valid{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--acc);animation:pulse 1s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 3px var(--bg),0 0 0 8px #3b9eff66}}
+  #bar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:none;gap:10px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#0f1114f2;border-top:1px solid #000}
+  #bar.on{display:flex}
+  #bar .txt{flex:1;min-width:0;font-size:13px}
+  #bar .danger{background:#7a2a2f}
+  #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:40;background:#000d;color:#fff;border-radius:18px;padding:9px 14px;font-size:13px;pointer-events:none;transition:.2s;max-width:90vw;text-align:center}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
+</style></head><body>
+<header>
+  <div id="status"></div>
+  <button id="auto" title="Rebuild the chain with the router\u0027s rules (RoutingManager)">Auto</button>
+  <button id="clear">Clear</button>
+</header>
+<div id="board"><svg id="cab"></svg><div id="cards"></div></div>
+<div id="bar"><div class="txt" id="barTxt"></div><button id="cancelSel">Keep</button><button id="del" class="danger">Disconnect</button></div>
+<div id="toast"></div>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const $ = (s) => document.querySelector(s);
+const board = $("#board"), cards = $("#cards"), cab = $("#cab"), statusEl = $("#status"), bar = $("#bar");
+
+// A realistic chain: most plugins have 1-2 ports, a few have 4.
+const plugins = [
+  { name: "Hardware in",   kind: "hw", ins: [],                 outs: ["1", "2"] },
+  { name: "DS1",           kind: "fx", ins: ["M"],              outs: ["M"],      sub: "distortion" },
+  { name: "Triple chorus", kind: "fx", ins: ["M"],              outs: ["L", "R"], sub: "modulator", joinOut: true },
+  { name: "MVerb",         kind: "fx", ins: ["L", "R"],         outs: ["L", "R"], sub: "reverb" },
+  { name: "Quad mixer",    kind: "fx", ins: ["1", "2", "3", "4"], outs: ["L", "R"], sub: "utility" },
+  { name: "Hardware out",  kind: "hw", ins: ["1", "2"],         outs: [] },
+];
+const COLORS = ["#e5484d", "#f5a524", "#3ec46d", "#3b9eff", "#a371f7", "#f472b6", "#2dd4bf", "#facc15"];
+const colorOf = (p, i) => COLORS[(p * 3 + i) % COLORS.length];
+const label = (p, kind, i) => `${plugins[p].name} ${kind === "out" ? "out" : "in"} ${plugins[p][kind === "out" ? "outs" : "ins"][i]}`;
+
+let cables = [];          // { id, from:{p,i}, to:{p,i} }
+let nextId = 1;
+let sel = null;           // selected output {p,i}
+let selCable = null;      // selected cable id
+
+// ---------- default routing: a port of RoutingManager (rack.py), audio only ----------
+function groupedPairs(nOut, nIn) {
+  const pairs = [];
+  if (nOut >= nIn) for (let o = 0; o < nOut; o++) pairs.push([o, Math.floor(o * nIn / nOut)]);
+  else for (let i = 0; i < nIn; i++) pairs.push([Math.floor(i * nOut / nIn), i]);
+  return pairs;
+}
+function connectionPairs(nOut, nIn, joinIn, joinOut) {
+  if (!nOut || !nIn) return [];
+  if (nOut % 2 !== nIn % 2) { joinIn = true; joinOut = true; }     // auto-join rule: odd <-> even parity mismatch
+  if (joinIn || joinOut) { const all = []; for (let o = 0; o < nOut; o++) for (let i = 0; i < nIn; i++) all.push([o, i]); return all; }
+  return groupedPairs(nOut, nIn);
+}
+function auto() {
+  cables = [];
+  for (let p = 0; p < plugins.length - 1; p++) {                  // hard_bypass with every slot having audio ports == neighbour to neighbour
+    const A = plugins[p], B = plugins[p + 1];
+    for (const [o, i] of connectionPairs(A.outs.length, B.ins.length, !!B.joinIn, !!A.joinOut)) cables.push({ id: nextId++, from: { p, i: o }, to: { p: p + 1, i } });
+  }
+  sel = null; selCable = null; render();
+}
+
+// ---------- DOM ----------
+function jackEl(p, kind, i) {
+  const el = document.createElement("div");
+  el.className = "jack " + kind; el.dataset.p = p; el.dataset.kind = kind; el.dataset.i = i;
+  el.innerHTML = `<span>${plugins[p][kind === "out" ? "outs" : "ins"][i]}</span>`;
+  return el;
+}
+function build() {
+  cards.innerHTML = "";
+  plugins.forEach((pl, p) => {
+    const c = document.createElement("div"); c.className = "card";
+    const meta = [pl.ins.length ? pl.ins.length + " in" : "", pl.outs.length ? pl.outs.length + " out" : "", pl.sub || "", pl.joinOut ? "join_outputs" : "", pl.joinIn ? "join_inputs" : ""].filter(Boolean).join(" · ");
+    const head = `<div class="head"><span class="name">${pl.name}</span><span class="meta">${meta}</span></div>`;
+    if (pl.ins.length) { const r = document.createElement("div"); r.className = "row ins"; r.innerHTML = '<div class="tag">IN</div>'; pl.ins.forEach((_, i) => r.appendChild(jackEl(p, "in", i))); c.appendChild(r); }
+    c.insertAdjacentHTML("beforeend", head);
+    if (pl.outs.length) { const r = document.createElement("div"); r.className = "row outs"; r.innerHTML = '<div class="tag">OUT</div>'; pl.outs.forEach((_, i) => r.appendChild(jackEl(p, "out", i))); c.appendChild(r); }
+    cards.appendChild(c);
+  });
+}
+const jackNode = (p, kind, i) => cards.querySelector(`.jack[data-p="${p}"][data-kind="${kind}"][data-i="${i}"]`);
+
+function jackPoint(node, bottom) {
+  const b = board.getBoundingClientRect(), r = node.getBoundingClientRect();
+  return { x: r.left - b.left + r.width / 2, y: r.top - b.top + (bottom ? r.height : 0) };
+}
+
+function pathFor(c, lane) {
+  const o = jackPoint(jackNode(c.from.p, "out", c.from.i), true);
+  const t = jackPoint(jackNode(c.to.p, "in", c.to.i), false);
+  if (c.to.p === c.from.p + 1) {                    // neighbour card: a plain S-curve across the gap
+    const dy = Math.max(26, (t.y - o.y) / 2);
+    return `M${o.x} ${o.y} C${o.x} ${o.y + dy} ${t.x} ${t.y - dy} ${t.x} ${t.y}`;
+  }
+  // farther link: drawn over the cards. Try the cleanest shapes first and detour only if every one hits a jack.
+  if (t.y > o.y) {
+    const jacks = [];
+    for (let p = c.from.p + 1; p < c.to.p; p++) cards.querySelectorAll(`.jack[data-p="${p}"]`).forEach((j) => { const q = jackPoint(j, false); jacks.push({ x: q.x, y: q.y + j.offsetHeight / 2, r: j.offsetWidth / 2 + 6 }); });
+    const probe = document.createElementNS(NS, "path");
+    const clear = (d) => {
+      probe.setAttribute("d", d); const len = probe.getTotalLength();
+      for (let k = 0; k <= 80; k++) { const q = probe.getPointAtLength(len * k / 80); if (jacks.some((j) => Math.hypot(q.x - j.x, q.y - j.y) < j.r)) return false; }
+      return true;
+    };
+    const dy = (t.y - o.y) / 2;
+    const candidates = [
+      `M${o.x} ${o.y} C${o.x} ${o.y + dy} ${t.x} ${t.y - dy} ${t.x} ${t.y}`,                                   // plain S-curve
+      `M${o.x} ${o.y} L${o.x} ${t.y - 40} C${o.x} ${t.y - 12} ${t.x} ${t.y - 28} ${t.x} ${t.y}`,              // straight down its own column, slide above the target
+      `M${o.x} ${o.y} C${o.x} ${o.y + 28} ${t.x} ${o.y + 12} ${t.x} ${o.y + 40} L${t.x} ${t.y}`,              // slide right under the source, then straight down
+    ];
+    const ok = candidates.find(clear);
+    if (ok) return ok;
+  }
+  const lo = Math.min(c.from.p, c.to.p) + (c.to.p > c.from.p ? 1 : 0), hi = Math.max(c.from.p, c.to.p) - (c.to.p > c.from.p ? 1 : 0);
+  let right = Math.max(o.x, t.x);
+  for (let p = lo; p <= hi; p++) cards.querySelectorAll(`.jack[data-p="${p}"]`).forEach((j) => { right = Math.max(right, jackPoint(j, false).x + j.offsetWidth / 2); });
+  const gx = Math.min(right + 26 + (lane % 4) * 9, board.clientWidth - 14);
+  const dir = t.y >= o.y ? 1 : -1;
+  return `M${o.x} ${o.y} C${o.x} ${o.y + 24} ${gx} ${o.y + 4} ${gx} ${o.y + 34 * dir} L${gx} ${t.y - 34} C${gx} ${t.y - 4} ${t.x} ${t.y - 24} ${t.x} ${t.y}`;
+}
+
+function draw() {
+  cab.setAttribute("viewBox", `0 0 ${board.clientWidth} ${board.scrollHeight}`);
+  cab.style.height = board.scrollHeight + "px";
+  cab.innerHTML = "";
+  let lane = 0;
+  for (const c of cables) {
+    const d = pathFor(c, c.to.p === c.from.p + 1 ? 0 : lane++);
+    const col = colorOf(c.from.p, c.from.i);
+    const v = document.createElementNS(NS, "path"); v.setAttribute("d", d); v.setAttribute("class", "cable" + (selCable === c.id ? " sel" : selCable ? " dim" : "")); v.setAttribute("stroke", col);
+    const k = document.createElementNS(NS, "path"); k.setAttribute("d", d); k.setAttribute("class", "casing");
+    const h = document.createElementNS(NS, "path"); h.setAttribute("d", d); h.setAttribute("class", "hit");
+    h.addEventListener("click", (e) => { e.stopPropagation(); sel = null; selCable = selCable === c.id ? null : c.id; render(); });
+    cab.append(k, v, h);
+  }
+}
+
+function render() {
+  // jack states
+  cards.querySelectorAll(".jack").forEach((j) => {
+    const p = +j.dataset.p, i = +j.dataset.i, kind = j.dataset.kind;
+    const used = cables.some((c) => (kind === "out" ? c.from : c.to).p === p && (kind === "out" ? c.from : c.to).i === i);
+    j.classList.toggle("used", used);
+    j.style.setProperty("--c", kind === "out" ? colorOf(p, i) : "");
+    if (kind === "in") {
+      const feeder = cables.find((c) => c.to.p === p && c.to.i === i);
+      j.style.setProperty("--c", feeder ? colorOf(feeder.from.p, feeder.from.i) : "");
+    }
+    j.classList.toggle("sel", !!sel && kind === "out" && sel.p === p && sel.i === i);
+    j.classList.toggle("valid", !!sel && kind === "in" && p !== sel.p);
+    j.classList.toggle("invalid", !!sel && kind === "in" && p === sel.p);
+  });
+  document.body.classList.toggle("picking", !!sel);
+  // status + bar
+  if (selCable) {
+    const c = cables.find((x) => x.id === selCable);
+    bar.classList.add("on"); $("#barTxt").innerHTML = `<b>${label(c.from.p, "out", c.from.i)}</b> → <b>${label(c.to.p, "in", c.to.i)}</b>`;
+  } else bar.classList.remove("on");
+  statusEl.innerHTML = sel
+    ? `<b>${label(sel.p, "out", sel.i)}</b> selected. Now tap an <b>IN</b> (highlighted).`
+    : selCable ? "Cable selected." : `Tap an <b>OUT</b>, then an <b>IN</b>. ${cables.length} cables · tap a cable to remove it.`;
+  draw();
+}
+
+let toastT;
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1600); }
+
+// ---------- tap-tap interaction; rule: an OUT can only go to an IN ----------
+board.addEventListener("click", (e) => {
+  const j = e.target.closest(".jack");
+  if (!j) { if (sel || selCable) { sel = null; selCable = null; render(); } return; }
+  const p = +j.dataset.p, i = +j.dataset.i, kind = j.dataset.kind;
+  selCable = null;
+  if (kind === "out") {
+    sel = sel && sel.p === p && sel.i === i ? null : { p, i };      // tap again to cancel
+    render(); return;
+  }
+  // an IN jack
+  if (!sel) { toast("Pick an OUT first (outputs only go to inputs)"); render(); return; }
+  if (p === sel.p) { toast("A plugin can't feed itself"); return; }
+  const dup = cables.findIndex((c) => c.from.p === sel.p && c.from.i === sel.i && c.to.p === p && c.to.i === i);
+  if (dup >= 0) { cables.splice(dup, 1); toast("Disconnected"); }
+  else { cables.push({ id: nextId++, from: { ...sel }, to: { p, i } }); }
+  sel = null; render();
+});
+$("#del").addEventListener("click", () => { cables = cables.filter((c) => c.id !== selCable); selCable = null; render(); });
+$("#cancelSel").addEventListener("click", () => { selCable = null; render(); });
+$("#auto").addEventListener("click", () => { auto(); toast("Router default (RoutingManager rules)"); });
+$("#clear").addEventListener("click", () => { cables = []; sel = null; selCable = null; render(); });
+new ResizeObserver(draw).observe(board);
+addEventListener("resize", draw);
+
+build(); auto();
+</script></body></html>
