@@ -143,8 +143,9 @@
   #gsvg .edge.k-audio, #gsvg .edge.dbl.k-audio { stroke:#b388ff; } #gsvg .edge.k-midi { stroke:#4fc3f7; } #gsvg .edge.k-cv { stroke:#ffd54f; }
   #gsvg .arr.k-audio { fill:#b388ff; } #gsvg .arr.k-midi { fill:#4fc3f7; } #gsvg .arr.k-cv { fill:#ffd54f; }
   #gsvg .node.io.k-audio rect { stroke:#b388ff; } #gsvg .node.io.k-midi rect { stroke:#4fc3f7; } #gsvg .node.io.k-cv rect { stroke:#ffd54f; }
+  #gsvg .gdot.k-audio { fill:#b388ff; } #gsvg .gdot.k-midi { fill:#4fc3f7; } #gsvg .gdot.k-cv { fill:#ffd54f; }
   #gsvg .edge.tap { stroke-dasharray:6 4; }
-  #gsvg .arr { fill:#9a9a9a; stroke:#151515; stroke-width:1.5; paint-order:stroke; }
+  #gsvg .arr { fill:#9a9a9a; }                                   /* same plain triangles as in the rack rail (no outline) */
   #gsvg .edge.dbl { stroke-width:9; } #gsvg .edge.gap { stroke:#151515; stroke-width:5; }
   #gsvg .node { cursor:pointer; }
   #gsvg .node rect { fill:var(--card); stroke:rgba(255,255,255,0.28); stroke-width:1.2; }
@@ -390,6 +391,16 @@
   let railQ = 0;
   const scheduleRail = () => { if (!railQ) railQ = requestAnimationFrame(() => { railQ = 0; refreshRail(); }); };
   const railRO = new ResizeObserver(scheduleRail);
+  // per link (node>node>kind): the source / destination PORTS it joins, so lines that share a port can share one end
+  function linkPorts() {
+    const ports = new Map();
+    for (const e of st.edges) {
+      const [sp, dp] = e.split(" "), kind = portKind(sp), pk = nodeOf(sp) + ">" + nodeOf(dp) + ">" + kind;
+      if (kind !== portKind(dp)) continue;
+      const q = ports.get(pk) || ports.set(pk, { src: new Set(), dst: new Set() }).get(pk); q.src.add(sp); q.dst.add(dp);
+    }
+    return ports;
+  }
   function refreshRail() {
     const chain = $("chain"), wrap = $("chainwrap");
     let svg = $("rail"); if (!svg) { svg = sv("svg", { id: "rail" }); wrap.appendChild(svg); }
@@ -412,12 +423,7 @@
     const STEP = 13, PO = 3, XO = 0, HG = 9;                                        // end spacing so the dots never overlap; HG = half gap between a node's input group (above) and output group (below)
     // inputs and outputs of a node are spread separately, each group around the same anchor, so one in + one out sit on the same level;
     // lines that leave from / arrive at the very same port(s) share ONE end (a fork or a sum point) instead of getting separate ones
-    const ports = new Map();
-    for (const e of st.edges) {
-      const [sp, dp] = e.split(" "), kind = portKind(sp), pk = nodeOf(sp) + ">" + nodeOf(dp) + ">" + kind;
-      if (kind !== portKind(dp)) continue;
-      const q = ports.get(pk) || ports.set(pk, { src: new Set(), dst: new Set() }).get(pk); q.src.add(sp); q.dst.add(dp);
-    }
+    const ports = linkPorts();
     const slots = new Map(), cnt = new Map();
     const endKey = (l, side) => { const q = ports.get(l.a + ">" + l.b + ">" + l.kind); return side + "|" + (side === "o" ? l.a : l.b) + "|" + (q ? [...(side === "o" ? q.src : q.dst)].sort().join(",") : l.a + l.b); };
     for (const l of lines) for (const side of ["o", "i"]) {
@@ -458,34 +464,49 @@
     if (!g.any) { box.innerHTML = '<div class="empty">Немає з\'єднань (MOD ще не повідомив граф)</div>'; return; }
     const L = layoutGraph(g, Math.min(box.clientWidth - 24 || 360, 420)), { NW, NH } = L;
     const turns = new Map();                                                       // lanes for the U-turns between two rows
-    const R = 8;                                                                    // corner radius: small = sharp corners
+    const R = 8;                                                                    // corner radius
     const arrowPaths = [];
-    const edges = L.links.map(({ chain, a, b, kind }) => {
-      let d = "";
-      for (let i = 0; i < chain.length - 1; i++) {
-        const p = chain[i], q = chain[i + 1], dir = p.rev ? -1 : 1;
-        const px = p.x + dir * L.wOf(p) / 2, py = p.y;
-        if (p.row === q.row) {                                                      // same row: straight, or a stepped line with sharp corners
-          const qx = q.x - dir * L.wOf(q) / 2, qy = q.y, tail = q.node ? 1 : 0, dy = qy - py, sy = Math.sign(dy);
-          if (Math.abs(dy) < 1) d += (i ? "" : `M${px},${py}`) + ` H${qx - dir * tail}`;
-          else if (Math.abs(dy) < 2 * R) { const k = Math.max(12, Math.abs(qx - px) / 2) * dir; d += (i ? "" : `M${px},${py}`) + ` C${px + k},${py} ${qx - k},${qy} ${qx - dir * tail},${qy}`; }
-          else { const mx = px + dir * Math.min(14, Math.abs(qx - px) / 2); d +=       // branch off close to the source, so it reads as a fork of that wire
-           (i ? "" : `M${px},${py}`) + ` H${mx - dir * R} Q${mx},${py} ${mx},${py + sy * R} V${qy - sy * R} Q${mx},${qy} ${mx + dir * R},${qy} H${qx - dir * tail}`; }
-        } else {                                                                    // next row: round the corner at the end of the row
-          const key = p.row, lane = turns.get(key) || 0; turns.set(key, lane + 1);
-          const lx = dir > 0 ? L.W - 26 + 6 * lane + 4 : 26 - 6 * lane - 4;
-          const qx = q.x + dir * L.wOf(q) / 2, s = dir, qy = q.y;
-          d += (i ? "" : `M${px},${py}`) + ` H${lx - s * R} Q${lx},${py} ${lx},${py + R} V${qy - R} Q${lx},${qy} ${lx - s * R},${qy} H${qx + s}`;
+    // line ends like in the rack rail: every end has its own place on the node's side; lines of the same port(s) share one end
+    const pp = linkPorts(), gslots = new Map(), gcnt = new Map(), GST = 13, PO = 3;
+    const gkey = (lk, side) => { const q = pp.get(lk.a + ">" + lk.b + ">" + lk.kind); return side + "|" + (side === "o" ? lk.a : lk.b) + "|" + (q ? [...(side === "o" ? q.src : q.dst)].sort().join(",") : lk.a + lk.b); };
+    for (const lk of L.links) for (const side of ["o", "i"]) { const k = gkey(lk, side), g2 = side + (side === "o" ? lk.a : lk.b); if (!gslots.has(k)) { gslots.set(k, gcnt.get(g2) || 0); gcnt.set(g2, (gcnt.get(g2) || 0) + 1); } }
+    const gOff = (lk, side) => (gslots.get(gkey(lk, side)) - (gcnt.get(side + (side === "o" ? lk.a : lk.b)) - 1) / 2) * GST;   // each side of a node: its ends spread around the middle
+    const pc = {};
+    const edges = L.links.map((lk) => {
+      const { chain, a, b, kind } = lk, dbl = (g.pairs.get(a + ">" + b + ">" + kind) || 0) > 1, eoA = gOff(lk, "o"), eoB = gOff(lk, "i"), lanes = [];
+      if (dbl) lk.shade = pc[kind] = (pc[kind] ?? -1) + 1;                         // the n-th stereo pair of this kind: its own shade
+      const route = (o) => {                                                       // o = offset of this line inside a stereo pair
+        let d = "", sx, sy0, ex, ey;
+        for (let i = 0; i < chain.length - 1; i++) {
+          const p = chain[i], q = chain[i + 1], dir = p.rev ? -1 : 1, last = i === chain.length - 2;
+          const px = p.x + dir * L.wOf(p) / 2, py = p.y + o + (i === 0 ? eoA : 0), qy = q.y + o + (last ? eoB : 0);
+          if (i === 0) { sx = px; sy0 = py; }
+          if (p.row === q.row) {                                                    // same row: straight, or a stepped line
+            const qx = q.x - dir * L.wOf(q) / 2, tail = q.node ? 1 : 0, dy = qy - py, sy = Math.sign(dy);
+            if (last) { ex = qx; ey = qy; }
+            if (Math.abs(dy) < 1) d += (i ? "" : `M${px},${py}`) + ` H${qx - dir * tail}`;
+            else if (Math.abs(dy) < 2 * R) { const k = Math.max(12, Math.abs(qx - px) / 2) * dir; d += (i ? "" : `M${px},${py}`) + ` C${px + k},${py} ${qx - k},${qy} ${qx - dir * tail},${qy}`; }
+            else { const mx = px + dir * Math.min(14, Math.abs(qx - px) / 2) + o; d +=       // branch off close to the source, so it reads as a fork of that wire
+             (i ? "" : `M${px},${py}`) + ` H${mx - dir * R} Q${mx},${py} ${mx},${py + sy * R} V${qy - sy * R} Q${mx},${qy} ${mx + dir * R},${qy} H${qx - dir * tail}`; }
+          } else {                                                                  // next row: round the corner at the end of the row
+            if (lanes[i] === undefined) { const key = p.row, ln = turns.get(key) || 0; turns.set(key, ln + 1); lanes[i] = ln; }
+            const lx = (dir > 0 ? L.W - 26 + 6 * lanes[i] + 4 : 26 - 6 * lanes[i] - 4) + o;
+            const qx = q.x + dir * L.wOf(q) / 2, s = dir;
+            if (last) { ex = qx; ey = qy; }
+            d += (i ? "" : `M${px},${py}`) + ` H${lx - s * R} Q${lx},${py} ${lx},${py + R} V${qy - R} Q${lx},${qy} ${lx - s * R},${qy} H${qx + s}`;
+          }
         }
+        return { d, sx, sy: sy0, ex, ey };
+      };
+      const tap = g.sinks.has(b) ? " tap" : "";
+      const parts = [];
+      for (const o of dbl ? [-PO, PO] : [0]) {
+        const r = route(o), col = dbl ? `hsl(${RAIL_HUES[kind][lk.shade % 5]} 100% ${lk.shade % 2 ? 62 : 74}%)` : null;
+        const path = sv("path", dbl ? { class: "edge" + tap, style: `stroke:${col}`, d: r.d } : { class: "edge k-" + kind + tap, d: r.d });
+        parts.push(path, sv("circle", { cx: r.sx, cy: r.sy, r: 2.4, class: "gdot k-" + kind, ...(col ? { style: `fill:${col}` } : {}) }), sv("circle", { cx: r.ex, cy: r.ey, r: 2.4, class: "gdot k-" + kind, ...(col ? { style: `fill:${col}` } : {}) }));
+        arrowPaths.push([path, kind, dbl, col]);
       }
-      if ((g.pairs.get(a + ">" + b + ">" + kind) || 0) > 1) {                                   // stereo / several channels: a double line
-        const w = sv("path", { class: "edge dbl k-" + kind, d }), gap = sv("path", { class: "edge gap", d });
-        arrowPaths.push([w, kind, true]);
-        return sv("g", {}, [w, gap]);
-      }
-      const one = sv("path", { class: "edge k-" + kind + (g.sinks.has(b) ? " tap" : ""), d });
-      arrowPaths.push([one, kind, false]);
-      return one;
+      return sv("g", {}, parts);
     });
     const nodes = [];
     for (const r of L.levels) for (const it of r) {
@@ -527,13 +548,11 @@
     const svg = sv("svg", { id: "gsvg", viewBox: `0 0 ${L.W} ${L.H}` }, [
       ...edges, ...nodes]);
     box.appendChild(svg);
-    for (const [pth, kind, dbl] of arrowPaths) {                                                  // the direction arrow sits in the middle of the line
+    for (const [pth, kind, dbl, col] of arrowPaths) {                                             // the direction arrow sits in the middle of every line
       const len = pth.getTotalLength(); if (len < 16) continue;
       const m = pth.getPointAtLength(len / 2), m1 = pth.getPointAtLength(len / 2 - 1), m2 = pth.getPointAtLength(len / 2 + 1);
       const ang = Math.atan2(m2.y - m1.y, m2.x - m1.x) * 180 / Math.PI;
-      if (!dbl) { svg.appendChild(sv("path", { class: "arr k-" + kind, d: "M-5,-5 L5,0 L-5,5 z", transform: `translate(${m.x},${m.y}) rotate(${ang})` })); continue; }
-      for (const o of [-3.5, 3.5])                                                     // stereo: an arrow on each of the two lines
-        svg.appendChild(sv("path", { class: "arr k-" + kind, d: "M-4,-3 L4,0 L-4,3 z", transform: `translate(${m.x},${m.y}) rotate(${ang}) translate(0,${o})` }));
+      svg.appendChild(sv("path", { class: "arr k-" + kind, d: dbl ? "M-3,-2.5 L3,0 L-3,2.5 z" : "M-4,-4 L5,0 L-4,4 z", transform: `translate(${m.x},${m.y}) rotate(${ang})`, ...(col ? { style: `fill:${col}` } : {}) }));
     }
     if (g.loose.length) {
       const l = document.createElement("div"); l.className = "gloose";
