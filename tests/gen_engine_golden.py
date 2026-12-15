@@ -115,6 +115,10 @@ EFFECTS: dict[str, tuple[dict, tuple[int, int]]] = {
         },
         (0, 0),
     ),
+    "urn:bad": (  # a port without a symbol: Effect.model_validate fails, the plugin is not loaded
+        {"uri": "urn:bad", "name": "Bad", "ports": {"audio": {"input": [{"index": 0, "name": "x"}]}}},
+        (100, 100),
+    ),
     "urn:unlisted": (  # installed but not in the whitelist
         {"uri": "urn:unlisted", "name": "Unlisted", "ports": {"audio": _ports(["in"], ["out"])}},
         (100, 100),
@@ -126,6 +130,7 @@ BASE_PLUGINS = [
     {"name": "Stereo", "uri": "urn:stereo"},
     {"name": "Synth", "uri": "urn:synth"},
     {"name": "Dash", "uri": "urn:fx/with-dash#frag"},
+    {"name": "Bad", "uri": "urn:bad"},
 ]
 
 
@@ -502,6 +507,14 @@ def s_unsupported(d):
     d.advance(0.5)
 
 
+def s_bad_effect(d):
+    boot(d, CHAIN3[:1])
+    d.ws(
+        "add /graph/broken urn:bad 400.0 100.0 0.0", 0.2
+    )  # whitelisted, but its /effect/get answer is invalid: no slot, and no removal
+    d.advance(0.5)
+
+
 def s_requests(d):
     boot(d, CHAIN3)
     d.call("request_add_plugin_at", "urn:mono", 1)  # between the first and the second slot
@@ -645,6 +658,7 @@ add("user edits (tripple_track)", config("tripple_track"), s_user_edits)
 add("drag: debounce, unknown label, sub-pixel move", config("hard_bypass"), s_drag_reorder)
 add("cables: cut, extra, resetConnections", config("hard_bypass"), s_user_cuts_cable)
 add("whitelist: not listed is removed, not installed is ignored", config("hard_bypass"), s_unsupported)
+add("invalid /effect/get answer: the plugin is not loaded", config("hard_bypass"), s_bad_effect)
 add("requests: add_at / add / move / remove", config("hard_bypass"), s_requests)
 add("requests (patchbay): no pre-connect, no routing", config("patchbay"), s_requests)
 add("requests (observer): no routing, no normalization", config("hard_bypass"), s_requests, mode="observer")

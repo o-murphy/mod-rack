@@ -9,26 +9,33 @@ ported yet**. The Python code is the reference; the TypeScript tests replay vect
 | Python | TypeScript | Verified by |
 |---|---|---|
 | `rack.GridLayoutManager`, `RoutingManager` (`calculate_chain_connections`, `plan_sync`, `plan_chain`, pairs, join rules) | `routing.ts` | `golden/routing.json` (730 cases) |
-| `schema.config` (`Config`, `parse`, `to_toml`, lookups: by name / uri / category, `is_supported`, `list_categories`) | `config.ts` | `golden/config.json` (26 cases, incl. the lookups) |
+| `schema.config` (`Config`, `parse`, `to_toml`, lookups, lax bool coercion) | `config.ts`, `coerce.ts` | `golden/config.json` (33 cases, incl. the lookups) |
+| `schema.effect` (`Effect` and its parts, validation, defaults) and pydantic's lax int / float / bool / str | `effect.ts`, `coerce.ts` | `golden/schema.json` (every probe value for each type, 40+ effect answers) |
 | `mod_client.WsProtocol.parse`, WS command text, REST request shapes, `_parse_response`, `ws_url`, `download_file` URL | `protocol.ts`, `transport.ts` | `golden/protocol.json` (121 vectors) |
 | `mod_client.WsClient` (`on` with `StateSnapshot` replay, `pong`, `effect_*` over WS), `Client` calls used by the router | `mod-client.ts` | `golden/engine.json` (the TS test runs over the real `createModClient`) |
 | `controls.PortControl`, `parse_control_ports` | `controls.ts` | `golden/controls.json` (6 effects × probes) |
 | `plugin.Plugin` (ports filter / sort, `disable_ports`, control cache, bypass, `param_set`, `bypass`, `load_supported`) | `engine.ts` | `golden/engine.json` |
 | `rack.PluginSlot`, `HardwareSlot`, `Orchestrator`, `Rack` (all handlers, debounce, normalisation, `reconnect_seamless`, `request_*`, `clear`, OBSERVER / MANAGER, whitelist removal) | `engine.ts` | `golden/engine.json` (25 scenarios: commands with times, WS text, final state, order emissions) |
 
-## 2. Differences on purpose
+## 2. Differences that remain
+
+The rule: reproduce Python exactly, because its choices exist to keep the routing from breaking. What is left cannot be done in JS or
+belongs to a later phase.
 
 | What | Python | TypeScript | Why |
 |---|---|---|---|
 | Float text in commands | `f"{1.0}"` → `1.0`; ints stay `1` | `param_set` values are sent as the float repr (`pyFloatStr`); a REST position of a whole number is `220`, not `220.0` | JS cannot tell `1` from `1.0`. MOD parses both. |
-| REST timeout | none (`requests.get` without `timeout`; removing a plugin MOD does not have hangs forever) | `timeoutMs` (15 s), rejects | found on a live MOD; a hang is never wanted |
-| No reconnect after a DNS / SSL error | `WsConnection._is_recoverable` | always reconnects | a browser `WebSocket` does not say why it failed |
-| Threads and locks | WS thread + `threading.Timer` + `RLock` | one event queue (`enqueue`: events run one after another, like the single WS thread) + `Clock` timers; async REST | JS has no threads; same observable order (tested) |
-| `StateSnapshot` identity for events Python leaves unmodelled (`patch_set`, `preset`, `truebypass`, …) | `UnknownEvent`: the whole message | the whole event as JSON | same effect |
-| Config values | pydantic lax mode (`"yes"` → `true`, `1` → bool) | strict types, `ConfigError(path)` | shipped configs do not rely on coercion; documented in `config.ts` |
-| `onAny` | — | extra listener for the UI, no replay | the UI needs every event |
+| No reconnect after a DNS / SSL error | `WsConnection._is_recoverable` | the browser always reconnects | a browser `WebSocket` does not say why it failed. The Node adapter (P4) gets the error cause and will port the rule. |
 | Event listeners | weak references | explicit unsubscribe (`slot.dispose()` when a slot goes) | no GC hook in JS |
-| `Plugin.__init__` validation | `Effect.model_validate` (every port needs `index`, `name`, `symbol`) | only `uri` / `name` are required; a port without `index` sorts oddly instead of failing | the whole pydantic `Effect` model is not ported (see §3) |
+| `onAny` | — | extra listener for the UI, no replay | the UI needs every event |
+| `StateSnapshot` identity of events Python leaves unmodelled | `UnknownEvent`: the whole message | the whole event as JSON | same effect |
+| One event queue | one WS thread | `enqueue`: events one after another; timers run beside it | same model: a handler runs to the end before the next event |
+
+Were differences before and are now ported: the REST timeout (the default is **none**, as `requests`; a caller may set `timeoutMs`),
+pydantic lax coercion of config values (`coerce.ts`; bool takes `0 / 1 / "yes" / "off" / ...`), the whole `Effect` model validation
+(`effect.ts`: a bad `/effect/get` answer throws and the plugin is not loaded), and the **lock** (`threading.RLock`): while
+`reconnect_seamless` applies its plan, `connect` / `disconnect` / position handlers wait, so the cache changes only after the plan
+(checked on the real Python with two threads, and by `web/tests/engine-lock.test.js`).
 
 ## 3. Not ported yet
 
@@ -37,7 +44,6 @@ ported yet**. The Python code is the reference; the TypeScript tests replay vect
 | `Client._get_version` (MOD version from the redirect of `/`, sent as `version=` with `/effect/get`) | `effect_get` | TS defaults to `"0.0.0"`. A browser cannot read a redirect (`opaqueredirect`); the Node adapter (P4) will detect it. MOD answers either way. |
 | `Client.effect_image_size` for non-PNG | `Plugin.size` | TS checks the PNG signature (Python the `Content-Type`); both give `0, 0` for a JPEG |
 | `Client.pedalboard_*`, `snapshot_*`, `banks_*`, `midi_*`, `system_info`, `system_prefs` | nothing in Python (router, service, config_gen) | not needed for parity; the web UI has its own calls where it needs them |
-| `schema.effect` (pydantic `Effect`, `Port`, `Gui`, `Preset`, …) | `Plugin`, `controls` | TS reads the `/effect/get` JSON as is. Port later if a validation difference matters. |
 | `Config.load(path)` (file; missing file → defaults + warning) | service | Node adapter (P4); the browser gets the text from `ConfigSource` |
 | `Plugin.thumbnail` (cached `thumbnail.png`) | `service._serialize_slot` | the UI loads images itself; add with the service port |
 | `service.py` (WS server :9000: `config_get`, `list`, `order`, `param`, `bypass`, `mv`, `config_set`, `plugin_allow/deny/set`, `config_save`; `_set_param` accepts INPUT controls only) | the web UI in `server` mode | P4 (Node adapter) |

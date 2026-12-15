@@ -58,7 +58,7 @@ export interface TransportOptions {
   WebSocketImpl?: typeof WebSocket;
   /** extra request headers (Accept is always sent; a Node router may add a User-Agent) */
   headers?: Record<string, string>;
-  /** a REST call that gets no answer after this long rejects (default 15000; some MOD endpoints never answer, e.g. removing a plugin that is not there) */
+  /** a REST call that gets no answer after this long rejects. Default 0 = wait forever, exactly like Python's `requests` (some MOD endpoints never answer, e.g. removing a plugin that is not there; a caller that cannot afford to hang sets a limit) */
   timeoutMs?: number;
   autoReconnect?: boolean;
   reconnectMs?: number;
@@ -71,7 +71,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   const WS = opts.WebSocketImpl || WebSocket;
   const headers = { Accept: "application/json, text/plain, */*", ...opts.headers };
   const wsUrl = wsUrlFromBase(baseUrl);
-  const timeoutMs = opts.timeoutMs ?? 15000;
+  const timeoutMs = opts.timeoutMs ?? 0;
   const auto = opts.autoReconnect !== false, baseDelay = opts.reconnectMs ?? 2000, maxDelay = opts.maxReconnectMs ?? 30000;
 
   const msgCbs = new Set<(t: string) => void>(), openCbs = new Set<() => void>(), closeCbs = new Set<() => void>();
@@ -85,7 +85,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
 
   async function request(req: RestRequest): Promise<unknown> {
     const init: RequestInit = req.method === "POST" ? { method: "POST", body: req.body, headers: { ...headers, "Content-Type": "text/plain" } } : { headers };
-    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
+    const ctl = new AbortController(), timer = timeoutMs > 0 ? setTimeout(() => ctl.abort(), timeoutMs) : undefined;
     try {
       const r = await doFetch(url(req), { ...init, signal: ctl.signal });
       if (r.status >= 400) return null;
@@ -122,7 +122,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
     baseUrl, wsUrl,
     request,
     async download(u) {
-      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), timeoutMs);
+      const ctl = new AbortController(), timer = timeoutMs > 0 ? setTimeout(() => ctl.abort(), timeoutMs) : undefined;
       try { const r = await doFetch(u, { headers, signal: ctl.signal }); return new Uint8Array(await r.arrayBuffer()); } finally { clearTimeout(timer); }
     },
     send(text) {

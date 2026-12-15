@@ -9,6 +9,7 @@
 //  * No threading.RLock: JS is single-threaded between awaits.
 //  * The config comes in as a parsed `Config` (config.ts); `start()` fetches it from the MODEP file server when it is missing, as __init__ does.
 import { getPluginByUri, getPluginsByCategory, listCategories, parseConfig } from "./config.ts";
+import { validateEffect } from "./effect.ts";
 import type { Config } from "./config.ts";
 import { parseControlPorts } from "./controls.ts";
 import type { PortControl } from "./controls.ts";
@@ -133,6 +134,16 @@ export function createRack(opts: OrchestratorOptions) {
     outputSlot.joinPorts = config.hardware.join_outputs;
   }
 
+  // ---------- the lock (threading.RLock of Python) ----------
+  // Python's WS thread blocks in a handler while another thread holds the lock (e.g. reconnect_seamless applying its plan over REST), so the
+  // cache is updated only after the plan. Here a handler awaits the lock; the sections are the same as the `with self._lock:` blocks.
+  let lockTail: Promise<unknown> = Promise.resolve();
+  const withLock = <T>(fn: () => T | Promise<T>): Promise<T> => {
+    const run = lockTail.then(fn);
+    lockTail = run.then(() => {}, () => {});
+    return run;
+  };
+
   // ---------- event queue (the single WS thread of Python) ----------
 
   let queue: Promise<void> = Promise.resolve();
@@ -143,7 +154,7 @@ export function createRack(opts: OrchestratorOptions) {
 
   // ---------- handlers ----------
 
-  function onLoadingStart() {
+  function onLoadingStart() {          // with lock
     if (!loading) log("■ Reloading detected");
     log("◷ Loading start, initializing...");
     loading = true;
@@ -153,18 +164,18 @@ export function createRack(opts: OrchestratorOptions) {
     connections.clear();
   }
 
-  function onLoadingEnd() {
+  async function onLoadingEnd() {
     log("● Loading end, monitoring...");
-    loading = false;
-    scheduleReorder(true);
+    await withLock(() => { loading = false; });
+    if (!loading) scheduleReorder(true);
   }
 
-  function onResetConnections() {
+  function onResetConnections() {      // with lock
     connections.clear();
     scheduleReorder();
   }
 
-  function onRemoveAll() {
+  function onRemoveAll() {             // with lock
     disposeAll();
     slots.length = 0;
     scheduleReorder();
@@ -201,8 +212,7 @@ export function createRack(opts: OrchestratorOptions) {
   async function loadSupported(uri: string, label: string): Promise<PluginSlot | null> {
     const pc = getPluginByUri(cfg(), uri);
     if (!pc) { log(`[PLUGIN] Plugin not in whitelist, ignoring: ${uri}`); return null; }
-    const effect = (await client.effectGet(uri)) as Record<string, any>;
-    if (!effect || typeof effect !== "object" || typeof effect.uri !== "string" || typeof effect.name !== "string") throw new Error(`bad /effect/get answer for ${uri}`);
+    const effect = validateEffect(await client.effectGet(uri));          // Effect.model_validate: a bad answer throws, the plugin is not loaded (and not removed)
     const size = await client.effectImageSize(uri, "screenshot.png");
     const disabled = new Set(pc.disable_ports);
     const ports = {} as RSlot["ports"];
@@ -245,20 +255,20 @@ export function createRack(opts: OrchestratorOptions) {
       slot.x = ev.x ?? 0;
       slot.y = ev.y ?? 0;
     }
-    slots.push(slot);       // as in Python: an existing slot is appended again (MOD never sends the same label twice)
+    await withLock(() => { slots.push(slot); });       // as in Python: an existing slot is appended again (MOD never sends the same label twice)
     if (!loading) scheduleReorder(true);
   }
 
-  function onPluginRemove(ev: Extract<WsEvent, { type: "remove" }>) {
+  async function onPluginRemove(ev: Extract<WsEvent, { type: "remove" }>) {
     log(`- Plugin: ${ev.label}`);
     const slot = getSlotByLabel(ev.label);
     if (!slot) return;
-    slots.splice(slots.indexOf(slot), 1);
+    await withLock(() => { slots.splice(slots.indexOf(slot), 1); });
     slot.dispose();
     if (!loading) scheduleReorder(true);
   }
 
-  function onConnect(ev: { src: string; dst: string }) {
+  function onConnect(ev: { src: string; dst: string }) {          // with lock
     log(`∞ Connected: ${ev.src} ⇢ ${ev.dst}`);
     const pair = ev.src + " " + ev.dst;
     if (!connections.has(pair)) {
@@ -267,22 +277,24 @@ export function createRack(opts: OrchestratorOptions) {
     }
   }
 
-  function onDisconnect(ev: { src: string; dst: string }) {
+  function onDisconnect(ev: { src: string; dst: string }) {       // with lock
     log(`⊶ Disconnected: ${ev.src} ⥇ ${ev.dst}`);
     connections.delete(ev.src + " " + ev.dst);
     scheduleReconnect();
   }
 
   /** Position change from WebSocket: updates the slot position and reorders the slots by the new coordinates. */
-  function onPositionChange(ev: Extract<WsEvent, { type: "pos" }>) {
+  async function onPositionChange(ev: Extract<WsEvent, { type: "pos" }>) {
     log(`⌖ Pos: ${ev.label}, (${ev.x}, ${ev.y})`);
     const slot = getSlotByLabel(ev.label);
     if (!slot) return;
-    if (isPosChanged(slot, ev.x, ev.y)) {
-      log(`↻ Syncing pos: ${slot.label} to (${ev.x}, ${ev.y})`);
-      slot.x = ev.x;
-      slot.y = ev.y;
-    }
+    await withLock(() => {
+      if (isPosChanged(slot, ev.x, ev.y)) {
+        log(`↻ Syncing pos: ${slot.label} to (${ev.x}, ${ev.y})`);
+        slot.x = ev.x;
+        slot.y = ev.y;
+      }
+    });
     // Skip the reorder during normalization (we are sending, not receiving)
     if (!loading && !normalizing) scheduleReorder();
   }
@@ -290,16 +302,16 @@ export function createRack(opts: OrchestratorOptions) {
   // ---------- subscribe (before connecting, so no initial message is missed) ----------
 
   function subscribe() {
-    client.on("loadingStart", () => { enqueue(onLoadingStart); });
+    client.on("loadingStart", () => { enqueue(() => withLock(onLoadingStart)); });
     client.on("loadingEnd", () => { enqueue(onLoadingEnd); });
     client.on("hwPort", (ev) => { enqueue(() => onHwPortAdd(ev)); });
     client.on("hwPortRemove", (ev) => { enqueue(() => onHwPortRemove(ev)); });
     client.on("add", (ev) => { enqueue(() => onPluginAdd(ev)); });
     client.on("remove", (ev) => { enqueue(() => onPluginRemove(ev)); });
-    client.on("removeAll", () => { enqueue(onRemoveAll); });
-    client.on("connect", (ev) => { enqueue(() => onConnect(ev)); });
-    client.on("disconnect", (ev) => { enqueue(() => onDisconnect(ev)); });
-    client.on("resetConnections", () => { enqueue(onResetConnections); });
+    client.on("removeAll", () => { enqueue(() => withLock(onRemoveAll)); });
+    client.on("connect", (ev) => { enqueue(() => withLock(() => onConnect(ev))); });
+    client.on("disconnect", (ev) => { enqueue(() => withLock(() => onDisconnect(ev))); });
+    client.on("resetConnections", () => { enqueue(() => withLock(onResetConnections)); });
     client.on("pos", (ev) => { enqueue(() => onPositionChange(ev)); });
   }
 
@@ -330,24 +342,29 @@ export function createRack(opts: OrchestratorOptions) {
     } catch (err) {
       log(`⇅ Updating pos: error occured: ${err}`);
     } finally {
-      normalizing = false;
+      await withLock(() => { normalizing = false; });
     }
   }
 
   async function reorderSlotsByPos(forceEmit = false) {
     // sort slots by pos
-    const oldOrder = slots.map((s) => s.label);
-    slots = sortSlots(slots);
-    const newOrder = slots.map((s) => s.label);
+    let oldOrder: string[] = [], newOrder: string[] = [];
+    await withLock(() => {
+      oldOrder = slots.map((s) => s.label);
+      slots = sortSlots(slots);
+      newOrder = slots.map((s) => s.label);
+    });
 
     // then normalize
     await normalizeLayout();
 
     // check order changed
-    if (oldOrder.join("\u0000") !== newOrder.join("\u0000") || forceEmit || (!slots.length && oldOrder.length)) {
-      scheduleReconnect();
-      orderChangedEmit();
-    }
+    await withLock(() => {
+      if (oldOrder.join("\u0000") !== newOrder.join("\u0000") || forceEmit || (!slots.length && oldOrder.length)) {
+        scheduleReconnect();
+        orderChangedEmit();
+      }
+    });
   }
 
   const ms = () => debounceDelay * 1000;
@@ -378,16 +395,18 @@ export function createRack(opts: OrchestratorOptions) {
     if (mode !== "manager") return;
     if (cfg().rack.routing_mode === "patchbay") return;
 
-    log("∿ Calculating connections");
-    // 1. What to connect / disconnect: the "ideal" state of the chain against the Orchestrator cache
-    const plan = planChain(slots, hwSpec(inputSlot), hwSpec(outputSlot), cfg().rack.routing_mode, connections);
-    if (!plan.connect.length && !plan.disconnect.length) return;
+    await withLock(async () => {              // the whole plan is applied under the lock: the events of our own cables wait until it is done
+      log("∿ Calculating connections");
+      // 1. What to connect / disconnect: the "ideal" state of the chain against the Orchestrator cache
+      const plan = planChain(slots, hwSpec(inputSlot), hwSpec(outputSlot), cfg().rack.routing_mode, connections);
+      if (!plan.connect.length && !plan.disconnect.length) return;
 
-    // 2. Apply: connect first, then disconnect (so the signal never drops)
-    log("⧉ Syncing graph");
-    for (const [out, inp] of plan.connect) await client.effectConnect(out, inp);
-    for (const [out, inp] of plan.disconnect) await client.effectDisconnect(out, inp);
-    log("∿ Routing done");
+      // 2. Apply: connect first, then disconnect (so the signal never drops)
+      log("⧉ Syncing graph");
+      for (const [out, inp] of plan.connect) await client.effectConnect(out, inp);
+      for (const [out, inp] of plan.disconnect) await client.effectDisconnect(out, inp);
+      log("∿ Routing done");
+    });
   }
 
   const audioOf = (s: PluginSlot | HardwareSlot) =>
@@ -402,8 +421,8 @@ export function createRack(opts: OrchestratorOptions) {
     for (const [out, inp] of connectionPairs(b.ins, a.outs, b.joinIn, a.joinOut)) await client.effectConnect(out, inp);
   }
 
-  /** Remove all active connections based on the current cache. */
-  async function disconnectEverything() {
+  /** Remove all active connections based on the current cache (the caller holds the lock: RLock in Python). */
+  async function disconnectEverythingLocked() {
     if (cfg().rack.routing_mode === "patchbay") return;
     if (!connections.size) return;
     log(`[ORCHESTRATOR] Disconnecting everything: ${connections.size} connections`);
@@ -414,16 +433,20 @@ export function createRack(opts: OrchestratorOptions) {
     }
   }
 
+  const disconnectEverything = () => withLock(disconnectEverythingLocked);
+
   /** Request the removal of all plugins safely. */
-  async function clear() {
-    if (!slots.length) return;
-    log("⌫ Clearing Rack");
-    // Disconnect all cables at once to avoid crackling when reconnecting neighbors that will also disappear
-    await disconnectEverything();
-    // Remove plugins: the direct client call, without the "neighbor" logic of requestRemovePlugin
-    for (const label of slots.map((s) => s.label)) await client.effectRemove(label);
-    await client.reset();
-    // WS events will come and trigger the reorder themselves.
+  function clear(): Promise<void> {
+    return withLock(async () => {
+      if (!slots.length) return;
+      log("⌫ Clearing Rack");
+      // Disconnect all cables at once to avoid crackling when reconnecting neighbors that will also disappear
+      await disconnectEverythingLocked();
+      // Remove plugins: the direct client call, without the "neighbor" logic of requestRemovePlugin
+      for (const label of slots.map((s) => s.label)) await client.effectRemove(label);
+      await client.reset();
+      // WS events will come and trigger the reorder themselves.
+    });
   }
 
   // ---------- Rack: the request API (initiation without local changes) ----------
@@ -536,6 +559,7 @@ export function createRack(opts: OrchestratorOptions) {
     getSlotByLabel,
     // routing
     reconnectSeamless,
+    disconnectEverything,
     clear,
     // Rack
     requestAddPlugin,

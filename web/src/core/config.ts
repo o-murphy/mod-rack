@@ -2,9 +2,10 @@
 // Python is the reference: tests/gen_config_golden.py writes vectors from the real classes, web/tests/config.test.js replays them.
 // DOM-free: it runs in the browser and in Node alike.
 //
-// Differences from pydantic, on purpose: values must already have the right type (pydantic's lax mode would turn "yes" into true or 1 into a bool);
-// unknown keys are ignored (like pydantic's default), which is how the `[server]` table and per-plugin `brand` are tolerated.
+// Values are coerced like pydantic's lax mode (coerce.ts): a bool field takes 0 / 1 and "yes" / "no" / "on" / "off" / "true" / ... too; a str field takes only a
+// string. Unknown keys are ignored (like pydantic's default), which is how the `[server]` table and per-plugin `brand` are tolerated.
 import { parse } from "smol-toml";
+import { coerceBool } from "./coerce.ts";
 
 export const ROUTING_MODES = ["linear", "hard_bypass", "tripple_track", "patchbay"] as const;
 export type RoutingMode = (typeof ROUTING_MODES)[number];
@@ -32,8 +33,9 @@ function str(o: Obj, key: string, path: string, dflt?: string): string {
 function bool(o: Obj, key: string, path: string, dflt: boolean): boolean {
   const v = o[key];
   if (v === undefined) return dflt;
-  if (typeof v !== "boolean") throw new ConfigError(`${path}${key}`, "must be a boolean");
-  return v;
+  const b = coerceBool(v);
+  if (b === undefined) throw new ConfigError(`${path}${key}`, "must be a boolean");
+  return b;
 }
 function strings(o: Obj, key: string, path: string): string[] {
   const v = o[key];

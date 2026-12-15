@@ -60,6 +60,13 @@ TEXTS: list[tuple[str, str]] = [
     ("invalid: plugins is not a list", "plugins = 3\n"),
     ("invalid: rack is not a table", "rack = 3\n"),
     ("invalid: join_inputs is a list", PLUGIN + "join_inputs = []\n"),
+    ("lax bool: yes / no words", PLUGIN + 'join_inputs = "YES"\njoin_outputs = "off"\n'),
+    ("lax bool: 1 and 0", PLUGIN + "join_inputs = 1\njoin_outputs = 0\n"),
+    ("lax bool: 1.0", PLUGIN + "join_inputs = 1.0\n"),
+    ("lax bool in hardware and rack", '[hardware]\njoin_inputs = "on"\n[rack]\nfilter_gui_controls = "no"\n'),
+    ("invalid: bool is 2", PLUGIN + "join_inputs = 2\n"),
+    ("invalid: bool is a word", PLUGIN + 'join_outputs = "maybe"\n'),
+    ("invalid: bool is padded", PLUGIN + 'join_outputs = " true"\n'),
     ("invalid: category holds a number", PLUGIN + "category = [1]\n"),
     ("broken toml", "[rack\n"),
 ]
