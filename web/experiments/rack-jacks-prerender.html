@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Rack · Jacks prerender (mod-rack)</title>
-<meta name="claude:search" content="Mobile prerender of a studio-rack plugin chain with a Rack / Jacks toggle. In Rack view the faceplates sit tight with the link rail on the right. In Jacks view the faceplates spread apart and show IN and OUT jacks; tap an output, then an input to patch a cable. Outputs only connect to inputs. Dark steel rack look with screws, colour strips and LED bypass buttons.">
+<title>Rack · Jacks prerender v3 (mod-rack)</title>
+<meta name="claude:search" content="Mobile prerender of a studio-rack plugin chain with a Rack / Jacks toggle. In Rack view the faceplates sit tight with the link rail on the right. In Jacks view the faceplates spread apart and show IN and OUT jacks; tap an output, then an input to patch a cable. Outputs only connect to inputs. In Rack view the faceplates expand to show knobs (Auto-collapse, Keep open or Popups); Jacks view keeps everything collapsed. Dark steel rack look with screws, colour strips and LED bypass buttons.">
 <style>
   :root{--bg:#111;--fg:#eee;--dim:#888;--accent:#f0a030;--jack:44px}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;overflow-x:hidden}
-  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(var(--ftr,60px) + 24px)}
+  body.popup-open{overflow:hidden}
   header{position:sticky;top:0;z-index:20;background:#181818;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;gap:10px;align-items:center}
   header b{font-size:15px;letter-spacing:.04em}
   #status{flex:1;min-width:0;font-size:12px;color:var(--dim);line-height:1.25;text-align:right}
@@ -61,6 +62,29 @@
   .bypass.off{color:#8e939b;background:linear-gradient(180deg,#2a2d31,#202225);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
   .bypass.off::before{background:#5b1c18;box-shadow:inset 0 1px 1px rgba(0,0,0,.7)}
 
+  /* ===== expandable faceplate: IN row, head, params, OUT row (jacks stay on the card edges) ===== */
+  .chev{color:#9ca2ab;font-size:14px;transition:transform .25s;flex:0 0 auto}
+  .slot.open .chev{transform:rotate(180deg)}
+  .head{cursor:pointer}
+  .popclose{display:none;min-height:0;padding:6px 10px;font-size:14px}
+  .params{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s;background:linear-gradient(180deg,#1b1c1f,#141518);box-shadow:inset 0 3px 6px rgba(0,0,0,.55)}
+  .params>.inner{overflow:hidden;min-height:0}
+  .params .pad{padding:12px 14px 14px;border-top:1px solid #000}
+  .slot.open .params,.slot.popup .params{grid-template-rows:1fr}
+  .knobs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 6px}
+  .knob{display:flex;flex-direction:column;align-items:center;gap:4px;touch-action:none}
+  .dial{position:relative;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5a606a,#2b2e34 70%);border:1px solid #000;box-shadow:0 2px 3px #000a,inset 0 1px 0 #fff2;cursor:ns-resize;touch-action:none}
+  .dial::after{content:"";position:absolute;left:50%;top:5px;width:3px;height:15px;margin-left:-1.5px;border-radius:2px;background:#eceef1;transform-origin:50% 19px;transform:rotate(var(--a,0deg))}
+  .knob .kn{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#9ca2ab}
+  .knob .kv{font-size:11px;color:#dfe3e8;font-variant-numeric:tabular-nums}
+  .slot.popup{position:fixed;left:0;right:0;top:var(--hdr,50px);bottom:var(--ftr,60px);z-index:25;margin:0!important;overflow:auto;border-radius:0;max-height:none!important}
+  .slot.popup .head{position:sticky;top:0;z-index:1;background:#32353b}
+  .slot.popup .jrow{display:none}
+  .slot.popup .popclose{display:block}
+  .slot.popup .chev,.slot.popup .idx{display:none}
+  body.jacks .chev{display:none}
+  body.jacks .head{cursor:default}
+
   /* ===== Jacks mode: IN row above the header, OUT row below ===== */
   .jrow{display:flex;align-items:center;gap:10px;padding:0 26px 0 22px;max-height:0;opacity:0;overflow:hidden;transition:max-height .3s, opacity .3s, padding .3s}
   body.jacks .jrow{max-height:64px;opacity:1;padding-top:8px;padding-bottom:8px}
@@ -81,17 +105,18 @@
   .picking .jack.valid{box-shadow:0 0 0 3px #2d3035,0 0 0 5px #3b9eff;animation:pulse 1s ease-in-out infinite}
   @keyframes pulse{50%{box-shadow:0 0 0 3px #2d3035,0 0 0 8px #3b9eff66}}
 
-  footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#181818;border-top:1px solid #000;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center}
+  footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#181818;border-top:1px solid #000;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   footer button{padding:9px 10px;font-size:12.5px}
   .seg{display:flex;border:1px solid #333;border-radius:8px;overflow:hidden}
   .seg button{border:0;border-radius:0;background:#222;color:#bbb}
   .seg button.on{background:#8d98a6;color:#0b0c0e}
   #modebtn[data-m=patchbay]{background:var(--accent);color:#1a1200}
-  #selbar{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom));z-index:31;display:none;gap:10px;align-items:center;padding:10px 12px;background:#0f1114f2;border-top:1px solid #000;border-bottom:1px solid #000}
+  #openbtn[data-m=accordion]{background:#f0a030;color:#1a1200} #openbtn[data-m=multi]{background:#2fa84f;color:#04210f} #openbtn[data-m=popups]{background:#b388ff;color:#1a0b3a}
+  #selbar{position:fixed;left:0;right:0;bottom:var(--ftr,60px);z-index:31;display:none;gap:10px;align-items:center;padding:10px 12px;background:#0f1114f2;border-top:1px solid #000;border-bottom:1px solid #000}
   #selbar.on{display:flex}
   #selbar .txt{flex:1;min-width:0;font-size:13px}
   #selbar .danger{background:#7a2a2f}
-  #toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:40;background:#000d;color:#fff;border-radius:18px;padding:9px 14px;font-size:13px;pointer-events:none;transition:.2s;max-width:90vw;text-align:center}
+  #toast{position:fixed;left:50%;bottom:calc(var(--ftr,60px) + 16px);transform:translate(-50%,20px);opacity:0;z-index:40;background:#000d;color:#fff;border-radius:18px;padding:9px 14px;font-size:13px;pointer-events:none;transition:.2s;max-width:90vw;text-align:center}
   #toast.on{opacity:1;transform:translate(-50%,0)}
 </style></head><body>
 <header><b>mod-rack</b><div id="status"></div></header>
@@ -99,6 +124,7 @@
 <div id="selbar"><div class="txt" id="selTxt"></div><button id="keep">Keep</button><button class="danger" id="del">Disconnect</button></div>
 <footer>
   <div class="seg"><button id="mRack" class="on">Rack</button><button id="mJacks">Jacks</button></div>
+  <button id="openbtn" data-m="accordion" title="How a faceplate opens: Auto-collapse / Keep open / Popups">Auto-collapse</button>
   <button id="modebtn" data-m="patchbay" title="routing_mode of the router: patchbay = you edit the cables, slots = the router owns them">patchbay</button>
   <button id="auto">Auto</button><button id="clear">Clear</button>
 </footer>
@@ -112,12 +138,12 @@ const wrap = $("wrap"), chain = $("chain"), cab = $("cab");
 const A = (n) => ({ n, k: "audio" }), M = (n = "MIDI") => ({ n, k: "midi" }), C = (n = "CV") => ({ n, k: "cv" });
 const plugins = [
   { hw: true, name: "Audio in", sub: "hardware", ins: [], outs: [A("1"), A("2"), M()] },
-  { name: "LFO", sub: "control", ins: [], outs: [C("LFO")], h: 300, ini: "LF" },
-  { name: "DS1", sub: "distortion", ins: [A("M"), C("DRV")], outs: [A("M")], h: 8, ini: "DS" },
-  { name: "Triple chorus", sub: "modulator", ins: [A("M")], outs: [A("L"), A("R")], joinOut: true, h: 172, ini: "TC" },
-  { name: "Arp", sub: "midi", ins: [M()], outs: [M()], h: 100, ini: "AR" },
-  { name: "MVerb", sub: "reverb", ins: [A("L"), A("R")], outs: [A("L"), A("R")], h: 210, ini: "MV" },
-  { name: "Quad mixer", sub: "utility", ins: [A("1"), A("2"), A("3"), A("4")], outs: [A("L"), A("R")], h: 48, ini: "QM" },
+  { name: "LFO", sub: "control", ins: [], outs: [C("LFO")], h: 300, ini: "LF", params: [["Rate", .4], ["Depth", .6], ["Phase", .2], ["Shape", .8]] },
+  { name: "DS1", sub: "distortion", ins: [A("M"), C("DRV")], outs: [A("M")], h: 8, ini: "DS", params: [["Drive", .55], ["Tone", .4], ["Level", .7], ["Mix", 1]] },
+  { name: "Triple chorus", sub: "modulator", ins: [A("M")], outs: [A("L"), A("R")], joinOut: true, h: 172, ini: "TC", params: [["Rate", .3], ["Depth", .5], ["Delay", .35], ["Mix", .6], ["Spread", .8], ["Feedback", .2]] },
+  { name: "Arp", sub: "midi", ins: [M()], outs: [M()], h: 100, ini: "AR", params: [["Rate", .5], ["Octaves", .3], ["Gate", .7], ["Swing", .1]] },
+  { name: "MVerb", sub: "reverb", ins: [A("L"), A("R")], outs: [A("L"), A("R")], h: 210, ini: "MV", params: [["Damp", .45], ["Density", .6], ["Size", .75], ["Mix", .3], ["Gain", .5], ["Bandwidth", .85], ["Early", .4], ["Decay", .55]] },
+  { name: "Quad mixer", sub: "utility", ins: [A("1"), A("2"), A("3"), A("4")], outs: [A("L"), A("R")], h: 48, ini: "QM", params: [["Ch 1", .8], ["Ch 2", .8], ["Ch 3", .5], ["Ch 4", .5], ["Master", .7]] },
   { hw: true, name: "Audio out", sub: "hardware", ins: [A("1"), A("2"), M()], outs: [] },
 ];
 const KIND_COL = { audio: "#b388ff", midi: "#4fc3f7", cv: "#ffd54f" };
@@ -130,6 +156,8 @@ const cableColor = (c) => { const k = kindOfCable(c); return k === "audio" ? col
 
 let cables = [], nextId = 1, sel = null, selCable = null;
 let mode = "rack", router = "patchbay";
+let openMode = "accordion", openSet = new Set(), popupP = null;          // as in the client: Auto-collapse / Keep open / Popups
+const OPEN_LABEL = { accordion: "Auto-collapse", multi: "Keep open", popups: "Popups" };
 
 // ---------- default routing: port of RoutingManager (rack.py), audio only ----------
 function groupedPairs(nOut, nIn) { const r = []; if (nOut >= nIn) for (let o = 0; o < nOut; o++) r.push([o, Math.floor(o * nIn / nOut)]); else for (let i = 0; i < nIn; i++) r.push([Math.floor(i * nOut / nIn), i]); return r; }
@@ -164,8 +192,9 @@ function build() {
   chain.innerHTML = plugins.map((pl, p) => {
     const head = pl.hw
       ? `<div class="head"><div class="name"><div class="lbl">${pl.name}</div><div class="sub">${pl.sub}</div></div></div>`
-      : `<div class="head"><span class="idx">${++n}</span><span class="thumb"><i>${pl.ini}</i></span><div class="name"><div class="lbl">${pl.name}</div><div class="sub">${pl.sub}</div></div><button class="bypass" data-p="${p}">ON</button></div>`;
-    return `<div class="slot${pl.hw ? " hw" : ""}" data-p="${p}" style="--h:${pl.h ?? 0};--s:${pl.hw ? 0 : 60}">${jacksRow(p, "in")}${head}${jacksRow(p, "out")}</div>`;
+      : `<div class="head"><span class="idx">${++n}</span><span class="thumb"><i>${pl.ini}</i></span><div class="name"><div class="lbl">${pl.name}</div><div class="sub">${pl.sub}</div></div><span class="chev">▾</span><button class="bypass" data-p="${p}">ON</button><button class="popclose">✕</button></div>`;
+    const params = pl.hw ? "" : `<div class="params"><div class="inner"><div class="pad"><div class="knobs">${pl.params.map(([n, v]) => `<div class="knob" data-v="${v}" style="--a:${v * 270 - 135}deg"><div class="dial"></div><div class="kn">${n}</div><div class="kv">${Math.round(v * 100)}%</div></div>`).join("")}</div></div></div></div>`;
+    return `<div class="slot${pl.hw ? " hw" : ""}" data-p="${p}" style="--h:${pl.h ?? 0};--s:${pl.hw ? 0 : 60}">${jacksRow(p, "in")}${head}${params}${jacksRow(p, "out")}</div>`;
   }).join("");
 }
 const slotEl = (p) => chain.querySelector(`.slot[data-p="${p}"]`);
@@ -241,7 +270,7 @@ function drawCables() {
   }
   cab.setAttribute("width", wrap.clientWidth); cab.setAttribute("height", chain.offsetHeight); cab.replaceChildren(...out);
 }
-function draw() { if (mode === "jacks") drawCables(); else drawRail(); }
+function draw() { cab.style.display = popupP !== null ? "none" : ""; if (popupP !== null) return; if (mode === "jacks") drawCables(); else drawRail(); }
 
 // ---------- state -> DOM ----------
 function render() {
@@ -249,6 +278,9 @@ function render() {
   document.body.classList.toggle("picking", !!sel);
   $("mRack").classList.toggle("on", mode === "rack"); $("mJacks").classList.toggle("on", mode === "jacks");
   $("modebtn").dataset.m = router; $("modebtn").textContent = router;
+  $("openbtn").dataset.m = openMode; $("openbtn").textContent = OPEN_LABEL[openMode]; $("openbtn").style.display = mode === "rack" ? "" : "none";
+  document.body.classList.toggle("popup-open", popupP !== null);
+  chain.querySelectorAll(".slot").forEach((el) => { const p = +el.dataset.p; el.classList.toggle("open", openSet.has(p) && popupP === null); el.classList.toggle("popup", popupP === p); });
   $("auto").style.display = $("clear").style.display = router === "patchbay" ? "" : "none";
   chain.querySelectorAll(".jack").forEach((j) => {
     const p = +j.dataset.p, i = +j.dataset.i, d = j.dataset.kind, k = j.dataset.k;
@@ -260,20 +292,30 @@ function render() {
   });
   const bar = $("selbar");
   if (selCable) { const c = cables.find((x) => x.id === selCable); bar.classList.add("on"); $("selTxt").innerHTML = `<b>${nm(c.from.p, "out", c.from.i)}</b> → <b>${nm(c.to.p, "in", c.to.i)}</b>`; } else bar.classList.remove("on");
-  $("status").innerHTML = sel ? `<b>${nm(sel.p, sel.d, sel.i)}</b>: tap a highlighted <b>${sel.d === "out" ? "IN" : "OUT"}</b>`
+  $("status").innerHTML = popupP !== null ? `<b>${plugins[popupP].name}</b> · popup (tap the header or ✕ to close)` : sel ? `<b>${nm(sel.p, sel.d, sel.i)}</b>: tap a highlighted <b>${sel.d === "out" ? "IN" : "OUT"}</b>`
     : mode === "jacks" ? (router === "patchbay" ? "Tap an <b>OUT</b> and an <b>IN</b> (either first) · tap a cable to remove" : "Read-only · the router owns the cables")
-    : `${cables.length} links · rail on the right`;
+    : `${cables.length} links · rail on the right${openMode === "popups" ? " · header opens a popup" : ""}`;
   draw();
 }
 let toastT; function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 1800); }
 
 // the faceplates move while they spread / close: keep the lines glued to them for the length of the transition
 function animateDraw(ms = 480) { const t0 = performance.now(); (function f() { draw(); if (performance.now() - t0 < ms) requestAnimationFrame(f); })(); }
-function setMode(m) { mode = m; sel = null; selCable = null; render(); animateDraw(); }
+function setMode(m) { mode = m; popupP = null; if (m === "jacks") openSet.clear(); sel = null; selCable = null; render(); animateDraw(); }
 
 // ---------- interaction ----------
 chain.addEventListener("click", (e) => {
   const by = e.target.closest(".bypass"); if (by) { by.classList.toggle("off"); by.textContent = by.classList.contains("off") ? "BYP" : "ON"; return; }
+  if (e.target.closest(".popclose")) { popupP = null; render(); return; }
+  const hd = e.target.closest(".head");
+  if (hd) {
+    const p = +hd.parentElement.dataset.p; if (plugins[p].hw) return;
+    if (mode === "jacks") return toast("Jacks keeps everything collapsed: switch to Rack to open a plugin");
+    if (openMode === "popups") popupP = popupP === p ? null : p;
+    else if (openMode === "accordion") { if (openSet.has(p)) openSet.delete(p); else { openSet.clear(); openSet.add(p); } }
+    else { if (openSet.has(p)) openSet.delete(p); else openSet.add(p); }
+    sel = null; selCable = null; render(); animateDraw(); return;
+  }
   const j = e.target.closest(".jack");
   if (!j) { if (sel || selCable) { sel = null; selCable = null; render(); } return; }
   if (router !== "patchbay") return toast("Read-only: the router owns the cables (routing_mode = slots)");
@@ -296,7 +338,22 @@ $("mRack").onclick = () => setMode("rack"); $("mJacks").onclick = () => setMode(
 $("modebtn").onclick = () => { router = router === "patchbay" ? "slots" : "patchbay"; if (router === "slots") { auto(); toast("Slots: the router recalculated the cables"); } else render(); };
 $("auto").onclick = () => { auto(); toast("Router default (RoutingManager rules)"); };
 $("clear").onclick = () => { cables = []; sel = null; selCable = null; render(); };
-addEventListener("resize", draw);
+$("openbtn").onclick = () => {
+  openMode = { accordion: "multi", multi: "popups", popups: "accordion" }[openMode];
+  popupP = null;
+  if (openMode === "popups") openSet.clear();
+  else if (openMode === "accordion" && openSet.size > 1) { const last = [...openSet].pop(); openSet.clear(); openSet.add(last); }
+  render(); animateDraw();
+};
+// knobs: drag up / down (placeholder values, like the client's generic controls)
+let knobDrag = null;
+chain.addEventListener("pointerdown", (e) => { const d = e.target.closest(".dial"); if (!d) return; const k = d.closest(".knob"); knobDrag = { k, y: e.clientY, v: +k.dataset.v }; d.setPointerCapture(e.pointerId); e.preventDefault(); });
+chain.addEventListener("pointermove", (e) => { if (!knobDrag) return; const v = Math.max(0, Math.min(1, knobDrag.v + (knobDrag.y - e.clientY) / 160)); knobDrag.k.dataset.v = v; knobDrag.k.style.setProperty("--a", (v * 270 - 135) + "deg"); knobDrag.k.querySelector(".kv").textContent = Math.round(v * 100) + "%"; });
+chain.addEventListener("pointerup", () => { knobDrag = null; });
+const setVars = () => { document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px"); document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px"); };
+new ResizeObserver(() => { setVars(); draw(); }).observe(document.querySelector("footer"));
+setVars();
+addEventListener("resize", () => { setVars(); draw(); });
 
 build(); auto();
 </script></body></html>
