@@ -7,6 +7,12 @@ export default [{
   plugins: { "@typescript-eslint": tseslint.plugin },
 },
 {
+  // src/core must stay DOM-free so it can run in Node / Bun / Deno too (docs/client-router-design.md): no browser-only globals
+  files: ["src/core/**/*.ts"],
+  rules: { "no-restricted-globals": ["error", ...["document", "window", "location", "localStorage", "sessionStorage", "navigator", "requestAnimationFrame",
+    "ResizeObserver", "Image", "getComputedStyle", "alert", "confirm", "prompt", "matchMedia"].map((name) => ({ name, message: "src/core is DOM-free" }))] },
+},
+{
   files: ["src/**/*.js"],
   languageOptions: { ecmaVersion: 2022, sourceType: "module",
     globals: { document: "readonly", window: "readonly", location: "readonly", localStorage: "readonly", sessionStorage: "readonly", navigator: "readonly",
