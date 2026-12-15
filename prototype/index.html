@@ -144,10 +144,14 @@
   #gsvg .node { cursor:pointer; }
   #gsvg .node rect { fill:var(--card); stroke:rgba(255,255,255,0.28); stroke-width:1.2; }
   #gsvg .node.sink rect { stroke-dasharray:6 4; }
+  #gsvg .node.bare rect { fill:transparent; stroke:none; }                  /* thumbnails without a container */
+  #gsvg .node.bare.sink rect { stroke:rgba(255,255,255,0.35); stroke-width:1.2; stroke-dasharray:6 4; }
   #gsvg .node.io { cursor:default; } #gsvg .node.io rect { fill:#151515; stroke:var(--wire); stroke-width:2; }
   #gsvg text { fill:#eee; font-size:12px; text-anchor:middle; pointer-events:none; font-family:system-ui,sans-serif; }
   #gsvg .node.io text { fill:#cfcfcf; font-size:11px; }
   #gsvg .node.byp { opacity:0.5; } #gsvg .node.byp text { text-decoration:line-through; }
+  #gsvg .node rect.bypmark, #gsvg .node.bare rect.bypmark { fill:none; stroke:#ef4444; stroke-width:1.5; stroke-dasharray:5 3; }
+  #gsvg .node.byp image { opacity:1; filter:grayscale(1) brightness(.4); } #gsvg .node.bare.byp { opacity:1; }
   #gsvg .spr { fill:#7ab8ff; font-size:13px; text-anchor:start; }
   #gsvg .mix { fill:#f0a030; font-size:12px; text-anchor:end; }
   .gloose { margin-top:10px; } .gloose-t { font-size:12px; color:var(--sub); margin-bottom:6px; }
@@ -343,9 +347,11 @@
       const down = sweep % 2 === 0;
       (down ? levels.slice(1) : levels.slice(0, -1).reverse()).forEach((r) => { r.sort((x, y) => bary(x, down ? "up" : "down") - bary(y, down ? "up" : "down")); index(); });
     }
-    const NW = 104, NH = 38, IO = 38, DH = 12, GAP = 30, VG = 8, ROWG = 14, MARGIN = 30;
+    const NW = GTHUMBS ? 92 : 104, NH = GTHUMBS ? 58 : 38, IO = NH, DH = 12, GAP = 30, VG = 8, ROWG = 14, MARGIN = 30;
     const ioW = (id) => Math.max(IO, ioLabel(id).length * 6.6 + 16);
-    const wOf = (it) => !it.node ? 10 : IO_NAMES.has(it.node) ? ioW(it.node) : NW;
+    // with thumbnails a node is as wide as its picture (so the wires touch the picture, not an invisible box)
+    const thumbW = (id) => { const c = cards.get(id), a = c && c.img && c.img.naturalWidth ? c.img.naturalWidth / c.img.naturalHeight : 1.5; return Math.min(NW, Math.round((NH - 6) * a) + 6); };
+    const wOf = (it) => !it.node ? 10 : IO_NAMES.has(it.node) ? ioW(it.node) : GTHUMBS && st.slots.has(it.node) ? thumbW(it.node) : NW;
     const hOf = (it) => !it.node ? DH : IO_NAMES.has(it.node) ? IO : NH;
     const usable = Math.max(NW, boxW) - 2 * MARGIN;
     const per = Math.max(1, Math.floor((usable + GAP) / (NW + GAP)));
@@ -359,8 +365,9 @@
       let yy = rowY[r];                                                           // every level starts on the row's top line: one grid
       lv.forEach((it) => { it.x = cx; it.y = yy + hOf(it) / 2; it.row = r; it.rev = rev; yy += hOf(it) + VG; });
     });
-    return { levels, links, W, H: y - ROWG + 8, NW, NH, wOf, hOf, per, ioW };
+    return { levels, links, W, H: y - ROWG + 8, NW, NH, wOf, hOf, per, ioW, IO, wOf };
   }
+  const GTHUMBS = new URLSearchParams(location.search).get("gthumbs") !== "0";   // TEMP experiment: plugin thumbnails instead of name blocks in the graph (?gthumbs=0 = off)
   const SVGNS = "http://www.w3.org/2000/svg";
   const sv = (tag, attrs = {}, kids = []) => { const e = document.createElementNS(SVGNS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); kids.forEach((c) => c && e.appendChild(c)); return e; };
   const wrap2 = (s, n = 15) => {                                                   // up to two lines
@@ -409,8 +416,8 @@
     const nodes = [];
     for (const r of L.levels) for (const it of r) {
       if (!it.node) continue;
-      const id = it.node, slot = st.slots.get(id), io = IO_NAMES.has(id);
-      const cls = "node" + (io ? " io k-" + kindOfIO(id) : "") + (slot && slot.bypassed ? " byp" : "") + (g.sinks.has(id) ? " sink" : "");
+      const id = it.node, slot = st.slots.get(id), io = IO_NAMES.has(id), nw = L.wOf(it);
+      const cls = "node" + (io ? " io k-" + kindOfIO(id) : "") + (slot && slot.bypassed ? " byp" : "") + (g.sinks.has(id) ? " sink" : "") + (GTHUMBS && slot && !io ? " bare" : "");
       const n = sv("g", { class: cls, transform: `translate(${it.x},${it.y})` });
       if (io) {
         const w = L.ioW(id);
@@ -420,12 +427,16 @@
       }
       else {
         const tint = slot && st.colors.get(slot.uri);
-        n.appendChild(sv("rect", { x: -NW / 2, y: -NH / 2, width: NW, height: NH, rx: 10, ...(tint ? { style: `fill:${tint}` } : {}) }));
-        const lines = wrap2((slot && (slot.name || slot.label)) || id);
-        lines.forEach((s, i) => { const tx = sv("text", { y: lines.length === 1 ? 4 : i * 14 - 2 }); tx.textContent = s; n.appendChild(tx); });
-        if (g.mixed.has(id)) { const m = sv("text", { class: "mix", x: NW / 2 - 6, y: -NH / 2 + 13 }); m.textContent = "Σ"; n.appendChild(m); }
-        if (g.spread.has(id)) { const m = sv("text", { class: "spr", x: -NW / 2 + 6, y: -NH / 2 + 13 }); m.textContent = "⇉"; n.appendChild(m); }
-        n.appendChild(sv("title")).textContent = id + (g.mixed.has(id) ? " — кілька джерел в одному вході (суміш)" : "") + (g.spread.has(id) ? " — один сигнал розведено на кілька входів" : "");
+        n.appendChild(sv("rect", { x: -nw / 2, y: -NH / 2, width: nw, height: NH, rx: 10, ...(tint && !GTHUMBS ? { style: `fill:${tint}` } : {}) }));
+        if (GTHUMBS && slot) n.appendChild(sv("image", { href: effectImageUrl(slot.uri), x: -nw / 2 + 3, y: -NH / 2 + 3, width: nw - 6, height: NH - 6, preserveAspectRatio: "xMidYMid meet" }));
+        else {
+          const lines = wrap2((slot && (slot.name || slot.label)) || id);
+          lines.forEach((s, i) => { const tx = sv("text", { y: lines.length === 1 ? 4 : i * 14 - 2 }); tx.textContent = s; n.appendChild(tx); });
+        }
+        if (slot && slot.bypassed) n.appendChild(sv("rect", { class: "bypmark", x: -nw / 2, y: -NH / 2, width: nw, height: NH, rx: 10 }));
+        if (g.mixed.has(id)) { const m = sv("text", { class: "mix", x: nw / 2 - 6, y: -NH / 2 + 13 }); m.textContent = "Σ"; n.appendChild(m); }
+        if (g.spread.has(id)) { const m = sv("text", { class: "spr", x: -nw / 2 + 6, y: -NH / 2 + 13 }); m.textContent = "⇉"; n.appendChild(m); }
+        n.appendChild(sv("title")).textContent = ((slot && (slot.name || slot.label)) || id) + (g.mixed.has(id) ? " — кілька джерел в одному вході (суміш)" : "") + (g.spread.has(id) ? " — один сигнал розведено на кілька входів" : "");
         n.addEventListener("click", () => { setGraph(false); const card = cards.get(id); if (card) card.el.scrollIntoView({ block: "start", behavior: "smooth" }); });
       }
       nodes.push(n);
