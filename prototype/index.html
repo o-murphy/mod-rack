@@ -1997,7 +1997,12 @@
     const valid = presetList.filter((p) => p.valid !== false);
     if (!valid.length) list.appendChild(mk("div", "ttl", "No presets"));
     const run = async (what, params) => {
-      try { const r = await presetCall(what, slot.label, params); if (r === false || (r && r.ok === false)) log(`preset ${what}: refused`); }
+      try {
+        const r = await presetCall(what, slot.label, params);
+        if (r === false || (r && r.ok === false)) log(`preset ${what}: refused`);
+        else if ((what === "save_new" || what === "save_replace") && r && r.uri) slot.preset = r.uri;     // like the official UI: the saved preset becomes the current one (its uri can change)
+        else if (what === "delete") slot.preset = "";
+      }
       catch (e) { log(`preset ${what} failed: ${e.message || e}`); }
       try { presetList = (await effectGet(slot.uri)).presets || []; } catch (e) { /* keep the old list */ }
       renderPresets();

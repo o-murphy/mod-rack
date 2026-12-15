@@ -63,6 +63,14 @@ and for the currently loaded user preset (it has a bundle `path`) overwrite (`sa
 a preset that is not loaded in that instance (returns `false`). Checked live with MVerb
 (save_new / load / delete). Not done: the MOD view's own preset UI, presets in the picker, snapshots.
 
+**Compared with the official UI** (read from `desktop.js` / `modgui.js`, 2026-12): the official plugin settings show factory and
+user presets in two tabs, with Save, Save as, Rename, Delete (Save / Rename / Delete only for the loaded user preset) and
+MIDI "assign". Ours has one list; missing: Rename (= `save_replace` with a new name), the factory / user split, assign (waits
+for MIDI mapping). After Save as / Save the saved preset becomes the current one (fixed in ours).
+File parameters: the official picker lists folders (`dir://` entries, back arrow) and the plugin's own default file
+(`ranges.default`, preset icon), escapes backslashes in Windows paths, and offers Tone3000 browsing for NAM / cabsim / IR;
+ours is one flat list with the folder shown under the name, search and upload (upload is not in the official widget).
+
 **Units** (standard view): values are shown like MOD does (1200 Hz -> 1.20 kHz, 1500 ms -> 1.50 s, 0.25 s -> 250 ms, dB / % with one
 decimal, MIDI notes by name `C#4 (61)`; `fmtUnit`), and the typed value accepts suffixes (`1.2k`, `1.5 s`, `250ms`, `C#4`;
 `parseTyped`), always converted to the port's own unit before it is sent. Not done: MOD's own `units.render` templates
@@ -135,6 +143,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   handles / delete (nothing to touch by accident); the single chips stay for fine tuning
 - [ ] [P2] Picker: categories, favourites, brand filter
 - [ ] [P2] Undo for delete / reorder
+- [ ] [P3] Presets: Rename and a factory / user split; file picker: folder navigation and the plugin's default file (see "Compared
+  with the official UI")
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
