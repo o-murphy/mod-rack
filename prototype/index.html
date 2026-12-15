@@ -108,6 +108,7 @@
   .ctxmenu { position:fixed; inset:0; z-index:20; background:rgba(0,0,0,0.55); display:none; align-items:flex-end; justify-content:center; }
   .ctxmenu.show { display:flex; }
   .ctxmenu .sheet { width:min(480px,100%); background:#222; border-radius:16px 16px 0 0; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:6px; }
+  .ctxmenu .pair { display:flex; gap:6px; } .ctxmenu .pair button { flex:1; text-align:center; padding:14px 6px; }
   .ctxmenu .ttl { padding:10px 8px 6px; color:var(--sub); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ctxmenu button { padding:14px; text-align:left; font-size:16px; background:#2c2c2c; border:0; border-radius:10px; color:var(--fg); }
   .ctxmenu button.danger { color:#ff9a9a; }
@@ -799,7 +800,7 @@
       }
       case "patch": {
         const s = st.slots.get(ev.label);
-        if (s) postSkin(s, { type: "patch", uri: ev.uri, vtype: ev.vtype, value: ev.value });
+        if (s) { (s.patchValues ||= new Map()).set(ev.uri, [ev.vtype, ev.value]); postSkin(s, { type: "patch", uri: ev.uri, vtype: ev.vtype, value: ev.value }); }   // remembered, so a skin that loads later (e.g. Notes text) gets it in "init"
         if (!s || ev.vtype !== "p") break;
         s.fileValues.set(ev.uri, ev.value);
         const f = s.files.get(ev.uri);
@@ -1011,6 +1012,7 @@
       values: [...slot.values.entries()],
       outputs: [...slot.outputValues.entries()],
       files: [...slot.fileValues.entries()].map(([u, v]) => [u, "p", v]),
+      patches: [...(slot.patchValues || new Map()).entries()].map(([u, [t, v]]) => [u, t, v]),
     });
   }
   function buildSkin(slot) {
@@ -1659,21 +1661,22 @@
   function openSlotMenu(slot) {
     ctxSheet.innerHTML = "";
     const ttl = document.createElement("div"); ttl.className = "ttl"; ttl.textContent = slot.name || slot.label; ctxSheet.appendChild(ttl);
-    const item = (text, fn, cls) => {
+    const item = (text, fn, cls, parent = ctxSheet) => {
       const b = document.createElement("button"); b.textContent = text; if (cls) b.className = cls;
-      b.addEventListener("click", () => { closeSlotMenu(); fn(); }); ctxSheet.appendChild(b);
+      b.addEventListener("click", () => { closeSlotMenu(); fn(); }); parent.appendChild(b);
     };
-    item("Додати перед", () => openPicker({ label: slot.label, where: "before" }));
-    item("Додати після", () => openPicker({ label: slot.label, where: "after" }));
-    item("Замінити", () => openPicker({ label: slot.label, where: "replace" }));
+    const pair = document.createElement("div"); pair.className = "pair"; ctxSheet.appendChild(pair);        // "before" and "after" share one row
+    item("↑ Додати перед", () => openPicker({ label: slot.label, where: "before" }), "", pair);
+    item("↓ Додати після", () => openPicker({ label: slot.label, where: "after" }), "", pair);
+    item("⇄ Замінити", () => openPicker({ label: slot.label, where: "replace" }));
     if (hasModgui(slot)) {
       const mod = wantsModSkin(slot);
-      item(mod ? "Стандартний вигляд" : "Вигляд MOD", () => {
+      item(mod ? "☰ Стандартний вигляд" : "🎛 Вигляд MOD", () => {
         st.skin.set(slot.uri, mod ? "generic" : "mod"); prefSave("skin", [...st.skin]); scheduleRender();
       });
     }
-    item("Видалити", () => removeSlot(slot), "danger");
-    item("Скасувати", () => {}, "cancel");
+    item("🗑 Видалити", () => removeSlot(slot), "danger");
+    item("✕ Скасувати", () => {}, "cancel");
     ctx.classList.add("show");
   }
   ctx.addEventListener("click", (e) => { if (e.target === ctx) closeSlotMenu(); });

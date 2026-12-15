@@ -114,6 +114,7 @@
         setPort(":bypass", m.bypassed ? 1 : 0);
         (m.outputs || []).forEach(([s, v]) => gui.setOutputPortValue(s, v));
         (m.files || []).forEach(([u, t, v]) => { if (gui.parameters && gui.parameters[u]) gui.setWritableParameterValue(u, t, v, null, true); });
+        (m.patches || []).forEach(([u, t, v]) => { if (gui.parameters && gui.parameters[u]) gui.setWritableParameterValue(u, t, v, null, true); });   // any patch value (e.g. the Notes text), not only files
         break;
       case "param": if (m.symbol === ":bypass" || !isEcho(m.symbol)) setPort(m.symbol, m.value); break;
       case "output": gui.setOutputPortValue(m.symbol, m.value); break;
