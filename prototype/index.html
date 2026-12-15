@@ -9,6 +9,7 @@
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); }
   header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px; background:#181818; position:sticky; top:0; z-index:2; }
+  .conn { flex:1 0 100%; display:flex; gap:8px; }
   header input { flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid #333; background:#222; color:var(--fg); font-size:16px; }
   button { font-size:16px; padding:8px 12px; border-radius:8px; border:1px solid #333; background:#2a2a2a; color:var(--fg); }
   button:active { transform:scale(0.97); }
@@ -135,12 +136,14 @@
 <body>
 
 <header>
+  <div class="conn">
+    <input id="host" placeholder="host (напр. 127.0.0.1)">
+    <button id="connect">Підключити</button>
+  </div>
   <div class="tabs" id="tabs">
     <button data-view="rack" class="on">Rack</button>
     <button data-view="mod">MOD UI</button>
   </div>
-  <input id="host" placeholder="host (напр. 127.0.0.1)">
-  <button id="connect">Підключити</button>
 </header>
 <div class="status" id="status">не підключено</div>
 
