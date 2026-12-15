@@ -31,8 +31,8 @@
   .slot.settling { transition:transform .18s ease; }
   .slot-actions { display:flex; justify-content:flex-end; padding:0 12px 12px; }
   .del { background:#4a1d1d; color:#ffb4b4; border-color:transparent; padding:10px 16px; }
-  .bypass { min-width:96px; padding:12px 0; font-weight:600; background:var(--on); color:#fff; border-color:transparent; }
-  .bypass.off { background:var(--off); color:var(--dim); }
+  .bypass { min-width:96px; padding:12px 0; font-weight:700; letter-spacing:.04em; background:#22c55e; color:#04210f; border:2px solid #86efac; box-shadow:0 0 0 2px rgba(0,0,0,0.55); }
+  .bypass.off { background:#0d0d0d; color:#bbb; border-color:#777; }
 
   .params { padding:4px 12px 12px; border-top:1px solid #2a2a2a; }
   .knobs { display:flex; flex-wrap:wrap; gap:14px; justify-content:space-around; padding-top:6px; }
@@ -280,11 +280,23 @@
     st.base = `http://${hostPort}`;
     st.wsUrl = `ws://${hostPort}/websocket`;
     if (st.ws) { st.ws.onclose = null; st.ws.close(); }
+    clearTimeout(st.reconnectTimer);
+    st.manualClose = false;
     setStatus(`підключення до ${st.wsUrl}…`);
     const ws = new WebSocket(st.wsUrl);
     st.ws = ws;
-    ws.onopen = () => { setStatus(`підключено: ${st.wsUrl}`); $("connect").textContent = "Відключити"; log("open"); };
-    ws.onclose = () => { setStatus("відключено"); $("connect").textContent = "Підключити"; log("close"); };
+    ws.onopen = () => {
+      st.slots.clear();                       // MOD replays the full state on connect
+      setStatus(`підключено: ${st.wsUrl}`); $("connect").textContent = "Відключити"; log("open");
+    };
+    ws.onclose = () => {
+      if (st.ws !== ws) return;
+      setStatus("відключено"); $("connect").textContent = "Підключити"; log("close");
+      if (!st.manualClose) {                  // auto-reconnect (proxy/MOD restart, idle drop)
+        st.reconnectTimer = setTimeout(connect, 1000);
+        setStatus("відключено, перепідключення…");
+      }
+    };
     ws.onerror = () => setStatus("помилка з'єднання");
     ws.onmessage = (e) => {
       const ev = parseWs(e.data);
@@ -355,10 +367,11 @@
       img.src = effectImageUrl(slot.uri);
       img.onerror = () => { img.style.visibility = "hidden"; };
       img.onload = () => {
-        if (st.colors.has(slot.uri)) return;
-        const tint = dominantTint(img);
-        if (tint) { st.colors.set(slot.uri, tint); card.style.background = tint; }
+        let tint = st.colors.get(slot.uri);
+        if (!tint) { tint = dominantTint(img); if (tint) st.colors.set(slot.uri, tint); }
+        if (tint) card.style.background = tint;
       };
+      if (img.complete && img.naturalWidth) img.onload();     // cached image: onload may not fire again
 
       card.querySelector(".head").addEventListener("click", (e) => {
         const t = e.target;
@@ -684,6 +697,10 @@
     try {
       const res = await effectAdd(label, uri, x, y);
       log(`add ${label}: valid=${res && res.valid} ${res && res.name ? res.name : ""}`);   // MOD then broadcasts `add` over WS
+      // safety net: if the `add` event never arrived, resync by reconnecting (MOD replays all plugins)
+      setTimeout(() => {
+        if (res && res.valid !== false && !st.slots.has(label)) { log(`add ${label}: подію не отримано, синхронізація`); connect(); }
+      }, 1500);
     } catch (e) { log(`add ${label} failed: ${e.message}`); }
   }
 
@@ -729,7 +746,7 @@
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePicker(); closeFilePicker(); } });
 
   $("connect").addEventListener("click", () => {
-    if (st.ws && st.ws.readyState === WebSocket.OPEN) st.ws.close(); else connect();
+    if (st.ws && st.ws.readyState === WebSocket.OPEN) { st.manualClose = true; st.ws.close(); } else connect();
   });
   $("host").value = location.host || `127.0.0.1:${PORT}`;
   connect();
