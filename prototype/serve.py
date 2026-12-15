@@ -120,7 +120,7 @@ def make_app():
     return tornado.web.Application([
         (r"/", Index),
         (r"/index\.html", Index),
-        (r"/(modgui\.html)", Page),
+        (r"/(modgui(?:-embed)?\.html)", Page),
         (r"/websocket", WsProxy),
         (r"/_mod/(.*)", ModProxy),
         (r"/(.*)", Proxy),

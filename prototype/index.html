@@ -46,6 +46,9 @@
   .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
   .chain.sorting .slot:not(.dragging) { transition:transform .18s ease; }
   .slot.settling { transition:transform .18s ease; }
+  .skin-box { padding:0 !important; }
+  .skinframe { display:block; width:100%; height:260px; border:0; background:transparent; }
+  .skin-toggle { display:block; width:100%; padding:10px; margin-bottom:10px; background:transparent; color:var(--sub); border:1px solid rgba(255,255,255,0.25); border-radius:10px; font-weight:600; }
   .slot-actions { padding:14px 12px 14px; border-top:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.32); }
   .del { display:block; width:100%; padding:11px; background:transparent; color:#ff9a9a; border:1px solid rgba(255,154,154,0.45); border-radius:10px; font-weight:600; }
   .del:active { background:rgba(255,90,90,0.18); }
@@ -176,6 +179,7 @@
     catalog: null,      // /effect/list, loaded on first open of the picker
     open: new Set(),    // labels of expanded slots
     dragging: null,
+    skin: new Map(),    // plugin uri -> "mod" | "generic" (user choice; default "mod" when a MOD GUI exists)
     renderQueued: false,
   };
 
@@ -375,6 +379,7 @@
       const sl = st.slots.get(ev.label);
       if (!sl) return;
       sl.outputValues.set(ev.symbol, ev.value);
+      postSkin(sl, { type: "output", symbol: ev.symbol, value: ev.value });
       const o = sl.outputs.get(ev.symbol);
       if (o) { o.value = ev.value; if (o.redraw) o.redraw(); }
       return;
@@ -398,6 +403,7 @@
       }
       case "patch": {
         const s = st.slots.get(ev.label);
+        if (s) postSkin(s, { type: "patch", uri: ev.uri, vtype: ev.vtype, value: ev.value });
         if (!s || ev.vtype !== "p") break;
         s.fileValues.set(ev.uri, ev.value);
         const f = s.files.get(ev.uri);
@@ -407,8 +413,9 @@
       case "param": {
         const s = st.slots.get(ev.label);
         if (!s) break;
-        if (ev.symbol === ":bypass") { s.bypassed = ev.value > 0; return touchCard(s); }
+        if (ev.symbol === ":bypass") { s.bypassed = ev.value > 0; postSkin(s, { type: "param", symbol: ":bypass", value: s.bypassed ? 1 : 0 }); return touchCard(s); }
         s.values.set(ev.symbol, ev.value);
+        postSkin(s, { type: "param", symbol: ev.symbol, value: ev.value });
         const c = s.controls.get(ev.symbol);
         if (c && st.dragging !== `${ev.label}/${ev.symbol}`) { c.value = ev.value; if (c.redraw) c.redraw(); }
         return;                              // knob redrawn in place, nothing else to do
@@ -538,6 +545,7 @@
         const next = !slot.bypassed;
         slot.bypassed = next;            // optimistic; MOD echoes param_set :bypass
         effectBypass(slot.label, next);
+        postSkin(slot, { type: "param", symbol: ":bypass", value: next ? 1 : 0 });
         updateCard(c, slot, c.idxNum);   // only this button changes
         return;
       }
@@ -546,6 +554,62 @@
     });
     return c;
   }
+
+  // ---------- MOD GUI (modgui) in an isolated iframe ----------
+  // The official modgui engine needs jQuery 1.9, a global `desktop` and its own CSS, so each expanded slot
+  // gets modgui-embed.html in an iframe and we talk to it by postMessage. This page keeps the single MOD
+  // websocket: host events are forwarded down, control changes come back up and are sent to MOD here.
+  const hasModgui = (slot) => !!(st.meta.get(slot.uri) && st.meta.get(slot.uri).gui && st.meta.get(slot.uri).gui.iconTemplate);
+  const wantsModSkin = (slot) => hasModgui(slot) && (st.skin.get(slot.uri) || "mod") === "mod";
+
+  function postSkin(slot, msg) {
+    const k = slot && slot.skin;
+    if (k && k.ready && k.frame.contentWindow) k.frame.contentWindow.postMessage(msg, location.origin);
+  }
+  function sendSkinInit(slot) {
+    postSkin(slot, {
+      type: "init", bypassed: slot.bypassed,
+      values: [...slot.values.entries()],
+      outputs: [...slot.outputValues.entries()],
+      files: [...slot.fileValues.entries()].map(([u, v]) => [u, "p", v]),
+    });
+  }
+  function buildSkin(slot) {
+    const box = document.createElement("div");
+    box.className = "params skin-box";
+    const f = document.createElement("iframe");
+    f.className = "skinframe";
+    f.title = slot.name || slot.label;
+    f.src = `/modgui-embed.html?label=${encodeURIComponent(slot.label)}&uri=${encodeURIComponent(slot.uri)}&bypassed=${slot.bypassed ? 1 : 0}`;
+    slot.skin = { frame: f, ready: false };
+    box.appendChild(f);
+    return box;
+  }
+  window.addEventListener("message", (e) => {
+    const m = e.data;
+    if (e.origin !== location.origin || !m || m.src !== "modgui") return;
+    const slot = st.slots.get(m.label);
+    if (!slot || !slot.skin || e.source !== slot.skin.frame.contentWindow) return;
+    switch (m.type) {
+      case "ready": slot.skin.ready = true; sendSkinInit(slot); break;
+      case "size": slot.skin.frame.style.height = m.height + "px"; break;
+      case "error": log(`modgui ${slot.label}: ${m.message}`); break;
+      case "change":
+        if (m.symbol === ":bypass") {
+          slot.bypassed = Number(m.value) > 0;
+          effectBypass(slot.label, slot.bypassed);
+          touchCard(slot);
+        } else {
+          slot.values.set(m.symbol, m.value);
+          const c = slot.controls.get(m.symbol);
+          if (c) c.value = m.value;
+          effectParamSet(slot.label, m.symbol, m.value);
+        }
+        break;
+      case "patchSet": if (!slot.demo) wsSend(`patch_set /graph/${slot.label} ${m.uri} ${m.vtype} ${m.value}`); break;
+      case "patchGet": if (!slot.demo) wsSend(`patch_get /graph/${slot.label} ${m.uri}`); break;
+    }
+  });
 
   function updateCard(c, slot, idx) {
     c.idxNum = idx;
@@ -559,21 +623,34 @@
     if (!c.tinted) c.applyTint();
 
     // params + actions are rebuilt only when their structure changes (not on knob values)
-    const sig = !isOpen ? "" : [
+    const useMod = isOpen && wantsModSkin(slot);
+    const sig = !isOpen ? "" : useMod ? "mod|" + slot.uri : [
+      "gen",
       st.meta.has(slot.uri) ? "m" : "-",
       [...slot.controls.keys()].join(","),
       [...slot.outputs.keys()].join(","),
       [...slot.files.values()].map((f) => f.uri + "=" + f.value).join("|"),
+      hasModgui(slot) ? "toggle" : "",
     ].join("#");
     if (sig === c.sig) return;
     c.sig = sig;
     c.extra.forEach((n) => n.remove());
     c.extra = [];
+    slot.skin = null;                                   // the previous iframe (if any) is gone
     if (!isOpen) return;
-    const params = buildParams(slot);
+    const params = useMod ? buildSkin(slot) : buildParams(slot);
     const act = document.createElement("div");
     act.className = "slot-actions";
-    act.innerHTML = '<button class="del">Видалити плагін</button>';
+    if (hasModgui(slot)) {                              // switch between the MOD GUI and the generic view
+      const tg = document.createElement("button");
+      tg.className = "skin-toggle";
+      tg.textContent = useMod ? "Стандартний вигляд" : "Вигляд MOD";
+      tg.addEventListener("click", () => { st.skin.set(slot.uri, useMod ? "generic" : "mod"); scheduleRender(); });
+      act.appendChild(tg);
+    }
+    const del = document.createElement("button");
+    del.className = "del"; del.textContent = "Видалити плагін";
+    act.appendChild(del);
     act.querySelector(".del").addEventListener("click", async () => {
       if (slot.demo) { log("демо-слот: нічого не видаляється в MOD"); return; }
       if (!confirm(`Видалити ${slot.name || slot.label}?`)) return;
@@ -795,14 +872,6 @@
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
-    // wheel changes the knob only with Alt, so plain wheel scrolling the page never touches it
-    el.addEventListener("wheel", (e) => {
-      if (!e.altKey) return;
-      e.preventDefault();
-      const dir = -Math.sign(e.deltaY || e.deltaX);
-      setValue(c.integer ? c.value + dir : fromT(toT(c.value) + dir * 0.01), true);
-    }, { passive: false });
-
     c.redraw = draw;           // lets WS echoes update the knob in place
     draw();
     return el;
