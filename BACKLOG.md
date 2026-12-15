@@ -57,6 +57,12 @@ also lets you type a number (patch parameters: typing only, no default). **Clear
 Delete (confirm, then removes the plugins one by one; not yet checked against the router's re-sync). The slot menu keeps
 Add before / after, Replace + view switch and Delete + Clear all in one row each.
 
+**Rack style** (footer chip "Cards / Rack", remembered; first iteration, CSS only): the list looks like studio rack gear - two steel rails
+with holes, faceplates with screws in the corners, a stamped unit number, silkscreen-style name (upper case, spaced), the plugin's colour as
+a strip on the left edge, and the bypass as a push button with a green / dark-red LED. Works with the Patchbay rail and all open modes.
+Ideas, not done: real patchbay jack sockets (IN / OUT, linked by the rail lines), 1U / 2U faceplate heights by plugin type, an LED for
+the signal level, engraved knob rings, a matching look for the MOD view and the graph.
+
 **Plugin presets**: slot menu -> "Presets" sheet: the plugin's presets from `/effect/get` (`presets`), tap to load
 (`/effect/preset/load`), the current one is marked (WS `preset /graph/<label> <uri|null>`), "Save current as new",
 and for the currently loaded user preset (it has a bundle `path`) overwrite (`save_replace`) and delete; MOD refuses both for

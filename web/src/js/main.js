@@ -52,6 +52,10 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
     else if (st.mode === "multi") saveOpen();                                                       // from now on the expanded slots are remembered
     scheduleRender();
   });
+  st.rackStyle = prefLoad("style", [false])[0] === true;                              // plain cards or studio rack faceplates; remembered
+  const showStyleBtn = () => { document.body.classList.toggle("rackstyle", st.rackStyle); $("stylebtn").textContent = st.rackStyle ? "Rack" : "Cards"; $("stylebtn").dataset.state = st.rackStyle ? "rack" : "cards"; };
+  showStyleBtn();
+  $("stylebtn").addEventListener("click", () => { st.rackStyle = !st.rackStyle; prefSave("style", [st.rackStyle]); showStyleBtn(); scheduleRail(); });
   const showSlBtn = () => { $("slbtn").textContent = st.sliders ? "Sliders" : "Knobs"; $("slbtn").dataset.state = st.sliders ? "sliders" : "knobs"; };   // the label names the current mode
   showSlBtn();
   $("slbtn").addEventListener("click", () => { st.sliders = !st.sliders; prefSave("sliders", [st.sliders]); showSlBtn(); scheduleRender(); });
@@ -360,7 +364,10 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.js";
 
     const applyTint = () => {
       const tint = st.colors.get(slot.uri);
-      if (tint) { el.style.background = tint; c.tinted = true; refreshGraph(); }
+      if (tint) {
+        el.style.background = tint; c.tinted = true; refreshGraph();
+        const hs = /hsl\((\d+) (\d+)%/.exec(tint); if (hs) { el.style.setProperty("--h", hs[1]); el.style.setProperty("--s", hs[2]); }   // the rack style uses the hue as an identification strip
+      }
     };
     c.applyTint = applyTint;
     c.img.onerror = () => { c.img.style.visibility = "hidden"; };

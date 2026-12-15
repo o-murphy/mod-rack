@@ -18,7 +18,9 @@ export function createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) {
     const setPad = (r, t, b) => {
       chain.style.paddingTop = t; chain.style.paddingBottom = b;
       const gap = r ? parseFloat(r) - 10 : 0;
-      for (const c of getCards().values()) c.el.style.marginRight = gap > 0 && hasSignalPorts(c.slot) ? gap + "px" : "";
+      wrap.style.setProperty("--railw", r || "0px");                                  // the rack style leaves this room outside its steel rails instead
+      const rack = document.body.classList.contains("rackstyle");
+      for (const c of getCards().values()) c.el.style.marginRight = !rack && gap > 0 && hasSignalPorts(c.slot) ? gap + "px" : "";
     };
     if (st.popup) { svg.style.display = "none"; return; }                                  // the dialog covers the rack
     if (!st.rail || !edges.length) { svg.replaceChildren(); svg.style.display = "none"; setPad("", "", ""); return; }
@@ -50,20 +52,21 @@ export function createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) {
     // lanes by interval colouring: lines whose spans overlap go to different lanes
     const ends = []; lines.sort((p, q) => p.lo - q.lo || (p.hi - p.lo) - (q.hi - q.lo));
     for (const l of lines) { let k = ends.findIndex((x) => x <= l.lo - 3); if (k < 0) k = ends.length; ends[k] = l.hi; l.lane = k; }
+    const rack = document.body.classList.contains("rackstyle"), DX = rack ? -22 : 0;     // rack style: the rail is outside the steel rails, so the line ends reach back to the faceplates
     const RW = 12 + XO + RAIL_LANE * ends.length, dotX = 3;                                  // the rail sits to the RIGHT of the cards: x grows away from them
     setPad(RW + 6 + "px", T + "px", B + "px");
     const out = [];
     for (const l of lines) {
       const lx = 8 + XO + l.lane * RAIL_LANE, sy = l.yb >= l.ya ? 1 : -1, R = Math.min(6, Math.abs(l.yb - l.ya) / 2);
-      const path = (o) => `M${dotX + XO},${l.ya + o} H${lx + o - R} Q${lx + o},${l.ya + o} ${lx + o},${l.ya + o + sy * R} V${l.yb + o - sy * R} Q${lx + o},${l.yb + o} ${lx + o - R},${l.yb + o} H${dotX}`;
+      const path = (o) => `M${dotX + XO + DX},${l.ya + o} H${lx + o - R} Q${lx + o},${l.ya + o} ${lx + o},${l.ya + o + sy * R} V${l.yb + o - sy * R} Q${lx + o},${l.yb + o} ${lx + o - R},${l.yb + o} H${dotX + DX}`;
       for (const o of l.dbl ? [-PO, PO] : [0]) {
         const col = l.dbl ? `hsl(${RAIL_HUES[l.kind][l.shade % 5]} 100% ${l.shade % 2 ? 62 : 74}%)` : RAIL_COL[l.kind];
         out.push(sv("path", { d: path(o), fill: "none", stroke: col, "stroke-width": 1.8 }));
         out.push(sv("path", { d: l.dbl ? "M-2.5,-3 L2.5,-3 L0,3 z" : "M-4,-4 L4,-4 L0,5 z", fill: col, transform: `translate(${lx + o},${(l.ya + l.yb) / 2 + o}) rotate(${sy > 0 ? 0 : 180})` }));
-        out.push(sv("circle", { cx: dotX + XO, cy: l.ya + o, r: 2.3, fill: col }), sv("circle", { cx: dotX, cy: l.yb + o, r: 2.3, fill: col }));
+        out.push(sv("circle", { cx: dotX + XO + DX, cy: l.ya + o, r: 2.3, fill: col }), sv("circle", { cx: dotX + DX, cy: l.yb + o, r: 2.3, fill: col }));
       }
     }
-    for (const id of [...tops, ...bots]) { const t = sv("text", { x: dotX - 6, y: baseY(id) + 3, fill: RAIL_COL[kindOfIO(id)], "text-anchor": "end" }); t.textContent = ioLabel(id); out.push(t); }
+    for (const id of [...tops, ...bots]) { const t = sv("text", { x: dotX + DX - 6, y: baseY(id) + 3, fill: RAIL_COL[kindOfIO(id)], "text-anchor": "end" }); t.textContent = ioLabel(id); out.push(t); }
     svg.setAttribute("width", RW + 6); svg.setAttribute("height", H0);
     svg.replaceChildren(...out);
   }
