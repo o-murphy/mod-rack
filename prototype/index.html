@@ -1110,6 +1110,13 @@
     }
   });
 
+  // does the plugin have any audio / MIDI / CV port? (unknown until /effect/get has arrived: assume yes)
+  function hasSignalPorts(slot) {
+    const m = st.meta.get(slot.uri);
+    if (!m || !m.ports) return true;
+    return ["audio", "midi", "cv"].some((k) => ["input", "output"].some((d) => ((m.ports[k] || {})[d] || []).length > 0));
+  }
+
   function updateCard(c, slot, idx) {
     c.idxNum = idx;
     const isOpen = st.open.has(slot.label);
@@ -1118,6 +1125,7 @@
     // friendly name (from /effect/get); the instance label (e.g. "screcord_13eEV0M0") is only a fallback
     c.lbl.textContent = slot.name || slot.label;
     c.sub.textContent = slot.brand || (slot.name && slot.name !== slot.label ? "" : slot.uri);
+    c.byp.hidden = !hasSignalPorts(slot);                        // bypass means nothing for a plugin without audio / MIDI / CV ports (e.g. Notes)
     c.byp.className = "bypass" + (slot.bypassed ? " off" : "");
     c.byp.textContent = slot.bypassed ? "BYPASS" : "ON";
     if (!c.tinted) c.applyTint();
