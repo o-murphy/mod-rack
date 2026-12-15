@@ -138,6 +138,8 @@
   .grow::before { content:""; position:absolute; left:var(--wl, 0); right:var(--wr, 0); top:50%; height:2px; margin-top:-1px; background:var(--wire); }
   .grow.rev { flex-direction:row-reverse; }
   .grow.bl { padding-left:16px; } .grow.br { padding-right:16px; }
+  /* where the wire turns, the rounded elbow carries it: the straight line must stop at the elbow, not poke out past the curve */
+  .grow.bl::before { left:var(--wl, 16px); } .grow.br::before { right:var(--wr, 16px); }
   .gnode { position:relative; z-index:1; flex:1 1 0; min-width:0; height:var(--nh); padding:0 6px; box-sizing:border-box; border-radius:10px; background:var(--card); border:1px solid rgba(255,255,255,0.22); text-align:center; font-size:12px; line-height:1.2; cursor:pointer; overflow:hidden; display:flex; align-items:center; justify-content:center; word-break:break-word; text-shadow:0 1px 2px rgba(0,0,0,0.7); }
   .gnode span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
   .gnode.byp { filter:grayscale(0.85) brightness(0.65); text-decoration:line-through; }   /* dimmed but opaque: the wire must not show through */
