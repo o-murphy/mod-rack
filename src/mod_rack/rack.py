@@ -3,7 +3,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from typing import Any, SupportsIndex, TypeAlias
+from typing import Any, NamedTuple, SupportsIndex, TypeAlias
 
 import secrets
 import string
@@ -653,6 +653,42 @@ class RoutingManager:
 
         return desired
 
+    @classmethod
+    def plan_sync(
+        cls,
+        desired: set[tuple[str, str]] | None,
+        current: set[tuple[str, str]],
+    ) -> "ConnectionPlan":
+        """
+        Pure diff between the connections the router wants and the ones that exist.
+
+        An empty (or None) `desired` plans nothing, so nothing is disconnected either: kept as it
+        always was in `reconnect_seamless`. Both lists are sorted.
+        """
+        if not desired:
+            return ConnectionPlan([], [])
+        return ConnectionPlan(sorted(desired - current), sorted(current - desired))
+
+    @classmethod
+    def plan_chain(
+        cls,
+        slots: list[PluginSlot],
+        input_slot: HardwareSlot,
+        output_slot: HardwareSlot,
+        mode: RoutingMode,
+        current: set[tuple[str, str]],
+    ) -> "ConnectionPlan":
+        """What to connect / disconnect so that `current` becomes the routing of the (ordered) chain."""
+        desired = cls.calculate_chain_connections(slots, input_slot, output_slot, mode)
+        return cls.plan_sync(desired, current)
+
+
+class ConnectionPlan(NamedTuple):
+    """Result of RoutingManager.plan_sync: (output, input) pairs to connect and to disconnect."""
+
+    connect: list[tuple[str, str]]
+    disconnect: list[tuple[str, str]]
+
 
 # =============================================================================
 # Orchestrator
@@ -1074,29 +1110,24 @@ class Orchestrator:
         with self._lock:
             _cp.green("\u223f Calculating connections")
 
-            # 1. Get "ideal" state from manager
-            desired = RoutingManager.calculate_chain_connections(
+            # 1. What to connect / disconnect: the "ideal" state of the chain against the Orchestrator cache
+            plan = RoutingManager.plan_chain(
                 self.slots,
                 self.input_slot,
                 self.output_slot,
                 self.config.rack.routing_mode,
+                self._connections,
             )
 
-            if not desired:
+            if not plan.connect and not plan.disconnect:
                 return
 
-            # 2. Calculate difference with Orchestrator cache
-            to_connect = desired - self._connections
-            to_disconnect = self._connections - desired
-
-            if not to_connect and not to_disconnect:
-                return
-
+            # 2. Apply
             _cp.green("\u29c9 Syncing graph")
-            for out_p, in_p in to_connect:
+            for out_p, in_p in plan.connect:
                 self.client.effect_connect(out_p, in_p)
 
-            for out_p, in_p in to_disconnect:
+            for out_p, in_p in plan.disconnect:
                 self.client.effect_disconnect(out_p, in_p)
 
         _cp.green("\u223f Routing done")

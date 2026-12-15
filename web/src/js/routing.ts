@@ -179,3 +179,19 @@ export function diffConnections(want: Pair[], current: Iterable<string>): { conn
     disconnect: [...cur].filter((e) => !wanted.has(e)).map((e) => e.split(" ") as Pair),
   };
 }
+
+/**
+ * What the router does after it recomputed the chain (RoutingManager.plan_sync): the wanted links against the existing ones ("src dst" strings).
+ * An empty / null `want` plans nothing, so nothing is disconnected either (as in Python). Both lists are sorted.
+ */
+export function planSync(want: Pair[] | null, current: Iterable<string>): { connect: Pair[]; disconnect: Pair[] } {
+  if (!want || !want.length) return { connect: [], disconnect: [] };
+  const d = diffConnections(want, current);
+  d.disconnect.sort((a, b) => cmp(a[0], b[0]) || cmp(a[1], b[1]));
+  return d;
+}
+
+/** RoutingManager.plan_chain: connect / disconnect so that `current` becomes the routing of the ordered chain. */
+export function planChain(slots: RSlot[], hwIn: HwSpec, hwOut: HwSpec, mode: RoutingMode, current: Iterable<string>) {
+  return planSync(chainConnections(slots, hwIn, hwOut, mode), current);
+}

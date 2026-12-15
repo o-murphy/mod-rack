@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GRID, sortSlots, normalize, moveSlot, insertionCoords, newRowCoords, connectionPairs, chainConnections, diffConnections } from "../src/js/routing.ts";
+import { GRID, sortSlots, normalize, moveSlot, insertionCoords, newRowCoords, connectionPairs, chainConnections, diffConnections, planChain } from "../src/js/routing.ts";
 
 const golden = JSON.parse(readFileSync(process.env.ROUTING_GOLDEN || join(import.meta.dirname, "../../tests/golden/routing.json"), "utf8"));
 const byKind = (k) => golden.cases.filter((c) => c.kind === k);
@@ -34,6 +34,13 @@ test("golden move: coordinates are handed over in the new order", () => {
 test("golden insert / new row: coordinates", () => {
   for (const c of byKind("insert")) assert.deepEqual(insertionCoords(c.slots, c.index), c.expected, `index ${c.index}`);
   for (const c of byKind("new_row")) assert.deepEqual(newRowCoords(c.slots), c.expected);
+});
+
+test("golden plan: what to connect / disconnect for the links that exist", () => {
+  for (const c of byKind("plan")) {
+    const got = planChain(sortSlots(c.snapshot.slots), c.snapshot.hw_in, c.snapshot.hw_out, c.mode, c.current.map(([a, b]) => a + " " + b));
+    assert.deepEqual(got, c.expected, `${c.mode} with ${c.current.length} links`);
+  }
 });
 
 test("order: the case that the old (y, x, label) sort got wrong", () => {

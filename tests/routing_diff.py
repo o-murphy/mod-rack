@@ -32,7 +32,9 @@ def main() -> int:
     args = ap.parse_args()
     rng = random.Random(args.seed)
     data = gen.build()
-    data["cases"] = gen.random_chain_cases(rng, args.count) + gen.move_cases(rng) + gen.insert_cases(rng)
+    data["cases"] = (
+        gen.random_chain_cases(rng, args.count) + gen.move_cases(rng) + gen.insert_cases(rng) + gen.plan_cases(rng, 30)
+    )
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "random.json"
         path.write_text(gen.render(data))

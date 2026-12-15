@@ -22,6 +22,6 @@ def test_golden_is_up_to_date():
 def test_golden_covers_every_kind_and_mode():
     data = json.loads(gen.GOLDEN.read_text())
     kinds = {c["kind"] for c in data["cases"]}
-    assert kinds == {"chain", "pairs", "move", "insert", "new_row"}
+    assert kinds == {"chain", "pairs", "move", "insert", "new_row", "plan"}
     assert data["modes"] == ["linear", "hard_bypass", "tripple_track", "patchbay"]
     assert all(c["expected"]["connections"]["patchbay"] is None for c in data["cases"] if c["kind"] == "chain")
