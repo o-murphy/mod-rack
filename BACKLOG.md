@@ -51,7 +51,7 @@ font-height knob) are supported in the standard view (`patch_set` / `patch_get`)
 remembered `patch_set` value in its `init` (so the Notes text survives a reload).
 
 Layout: compact slot header, sticky header (connection row, tabs Rack / MOD UI), **fixed footer** (CPU / xruns / RAM /
-temp / BPM chips, "Show links" and "Knobs / Sliders" toggles, "Graph", "Log", "+ Add plugin"), log in a side drawer,
+temp / BPM chips, "Patchbay" and "Knobs / Sliders" toggles, "Graph", "Log", "+ Add plugin"), log in a side drawer,
 MOD UI tab (official UI in an iframe, scale from the window width, `?modzoom=`, `?modw=`).
 
 **Transport dialog** (tap the BPM chip): play / stop, tempo (20-280) and beats per bar (1-16, the denominator is always 4)
@@ -74,7 +74,7 @@ blocks); a bypassed plugin is greyed with an orange dashed frame, a tap (dead en
 the picture. Lines use the same style as the rack rail (thin stereo pairs with their own shade, end dots, shared ends for
 one port, plain arrows).
 
-**Links rail** (footer "Show links", off by default, remembered): a column of lines to the right of the rack cards, from
+**Links rail** (footer "Patchbay", off by default, remembered): a column of lines to the right of the rack cards, from
 the same MOD events as the graph. Stereo pairs are two tight lines of one shade (each pair has its own), every line has
 its own end dot, inputs sit above the card's anchor and outputs below it, lines of the same port share one end (fork /
 sum), lanes by interval colouring. Tried and rejected: rails on both sides of the list, a "patchbay" view with a row of

@@ -52,6 +52,7 @@
   .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--sub); cursor:grab; touch-action:none; user-select:none; border-radius:8px; }
   .grip:active { cursor:grabbing; background:rgba(255,255,255,0.08); }
   .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
+  .chain-sep { padding:14px 4px 0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); }
   .chain.sorting .slot:not(.dragging) { transition:transform .18s ease; }
   .slot.settling { transition:transform .18s ease; }
   .more-params { display:block; width:100%; margin-top:12px; padding:10px; background:transparent; color:var(--sub); border:1px dashed rgba(255,255,255,0.3); border-radius:10px; }
@@ -211,7 +212,7 @@
     <div class="chip bar" id="s-ram" hidden><i></i><span>RAM –</span></div>
     <div class="chip" id="s-sys" hidden></div>
     <div class="chip" id="s-bpm" hidden></div>
-    <button class="chip" id="railbtn" title="Show the links next to the cards">Show links</button>
+    <button class="chip" id="railbtn" title="Patchbay: show the links next to the cards">Patchbay</button>
     <button class="chip" id="acbtn" title="Opening a plugin collapses the others">Auto-collapse</button>
     <button class="chip" id="slbtn" title="Controls as knobs or as sliders">Knobs</button>
   </div>
@@ -430,7 +431,12 @@
     const g = buildGraph(), ys = new Map();
     for (const [label, c] of cards) if (c.el.parentNode === chain) { const h = c.el.querySelector(".head"); ys.set(label, c.el.offsetTop + (h ? h.offsetHeight / 2 : 20)); }
     const edges = g.edges.filter(([a, b]) => (ys.has(a) || IO_NAMES.has(a)) && (ys.has(b) || IO_NAMES.has(b)));
-    const setPad = (r, t, b) => { chain.style.paddingRight = r; chain.style.paddingTop = t; chain.style.paddingBottom = b; };
+    // the gutter for the lines is made with a margin on the slots that have signal ports; the ones without (Notes) keep the full width
+    const setPad = (r, t, b) => {
+      chain.style.paddingTop = t; chain.style.paddingBottom = b;
+      const gap = r ? parseFloat(r) - 10 : 0;
+      for (const c of cards.values()) c.el.style.marginRight = gap > 0 && hasSignalPorts(c.slot) ? gap + "px" : "";
+    };
     if (!st.rail || !edges.length) { svg.replaceChildren(); svg.style.display = "none"; setPad("", "", ""); return; }
     svg.style.display = "";
     const tops = [], bots = [];                                                    // hardware terminals: inputs above the cards, outputs below
@@ -438,7 +444,11 @@
     const T = 10 + 13 * tops.length, B = 10 + 13 * bots.length;
     const P0t = parseFloat(chain.style.paddingTop) || 10, P0b = parseFloat(chain.style.paddingBottom) || 10;
     const H0 = wrap.offsetHeight - P0t - P0b + T + B;                              // height with the new paddings
-    const baseY = (id) => IO_NAMES.has(id) ? (tops.includes(id) ? 8 + 13 * tops.indexOf(id) : H0 - 8 - 13 * bots.indexOf(id)) : ys.get(id) + (T - P0t);
+    // the output terminals sit right under the last slot with signal ports (above the "No signal ports" group, if there is one)
+    let sigBottom = 0, extras = false;
+    for (const [label, c] of cards) if (c.el.parentNode === chain) { if (hasSignalPorts(c.slot)) sigBottom = Math.max(sigBottom, c.el.offsetTop + c.el.offsetHeight); else extras = true; }
+    const botY = (i) => extras ? sigBottom + 10 + 13 * i + (T - P0t) : H0 - 8 - 13 * i;
+    const baseY = (id) => IO_NAMES.has(id) ? (tops.includes(id) ? 8 + 13 * tops.indexOf(id) : botY(bots.indexOf(id))) : ys.get(id) + (T - P0t);
     // every line (a stereo pair = two lines) has its own end on each node: ends of one node are spread around its anchor
     const lines = [];
     for (const [a, b, kind] of edges) lines.push({ a, b, kind, dbl: (g.pairs.get(a + ">" + b + ">" + kind) || 1) > 1 });   // a stereo pair stays ONE unit: two tight lines on a shared translucent band
@@ -875,6 +885,12 @@
     return [...st.slots.values()].sort((a, b) => (a.y - b.y) || (a.x - b.x) || a.label.localeCompare(b.label));
   }
 
+  // what the rack shows: slots with signal ports first (router order), then the ones without any port (Notes, ...) in their own group
+  function displaySlots() {
+    const all = orderedSlots(), sig = all.filter(hasSignalPorts);
+    return { list: [...sig, ...all.filter((x) => !hasSignalPorts(x))], nSig: sig.length };
+  }
+
   // ---------- connection ----------
   function connect() {
     // "host:port" as typed; a bare host means the MOD port. By default we use the
@@ -997,8 +1013,8 @@
         renderChain();
         window.scrollBy(0, el.getBoundingClientRect().top - top0);   // keep the dragged card under the pointer
       }
-      const list = orderedSlots();
-      startDrag(e, el, list, list.indexOf(slot));
+      const { list, nSig } = displaySlots(), from = list.indexOf(slot);
+      startDrag(e, el, list, from, from < nSig ? [0, nSig - 1] : [nSig, list.length - 1]);      // a slot stays inside its own group
     });
     // long press (or right click) on the header -> action menu
     const headEl = el.querySelector(".head");
@@ -1121,7 +1137,7 @@
     c.idxNum = idx;
     const isOpen = st.open.has(slot.label);
     c.el.className = "slot" + (isOpen ? " open" : "") + (c.el.classList.contains("dragging") ? " dragging" : "");
-    c.idx.textContent = idx + 1;
+    c.idx.textContent = idx >= 0 ? idx + 1 : "";
     // friendly name (from /effect/get); the instance label (e.g. "screcord_13eEV0M0") is only a fallback
     c.lbl.textContent = slot.name || slot.label;
     c.sub.textContent = slot.brand || (slot.name && slot.name !== slot.label ? "" : slot.uri);
@@ -1176,25 +1192,33 @@
   }
   // true when the card order in the DOM no longer matches the sorted slots
   function orderChanged() {
-    const list = orderedSlots(), kids = $("chain").children;
+    const { list } = displaySlots(), kids = [...$("chain").children].filter((k) => k.classList.contains("slot"));
     return list.length !== kids.length || list.some((sl, i) => cards.get(sl.label)?.el !== kids[i]);
   }
 
   function renderChain() {
     const chain = $("chain");
-    const list = orderedSlots();
+    const { list, nSig } = displaySlots();
     refreshGraph();
     for (const [label, c] of cards) {
       if (st.slots.get(label) !== c.slot) { c.el.remove(); cards.delete(label); }   // removed or re-added
     }
     if (list.length === 0) { chain.innerHTML = '<div class="empty">No slots</div>'; return; }
     chain.querySelectorAll(":scope > .empty").forEach((n) => n.remove());
+    const want = [];
     list.forEach((slot, idx) => {
       let c = cards.get(slot.label);
       if (!c) { c = createCard(slot); cards.set(slot.label, c); }
-      updateCard(c, slot, idx);
-      if (chain.children[idx] !== c.el) chain.insertBefore(c.el, chain.children[idx] || null);   // reorder only if needed
+      updateCard(c, slot, idx < nSig ? idx : -1);                                    // the group without signal ports is not numbered
+      if (idx === nSig && nSig < list.length) {                                       // a heading between the two groups
+        let sep = chain.querySelector(":scope > .chain-sep");
+        if (!sep) { sep = document.createElement("div"); sep.className = "chain-sep"; sep.textContent = "No signal ports"; }
+        want.push(sep);
+      }
+      want.push(c.el);
     });
+    if (nSig >= list.length) chain.querySelectorAll(":scope > .chain-sep").forEach((n) => n.remove());
+    want.forEach((el, i) => { if (chain.children[i] !== el) chain.insertBefore(el, chain.children[i] || null); });   // reorder only if needed
   }
 
   // move list[from] to index `to`; the sorted (x,y) coordinates stay in place and are
@@ -1212,10 +1236,10 @@
   }
 
   // drag by the ⠿ handle (pointer events -> mouse + touch)
-  function startDrag(e, card, list, from) {
+  function startDrag(e, card, list, from, bounds = [0, list.length - 1]) {
     e.preventDefault();
     const grip = e.currentTarget;
-    const cards = Array.from($("chain").children);
+    const cards = Array.from($("chain").children).filter((k) => k.classList.contains("slot"));
     const rects = cards.map((c) => c.getBoundingClientRect());
     const startY = e.clientY;
     let to = from;
@@ -1247,6 +1271,7 @@
         if (i < from && mid < r.top + r.height / 2) to = Math.min(to, i);
         if (i > from && mid > r.top + r.height / 2) to = Math.max(to, i);
       });
+      to = Math.max(bounds[0], Math.min(bounds[1], to));
       shiftOthers();
     };
     const move = (ev) => { lastY = ev.clientY; update(); };
