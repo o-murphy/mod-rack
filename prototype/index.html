@@ -17,7 +17,10 @@
   button:disabled { opacity:0.35; }
   .tabs { flex:1 0 100%; display:flex; gap:6px; }
   .tabs button { flex:1; padding:9px; font-weight:600; background:#222; color:#bbb; border:1px solid #333; }
-  #railbtn.on, #slbtn.on, #acbtn.on { background:var(--accent); color:#1a1200; }
+  /* the mode chips are coloured by their current mode */
+  #acbtn[data-state=accordion] { background:#f0a030; color:#1a1200; } #acbtn[data-state=multi] { background:#2fa84f; color:#04210f; } #acbtn[data-state=popup] { background:#b388ff; color:#1a0b3a; }
+  #slbtn[data-state=knobs] { background:#4fc3f7; color:#03202e; } #slbtn[data-state=sliders] { background:#ffd54f; color:#2a2000; }
+  #railbtn.on { background:var(--accent); color:#1a1200; }
   .tabs button.on { background:var(--accent); color:#1a1200; border-color:transparent; }
   #view-mod { display:none; }
   /* the official UI is drawn smaller: the frame is made 1/z larger and scaled down by z (--modzoom: from the window width, or ?modzoom=) */
@@ -52,6 +55,11 @@
   .grip { flex:0 0 34px; align-self:stretch; display:flex; align-items:center; justify-content:center; font-size:22px; color:var(--sub); cursor:grab; touch-action:none; user-select:none; border-radius:8px; }
   .grip:active { cursor:grabbing; background:rgba(255,255,255,0.08); }
   .slot.dragging { position:relative; z-index:5; opacity:0.92; box-shadow:0 8px 24px rgba(0,0,0,0.6); }
+  .slot .popclose { display:none; padding:6px 12px; font-size:16px; }
+  .slot.popup { position:fixed; left:0; right:0; top:var(--hdr, 120px); bottom:var(--ftr, 0px); z-index:5; margin:0; border-radius:0; overflow:auto; border:0; }
+  .slot.popup .popclose { display:inline-block; } .slot.popup .grip, .slot.popup .idx { display:none; }
+  .slot.popup > .head { position:sticky; top:0; z-index:1; background:inherit; }
+  body.popup-open { overflow:hidden; }
   .chain-sep { padding:14px 4px 0; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--sub); }
   .chain.sorting .slot:not(.dragging) { transition:transform .18s ease; }
   .slot.settling { transition:transform .18s ease; }
@@ -213,7 +221,7 @@
     <div class="chip" id="s-sys" hidden></div>
     <div class="chip" id="s-bpm" hidden></div>
     <button class="chip" id="railbtn" title="Patchbay: show the links next to the cards">Patchbay</button>
-    <button class="chip" id="acbtn" title="Opening a plugin collapses the others">Auto-collapse</button>
+    <button class="chip" id="acbtn" title="How plugins open: auto-collapse / keep several open / full-screen popup">Auto-collapse</button>
     <button class="chip" id="slbtn" title="Controls as knobs or as sliders">Knobs</button>
   </div>
   <div class="foot-btns"><button id="graphbtn" title="Signal chain diagram">Graph</button><button id="logbtn" title="Log">Log</button><button id="add">+ Add plugin</button></div>
@@ -285,7 +293,11 @@
     catalog: null,      // /effect/list, loaded on first open of the picker
     open: new Set(),    // labels of expanded slots
     saved: prefLoad("open", []),   // remembered expanded slot ids, used only while auto-collapse is off (they survive reloads and pedalboard loads; ids of other pedalboards stay)
-    accordion: prefLoad("accordion", [true])[0] !== false,   // opening a slot collapses the others; on by default
+    // how a plugin opens: "accordion" (opening one collapses the others, default), "multi" (any number open) or "popup" (a full-screen dialog)
+    mode: (() => { const m = prefLoad("mode", [null])[0]; return ["accordion", "multi", "popup"].includes(m) ? m : (prefLoad("accordion", [true])[0] === false ? "multi" : "accordion"); })(),
+    get accordion() { return this.mode === "accordion"; },
+    get popups() { return this.mode === "popup"; },
+    popup: null,
     dragging: null,
     allParams: new Set(prefLoad("allParams", [])), // plugin uris whose standard view shows every parameter (not only the MOD panel ones)
     hw: new Map(),      // hardware ports: path -> { kind: "audio"|"midi", dir: 0|1 }
@@ -437,6 +449,7 @@
       const gap = r ? parseFloat(r) - 10 : 0;
       for (const c of cards.values()) c.el.style.marginRight = gap > 0 && hasSignalPorts(c.slot) ? gap + "px" : "";
     };
+    if (st.popup) { svg.style.display = "none"; return; }                                  // the dialog covers the rack
     if (!st.rail || !edges.length) { svg.replaceChildren(); svg.style.display = "none"; setPad("", "", ""); return; }
     svg.style.display = "";
     const tops = [], bots = [];                                                    // hardware terminals: inputs above the cards, outputs below
@@ -592,14 +605,19 @@
   $("railbtn").classList.toggle("on", st.rail);
   $("railbtn").addEventListener("click", () => { st.rail = !st.rail; prefSave("rail", [st.rail]); $("railbtn").classList.toggle("on", st.rail); scheduleRail(); });
   st.sliders = prefLoad("sliders", [false])[0] === true;                              // sliders instead of knobs; remembered
-  const showAcBtn = () => $("acbtn").classList.toggle("on", st.accordion);
+  const MODE_LABEL = { accordion: "Auto-collapse", multi: "Keep open", popup: "Popups" };
+  const showAcBtn = () => { $("acbtn").textContent = MODE_LABEL[st.mode]; $("acbtn").dataset.state = st.mode; };
   showAcBtn();
-  $("acbtn").addEventListener("click", () => {
-    st.accordion = !st.accordion; prefSave("accordion", [st.accordion]); showAcBtn();
-    if (st.accordion && st.open.size > 1) { const last = [...st.open].pop(); st.open.clear(); st.open.add(last); scheduleRender(); }   // keep only the last opened one
-    else if (!st.accordion) saveOpen();                                                          // from now on the expanded slots are remembered
+  $("acbtn").addEventListener("click", () => {                                                       // cycles: auto-collapse -> keep open -> popups
+    const order = ["accordion", "multi", "popup"];
+    st.mode = order[(order.indexOf(st.mode) + 1) % 3]; prefSave("mode", [st.mode]); showAcBtn();
+    closePopup();
+    if (st.mode === "popup") st.open.clear();
+    else if (st.mode === "accordion" && st.open.size > 1) { const last = [...st.open].pop(); st.open.clear(); st.open.add(last); }   // keep only the last opened one
+    else if (st.mode === "multi") saveOpen();                                                       // from now on the expanded slots are remembered
+    scheduleRender();
   });
-  const showSlBtn = () => { $("slbtn").textContent = st.sliders ? "Sliders" : "Knobs"; $("slbtn").classList.toggle("on", st.sliders); };   // the label names the current mode
+  const showSlBtn = () => { $("slbtn").textContent = st.sliders ? "Sliders" : "Knobs"; $("slbtn").dataset.state = st.sliders ? "sliders" : "knobs"; };   // the label names the current mode
   showSlBtn();
   $("slbtn").addEventListener("click", () => { st.sliders = !st.sliders; prefSave("sliders", [st.sliders]); showSlBtn(); scheduleRender(); });
   $("graphbtn").addEventListener("click", () => setGraph(!document.body.classList.contains("graph-open")));
@@ -838,7 +856,7 @@
         st.slots.clear(); st.edges.clear();
         break;
       case "add":
-        if (!st.accordion && !st.slots.has(ev.label) && st.saved.includes(ev.label)) st.open.add(ev.label);   // restore the remembered state (only without auto-collapse)
+        if (st.mode === "multi" && !st.slots.has(ev.label) && st.saved.includes(ev.label)) st.open.add(ev.label);   // restore the remembered state (only without auto-collapse)
         ensureSlot(ev.label, ev.uri, ev.x, ev.y, ev.bypassed);
         loadMeta(ev.uri);
         break;
@@ -968,7 +986,7 @@
   const cards = new Map();    // label -> { el, slot, idx, lbl, sub, byp, img, sig, extra }
 
   // remember which slots are expanded: the ids of the current slots are replaced, the ids of other pedalboards are kept
-  function saveOpen() { if (st.accordion) return; st.saved = st.saved.filter((l) => !st.slots.has(l)).concat([...st.open]).slice(-300); prefSave("open", st.saved); }
+  function saveOpen() { if (st.accordion || st.popups) return; st.saved = st.saved.filter((l) => !st.slots.has(l)).concat([...st.open]).slice(-300); prefSave("open", st.saved); }
   async function removeSlot(slot) {
     if (slot.demo) { log("demo slot: nothing is removed in MOD"); return; }
     if (!confirm(`Delete ${slot.name || slot.label}?`)) return;
@@ -977,6 +995,17 @@
     catch (e) { log(`remove failed: ${e.message || e}`); }
   }
 
+  // popups mode: the card itself is shown as a full-screen dialog (between the header and the footer), so every
+  // update (values, skin, bypass) keeps working; closing puts it back into the list
+  function openPopup(slot) {
+    st.popup = slot.label; st.open.clear(); st.open.add(slot.label);
+    document.body.classList.add("popup-open"); scheduleRender(); scheduleRail();
+  }
+  function closePopup() {
+    if (!st.popup) return;
+    const label = st.popup; st.popup = null; st.open.delete(label);
+    document.body.classList.remove("popup-open"); scheduleRender(); scheduleRail();
+  }
   function createCard(slot) {
     setTimeout(() => { const c = cards.get(slot.label); if (c) railRO.observe(c.el); }, 0);
     const el = document.createElement("div");
@@ -987,6 +1016,7 @@
         <img class="thumb" alt="">
         <div class="name"><div class="lbl"></div><div class="sub"></div></div>
         <button class="bypass"></button>
+        <button class="popclose" title="Close">✕</button>
       </div>`;
     const c = { el, slot, sig: "", extra: [], tinted: false,
                 idx: el.querySelector(".idx"), lbl: el.querySelector(".lbl"), sub: el.querySelector(".sub"),
@@ -1045,6 +1075,7 @@
         updateCard(c, slot, c.idxNum);   // only this button changes
         return;
       }
+      if (st.popups) { if (st.popup === slot.label) closePopup(); else openPopup(slot); return; }     // popups: a full-screen dialog instead of expanding
       if (st.open.has(slot.label)) { st.open.delete(slot.label); saveOpen(); }
       else {
         if (st.accordion) st.open.clear();
@@ -1136,7 +1167,7 @@
   function updateCard(c, slot, idx) {
     c.idxNum = idx;
     const isOpen = st.open.has(slot.label);
-    c.el.className = "slot" + (isOpen ? " open" : "") + (c.el.classList.contains("dragging") ? " dragging" : "");
+    c.el.className = "slot" + (isOpen ? " open" : "") + (st.popup === slot.label ? " popup" : "") + (c.el.classList.contains("dragging") ? " dragging" : "");
     c.idx.textContent = idx >= 0 ? idx + 1 : "";
     // friendly name (from /effect/get); the instance label (e.g. "screcord_13eEV0M0") is only a fallback
     c.lbl.textContent = slot.name || slot.label;
@@ -1199,6 +1230,7 @@
   function renderChain() {
     const chain = $("chain");
     const { list, nSig } = displaySlots();
+    if (st.popup && !st.slots.has(st.popup)) { st.popup = null; document.body.classList.remove("popup-open"); }
     refreshGraph();
     for (const [label, c] of cards) {
       if (st.slots.get(label) !== c.slot) { c.el.remove(); cards.delete(label); }   // removed or re-added
@@ -1875,7 +1907,7 @@
   ctx.addEventListener("click", (e) => { if (e.target === ctx) closeSlotMenu(); });
   $("pk-close").addEventListener("click", closePicker);
   pkSearch.addEventListener("input", renderPicker);
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { setLog(false); setGraph(false); closeSlotMenu(); closePicker(); closeFilePicker(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePopup(); setLog(false); setGraph(false); closeSlotMenu(); closePicker(); closeFilePicker(); } });
 
   // ---------- views: our rack view / the official MOD UI (same origin through serve.py) ----------
   function setView(v) {
