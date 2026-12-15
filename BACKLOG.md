@@ -161,14 +161,15 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   parameters; `createControls({ st, effectParamSet, wsSend })`, plus the pure `valueMap`), `graph-model.js` (pure: node ids, `buildGraph`,
   snake `layoutGraph`, shared line ends `makeEnds`), `graph.js` (drawer), `rail.js`, `svg.js`, `picker.js` (plugin picker, file chooser) and `sheets.js` (slot menu, presets, transport), the pure parts with tests; the
   graph and rail SVG were compared with the pre-split build on the live board (identical). Next, one module per step with a browser check and a commit each:
-  `rack.ts` (cards, render, drag) and the modgui / meters / status code still in `main.ts`.
+  `rack.ts` (cards, render, drag, popup: done, `main.ts` 939 -> 560 lines; the rendered DOM and the WS traffic were compared with the pre-split build
+  in 12 states, identical) and the modgui / meters / status code still in `main.ts`.
   **TypeScript**: all modules are `.ts` (shared types in `types.ts`; `npm run typecheck` = `tsc`, clean; Node runs the `.ts` tests directly, esbuild strips the types;
   `erasableSyntaxOnly`, so no enums). Typing is loose (`strict` off) and `main.ts` still has `any` casts: tighten as it is split.
   Remember to run `npm run build` before committing a change to `src/`.
   **Handoff (for the agent doing the `rack.ts` step on another machine)**: branch `fix/plugin-log-format`, everything is pushed, working tree was clean.
   Setup: `cd web && npm install`; checks: `npm run typecheck && npm run lint && npm test && npm run build` (all clean, 29 tests). `public/` is committed:
   rebuild before committing. Dev server: `cd web && uv run serve.py --port 8080` (proxy to the MOD host on :18181; the live board is the user's, restore anything you change).
-  `rack.ts` = cards (`cards` map, `makeCard`/render, header long-press menu, grip drag-reorder, popup) out of `src/js/main.ts` (~900 lines; the
+  (Done in the step after this note: `src/js/rack.ts`.) `rack.ts` = cards (`cards` map, `makeCard`/render, header long-press menu, grip drag-reorder, popup) out of `src/js/main.ts` (~900 lines; the
   wiring pattern is `createX({ st, ... })` like `picker.ts` / `sheets.ts`). Keep the DOM/CSS unchanged: compare the rendered rack before/after
   (collapsed, expanded, Rack style, bypass, drag, popup), then tighten the `any` casts in `main.ts`. After that: modgui / meters / status chips.
   Constraints: never touch `main`; commit/push only when the user asks, without a `Co-Authored-By` trailer; UI text in English.
