@@ -160,8 +160,8 @@
 
   function connect() {
     ws = new WebSocket(`ws://${location.host}/websocket`);
-    ws.onopen = () => { document.getElementById("status").textContent = "підключено"; };
-    ws.onclose = () => { document.getElementById("status").textContent = "відключено"; setTimeout(connect, 1000); };
+    ws.onopen = () => { document.getElementById("status").textContent = "connected"; };
+    ws.onclose = () => { document.getElementById("status").textContent = "disconnected"; setTimeout(connect, 1000); };
     ws.onmessage = (e) => onMessage(e.data);
   }
   window.addEventListener("resize", () => slots.forEach(fit));

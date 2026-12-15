@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
@@ -172,37 +172,37 @@
 
 <header>
   <div class="conn">
-    <input id="host" placeholder="host (напр. 127.0.0.1)">
-    <button id="connect">Підключити</button>
+    <input id="host" placeholder="host (e.g. 127.0.0.1)">
+    <button id="connect">Connect</button>
   </div>
   <div class="tabs" id="tabs">
     <button data-view="rack" class="on">Rack</button>
     <button data-view="mod">MOD UI</button>
   </div>
 </header>
-<div class="status" id="status">не підключено</div>
+<div class="status" id="status">not connected</div>
 
 <div id="view-mod"><iframe id="mod-frame" title="MOD UI"></iframe></div>
 
-<div class="chainwrap" id="chainwrap"><div class="chain" id="chain"><div class="empty">Немає слотів</div></div></div>
+<div class="chainwrap" id="chainwrap"><div class="chain" id="chain"><div class="empty">No slots</div></div></div>
 
 <footer class="addbar">
   <div class="stats" id="stats">
     <div class="chip bar" id="s-cpu"><i></i><span>CPU –</span></div>
-    <button class="chip" id="s-xr" title="Натисніть, щоб скинути">0 Xruns</button>
+    <button class="chip" id="s-xr" title="Click to reset">0 Xruns</button>
     <div class="chip bar" id="s-ram" hidden><i></i><span>RAM –</span></div>
     <div class="chip" id="s-sys" hidden></div>
     <div class="chip" id="s-bpm" hidden></div>
-    <button class="chip" id="railbtn" title="Показувати зв'язки поруч із картками">Показувати зв'язки</button>
+    <button class="chip" id="railbtn" title="Show the links next to the cards">Show links</button>
   </div>
-  <div class="foot-btns"><button id="graphbtn" title="Схема ланцюжка">Граф</button><button id="logbtn" title="Лог">Лог</button><button id="add">+ Додати плагін</button></div>
+  <div class="foot-btns"><button id="graphbtn" title="Signal chain diagram">Graph</button><button id="logbtn" title="Log">Log</button><button id="add">+ Add plugin</button></div>
 </footer>
 
 <div class="ctxmenu" id="ctxmenu"><div class="sheet" id="ctxsheet"></div></div>
 
 <div class="picker" id="picker">
   <div class="pk-head">
-    <input id="pk-search" placeholder="Пошук: назва, виробник, категорія" autocomplete="off">
+    <input id="pk-search" placeholder="Search: name, brand, category" autocomplete="off">
     <button id="pk-close">✕</button>
   </div>
   <div class="pk-list" id="pk-list"></div>
@@ -210,8 +210,8 @@
 
 <div class="picker" id="filepick">
   <div class="pk-head">
-    <input id="fp-search" placeholder="Пошук файлу" autocomplete="off">
-    <button id="fp-upload">⬆ Завантажити</button>
+    <input id="fp-search" placeholder="Search files" autocomplete="off">
+    <button id="fp-upload">⬆ Upload</button>
     <button id="fp-close">✕</button>
   </div>
   <input type="file" id="fp-input" hidden>
@@ -219,12 +219,12 @@
 </div>
 
 <div class="drawer-bg" id="logbg"></div>
-<aside class="drawer" id="graphdrawer" aria-label="Граф">
-  <div class="dr-head"><b>Ланцюжок</b><span class="dr-sp"></span><button id="graph-close">✕</button></div>
+<aside class="drawer" id="graphdrawer" aria-label="Graph">
+  <div class="dr-head"><b>Chain</b><span class="dr-sp"></span><button id="graph-close">✕</button></div>
   <div class="graph" id="graph"></div>
 </aside>
-<aside class="drawer" id="logdrawer" aria-label="Лог">
-  <div class="dr-head"><b>Лог</b><span class="dr-sp"></span><button id="log-clear">Очистити</button><button id="log-close">✕</button></div>
+<aside class="drawer" id="logdrawer" aria-label="Log">
+  <div class="dr-head"><b>Log</b><span class="dr-sp"></span><button id="log-clear">Clear</button><button id="log-close">✕</button></div>
   <div class="log" id="log"></div>
 </aside>
 
@@ -462,7 +462,7 @@
     if (!document.body.classList.contains("graph-open")) return;
     const box = $("graph"), g = buildGraph();
     box.innerHTML = "";
-    if (!g.any) { box.innerHTML = '<div class="empty">Немає з\'єднань (MOD ще не повідомив граф)</div>'; return; }
+    if (!g.any) { box.innerHTML = '<div class="empty">No connections (MOD has not reported the graph yet)</div>'; return; }
     const L = layoutGraph(g, Math.min(box.clientWidth - 24 || 360, 420)), { NW, NH } = L;
     const turns = new Map();                                                       // lanes for the U-turns between two rows
     const R = 8;                                                                    // corner radius
@@ -519,7 +519,7 @@
         const w = L.ioW(id);
         n.appendChild(sv("rect", { x: -w / 2, y: -19, width: w, height: 38, rx: 19 })); const tx = sv("text", { y: 4 }); tx.textContent = ioLabel(id); n.appendChild(tx);
         if (g.spread.has(id)) { const m = sv("text", { class: "spr", x: w / 2 - 12, y: -12 }); m.textContent = "⇉"; n.appendChild(m); }
-        n.appendChild(sv("title")).textContent = ioLabel(id) + (g.spread.has(id) ? " — один сигнал розведено на кілька портів" : "");
+        n.appendChild(sv("title")).textContent = ioLabel(id) + (g.spread.has(id) ? " — one signal split over several ports" : "");
       }
       else {
         const tint = slot && st.colors.get(slot.uri);
@@ -534,7 +534,7 @@
         if (slot && slot.bypassed) n.appendChild(sv("rect", { class: "bypmark", x: -nw / 2, y: -bh / 2, width: nw, height: bh, rx: 10 }));
         if (g.mixed.has(id)) { const m = sv("text", { class: "mix", x: nw / 2 - 6, y: -NH / 2 + 13 }); m.textContent = "Σ"; n.appendChild(m); }
         if (g.spread.has(id)) { const m = sv("text", { class: "spr", x: -nw / 2 + 6, y: -NH / 2 + 13 }); m.textContent = "⇉"; n.appendChild(m); }
-        n.appendChild(sv("title")).textContent = ((slot && (slot.name || slot.label)) || id) + (g.mixed.has(id) ? " — кілька джерел в одному вході (суміш)" : "") + (g.spread.has(id) ? " — один сигнал розведено на кілька входів" : "");
+        n.appendChild(sv("title")).textContent = ((slot && (slot.name || slot.label)) || id) + (g.mixed.has(id) ? " — several sources into one input (a mix)" : "") + (g.spread.has(id) ? " — one signal split over several inputs" : "");
         n.addEventListener("click", () => { setGraph(false); const card = cards.get(id); if (card) card.el.scrollIntoView({ block: "start", behavior: "smooth" }); });
       }
       nodes.push(n);
@@ -550,7 +550,7 @@
     }
     if (g.loose.length) {
       const l = document.createElement("div"); l.className = "gloose";
-      l.innerHTML = '<div class="gloose-t">Без звукових з\'єднань</div>';
+      l.innerHTML = '<div class="gloose-t">No audio connections</div>';
       const w = document.createElement("div"); w.className = "gloose-l";
       g.loose.forEach((id) => { const s = st.slots.get(id), b = document.createElement("button"); b.textContent = (s && (s.name || s.label)) || id; b.addEventListener("click", () => { setGraph(false); const c = cards.get(id); if (c) c.el.scrollIntoView({ block: "start", behavior: "smooth" }); }); w.appendChild(b); });
       l.appendChild(w); box.appendChild(l);
@@ -583,7 +583,7 @@
 
   // ---------- WS commands ----------
   function wsSend(text) {
-    if (!st.ws || st.ws.readyState !== WebSocket.OPEN) { log("не підключено, команда пропущена"); return false; }
+    if (!st.ws || st.ws.readyState !== WebSocket.OPEN) { log("not connected, command skipped"); return false; }
     st.ws.send(text);
     return true;
   }
@@ -694,7 +694,7 @@
     slot.files = new Map();
     for (const q of data.parameters || []) {
       if (!q.writable || q.type !== ATOM_PATH) continue;
-      slot.files.set(q.uri, { uri: q.uri, name: q.label || q.shortName || "Файл", fileTypes: q.fileTypes || [],
+      slot.files.set(q.uri, { uri: q.uri, name: q.label || q.shortName || "File", fileTypes: q.fileTypes || [],
                               value: slot.fileValues.get(q.uri) || "" });
     }
   }
@@ -838,22 +838,22 @@
     if (st.ws) { st.ws.onclose = null; st.ws.close(); }
     clearTimeout(st.reconnectTimer);
     st.manualClose = false;
-    setStatus(`підключення до ${st.wsUrl}…`);
+    setStatus(`connecting to ${st.wsUrl}…`);
     const ws = new WebSocket(st.wsUrl);
     st.ws = ws;
     ws.onopen = () => {
       st.slots.clear();                       // MOD replays the full state on connect
-      setStatus(`підключено: ${st.wsUrl}`); $("connect").textContent = "Відключити"; log("open");
+      setStatus(`connected: ${st.wsUrl}`); $("connect").textContent = "Disconnect"; log("open");
     };
     ws.onclose = () => {
       if (st.ws !== ws) return;
-      setStatus("відключено"); $("connect").textContent = "Підключити"; log("close");
+      setStatus("disconnected"); $("connect").textContent = "Connect"; log("close");
       if (!st.manualClose) {                  // auto-reconnect (proxy/MOD restart, idle drop)
         st.reconnectTimer = setTimeout(connect, 1000);
-        setStatus("відключено, перепідключення…");
+        setStatus("disconnected, reconnecting…");
       }
     };
-    ws.onerror = () => setStatus("помилка з'єднання");
+    ws.onerror = () => setStatus("connection error");
     ws.onmessage = (e) => {
       const ev = parseWs(e.data);
       if (ev) applyEvent(ev);
@@ -904,8 +904,8 @@
   const cards = new Map();    // label -> { el, slot, idx, lbl, sub, byp, img, sig, extra }
 
   async function removeSlot(slot) {
-    if (slot.demo) { log("демо-слот: нічого не видаляється в MOD"); return; }
-    if (!confirm(`Видалити ${slot.name || slot.label}?`)) return;
+    if (slot.demo) { log("demo slot: nothing is removed in MOD"); return; }
+    if (!confirm(`Delete ${slot.name || slot.label}?`)) return;
     try { await effectRemove(slot.label); log(`remove ${slot.label}`); }
     catch (e) { log(`remove failed: ${e.message || e}`); }
   }
@@ -915,7 +915,7 @@
     const el = document.createElement("div");
     el.innerHTML = `
       <div class="head">
-        <div class="grip" title="Перетягнути">⠿</div>
+        <div class="grip" title="Drag">⠿</div>
         <div class="idx"></div>
         <img class="thumb" alt="">
         <div class="name"><div class="lbl"></div><div class="sub"></div></div>
@@ -1125,7 +1125,7 @@
     for (const [label, c] of cards) {
       if (st.slots.get(label) !== c.slot) { c.el.remove(); cards.delete(label); }   // removed or re-added
     }
-    if (list.length === 0) { chain.innerHTML = '<div class="empty">Немає слотів</div>'; return; }
+    if (list.length === 0) { chain.innerHTML = '<div class="empty">No slots</div>'; return; }
     chain.querySelectorAll(":scope > .empty").forEach((n) => n.remove());
     list.forEach((slot, idx) => {
       let c = cards.get(slot.label);
@@ -1442,8 +1442,8 @@
   function buildParams(slot) {
     const box = document.createElement("div");
     box.className = "params";
-    if (!st.meta.has(slot.uri)) { box.innerHTML = '<div class="empty">Завантаження параметрів…</div>'; return box; }
-    if (slot.controls.size === 0 && slot.files.size === 0 && slot.outputs.size === 0) { box.innerHTML = '<div class="empty">Немає керованих параметрів</div>'; return box; }
+    if (!st.meta.has(slot.uri)) { box.innerHTML = '<div class="empty">Loading parameters…</div>'; return box; }
+    if (slot.controls.size === 0 && slot.files.size === 0 && slot.outputs.size === 0) { box.innerHTML = '<div class="empty">No controllable parameters</div>'; return box; }
     const outs = makeOutputs(slot);
     if (outs) box.appendChild(outs);
     if (slot.files.size) {
@@ -1452,10 +1452,10 @@
       for (const f of slot.files.values()) {
         const row = document.createElement("div");
         row.className = "filerow";
-        row.innerHTML = '<div class="fi"><div class="fl"></div><div class="fv"></div></div><button>Обрати…</button>';
+        row.innerHTML = '<div class="fi"><div class="fl"></div><div class="fv"></div></div><button>Choose…</button>';
         row.querySelector(".fl").textContent = f.name;
         const fv = row.querySelector(".fv");
-        fv.textContent = f.value ? f.value.split("/").pop() : "не обрано";
+        fv.textContent = f.value ? f.value.split("/").pop() : "none chosen";
         if (!f.value) fv.classList.add("none");
         row.querySelector("button").addEventListener("click", () => openFilePicker(slot, f));
         fl.appendChild(row);
@@ -1474,7 +1474,7 @@
       if (extra > 0 && panel.length > 0) {                                   // the MOD panel hides some parameters
         const more = document.createElement("button");
         more.className = "more-params";
-        more.textContent = showAll ? "Лише основні параметри" : `Усі параметри (+${extra})`;
+        more.textContent = showAll ? "Main parameters only" : `All parameters (+${extra})`;
         more.addEventListener("click", () => {
           if (st.allParams.has(slot.uri)) st.allParams.delete(slot.uri); else st.allParams.add(slot.uri);
           prefSave("allParams", [...st.allParams]);
@@ -1505,7 +1505,7 @@
     const q = fpSearch.value.trim().toLowerCase();
     fpList.innerHTML = "";
     const items = fpFiles.filter((x) => !q || `${x.dirname} ${x.basename}`.toLowerCase().includes(q));
-    if (!items.length) { fpList.innerHTML = '<div class="empty">Файлів немає. Натисніть «Завантажити»</div>'; return; }
+    if (!items.length) { fpList.innerHTML = '<div class="empty">No files. Press “Upload”</div>'; return; }
     for (const x of items) {
       const row = document.createElement("div");
       row.className = "pk-item";
@@ -1521,7 +1521,7 @@
     fpTarget = { slot, f };
     fpSearch.value = "";
     fpick.classList.add("show");
-    fpList.innerHTML = '<div class="empty">Завантаження…</div>';
+    fpList.innerHTML = '<div class="empty">Loading…</div>';
     await loadFiles();
     renderFiles();
   }
@@ -1539,7 +1539,7 @@
     const ext = (file.name.match(/\.[^.]+$/) || [""])[0].toLowerCase();
     const byExt = { ".nam": "nammodel", ".aidax": "aidadspmodel", ".sf2": "sf2", ".sfz": "sfz" };
     const filetype = byExt[ext] && types.includes(byExt[ext]) ? byExt[ext] : types[0];
-    if (!filetype) { log("для цього параметра немає відомого типу файлу"); return; }
+    if (!filetype) { log("no known file type for this parameter"); return; }
     try {
       const r = await fetch(`${st.base}/files/upload/`, {
         method: "POST", body: file,
@@ -1604,7 +1604,7 @@
       log(`add ${label}: valid=${res && res.valid} ${res && res.name ? res.name : ""}`);   // MOD then broadcasts `add` over WS
       // safety net: if the `add` event never arrived, resync by reconnecting (MOD replays all plugins)
       setTimeout(() => {
-        if (res && res.valid !== false && !st.slots.has(label)) { log(`add ${label}: подію не отримано, синхронізація`); connect(); }
+        if (res && res.valid !== false && !st.slots.has(label)) { log(`add ${label}: no event received, resyncing`); connect(); }
       }, 1500);
     } catch (e) { log(`add ${label} failed: ${e.message}`); }
   }
@@ -1615,14 +1615,14 @@
   function renderPicker() {
     const q = pkSearch.value.trim().toLowerCase();
     pkList.innerHTML = "";
-    if (!st.catalog) { pkList.innerHTML = '<div class="empty">Завантаження…</div>'; return; }
+    if (!st.catalog) { pkList.innerHTML = '<div class="empty">Loading…</div>'; return; }
     const items = st.catalog
       .filter(e => !q || `${e.name} ${e.brand} ${catText(e)}`.toLowerCase().includes(q))
       .sort((a, b) => {
         const oa = st.allowed && !st.allowed.has(a.uri), ob = st.allowed && !st.allowed.has(b.uri);   // allowed ones first
         return (oa - ob) || a.name.localeCompare(b.name);
       });
-    if (items.length === 0) { pkList.innerHTML = '<div class="empty">Нічого не знайдено</div>'; return; }
+    if (items.length === 0) { pkList.innerHTML = '<div class="empty">Nothing found</div>'; return; }
     for (const e of items) {
       const row = document.createElement("div");
       row.className = "pk-item";
@@ -1633,8 +1633,8 @@
       row.querySelector(".pk-sub").textContent = [e.brand, catText(e)].filter(Boolean).join(" · ");
       if (st.allowed && !st.allowed.has(e.uri)) {            // the router would drop it right after adding
         row.classList.add("off");
-        row.title = "Немає у вайтлісті роутера";
-        row.insertAdjacentHTML("beforeend", '<span class="pk-tag">не у вайтлісті</span>');
+        row.title = "Not in the router whitelist";
+        row.insertAdjacentHTML("beforeend", '<span class="pk-tag">not whitelisted</span>');
       } else row.addEventListener("click", () => addPlugin(e.uri));
       pkList.appendChild(row);
     }
@@ -1666,17 +1666,17 @@
       b.addEventListener("click", () => { closeSlotMenu(); fn(); }); parent.appendChild(b);
     };
     const pair = document.createElement("div"); pair.className = "pair"; ctxSheet.appendChild(pair);        // "before" and "after" share one row
-    item("↑ Додати перед", () => openPicker({ label: slot.label, where: "before" }), "", pair);
-    item("↓ Додати після", () => openPicker({ label: slot.label, where: "after" }), "", pair);
-    item("⇄ Замінити", () => openPicker({ label: slot.label, where: "replace" }));
+    item("↑ Add before", () => openPicker({ label: slot.label, where: "before" }), "", pair);
+    item("↓ Add after", () => openPicker({ label: slot.label, where: "after" }), "", pair);
+    item("⇄ Replace", () => openPicker({ label: slot.label, where: "replace" }));
     if (hasModgui(slot)) {
       const mod = wantsModSkin(slot);
-      item(mod ? "☰ Стандартний вигляд" : "🎛 Вигляд MOD", () => {
+      item(mod ? "☰ Standard view" : "🎛 MOD view", () => {
         st.skin.set(slot.uri, mod ? "generic" : "mod"); prefSave("skin", [...st.skin]); scheduleRender();
       });
     }
-    item("🗑 Видалити", () => removeSlot(slot), "danger");
-    item("✕ Скасувати", () => {}, "cancel");
+    item("🗑 Delete", () => removeSlot(slot), "danger");
+    item("✕ Cancel", () => {}, "cancel");
     ctx.classList.add("show");
   }
   ctx.addEventListener("click", (e) => { if (e.target === ctx) closeSlotMenu(); });
