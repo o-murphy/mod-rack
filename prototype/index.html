@@ -34,7 +34,6 @@
 
   .chain { display:flex; flex-direction:column; gap:8px; padding:10px; width:100%; }
   .slot { scroll-margin-top:calc(var(--hdr, 120px) + 6px); --sub:#d2d2d2; background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.7); }
-  .slot.open { border-color:var(--accent); }
   .head { display:flex; align-items:center; gap:8px; padding:10px; }
   .idx { width:26px; text-align:center; color:var(--sub); font-size:13px; }
   .thumb { width:44px; height:44px; flex:0 0 44px; object-fit:contain; }
@@ -180,6 +179,13 @@
   const SEND_THROTTLE_MS = 40;
   const ATOM_PATH = "http://lv2plug.in/ns/ext/atom#Path";
 
+  // per-plugin (by URI) view preferences survive reloads
+  function prefLoad(key, dflt) {
+    try { const v = JSON.parse(localStorage.getItem("modrack." + key)); return Array.isArray(v) ? v : dflt; }
+    catch (e) { return dflt; }
+  }
+  function prefSave(key, val) { try { localStorage.setItem("modrack." + key, JSON.stringify(val)); } catch (e) {} }
+
   const st = {
     base: "", wsUrl: "", ws: null,
     slots: new Map(),   // label -> slot
@@ -188,8 +194,8 @@
     catalog: null,      // /effect/list, loaded on first open of the picker
     open: new Set(),    // labels of expanded slots
     dragging: null,
-    allParams: new Set(), // plugin uris whose standard view shows every parameter (not only the MOD panel ones)
-    skin: new Map(),    // plugin uri -> "mod" | "generic" (user choice; default "mod" when a MOD GUI exists)
+    allParams: new Set(prefLoad("allParams", [])), // plugin uris whose standard view shows every parameter (not only the MOD panel ones)
+    skin: new Map(prefLoad("skin", [])),    // plugin uri -> "mod" | "generic" (user choice; default "mod" when a MOD GUI exists)
     renderQueued: false,
   };
 
@@ -556,6 +562,12 @@
     applyTint();
 
     el.querySelector(".grip").addEventListener("pointerdown", (e) => {
+      if (st.open.size) {                 // collapse everything so the list is short and easy to reorder
+        const top0 = el.getBoundingClientRect().top;
+        st.open.clear();
+        renderChain();
+        window.scrollBy(0, el.getBoundingClientRect().top - top0);   // keep the dragged card under the pointer
+      }
       const list = orderedSlots();
       startDrag(e, el, list, list.indexOf(slot));
     });
@@ -682,7 +694,7 @@
       const tg = document.createElement("button");
       tg.className = "skin-toggle";
       tg.textContent = useMod ? "Стандартний вигляд" : "Вигляд MOD";
-      tg.addEventListener("click", () => { st.skin.set(slot.uri, useMod ? "generic" : "mod"); scheduleRender(); });
+      tg.addEventListener("click", () => { st.skin.set(slot.uri, useMod ? "generic" : "mod"); prefSave("skin", [...st.skin]); scheduleRender(); });
       act.appendChild(tg);
     }
     if (!useMod) {
@@ -1065,6 +1077,7 @@
         more.textContent = showAll ? "Лише основні параметри" : `Усі параметри (+${extra})`;
         more.addEventListener("click", () => {
           if (st.allParams.has(slot.uri)) st.allParams.delete(slot.uri); else st.allParams.add(slot.uri);
+          prefSave("allParams", [...st.allParams]);
           scheduleRender();
         });
         box.appendChild(more);
