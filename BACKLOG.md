@@ -182,6 +182,10 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   To port: `service.py` (WS server on :9000, config, observers), `mod_client.py` (REST + WS), `reconnect_seamless` glue, config / whitelist loading.
   Open questions: ARM builds of the runtime on the Pi image (Node, Bun fine; Deno has fewer), the install story (uv + systemd today), and keeping
   the Python router as the reference until the TS one passes every golden vector and a live-MOD run; then generate the vectors from TS.
+  Plan and decisions: `docs/client-router-design.md` (core / ports / adapters, modes, config in one host file behind `/_rack/config`, Node 24+, `smol-toml`).
+  Order decided by the owner: the **whole port first, then Jacks**; Python is removed only after the Node router has live parity.
+  Done (P1): `web/src/core/` (DOM-free, enforced by eslint): `routing`, `graph-model`, `model`, `types`, `config` (+ golden vectors from the Python schema),
+  `graph` (event reducer with effects), `config-source` (`ConfigSource` + the router-on-:9000 implementation). Next: P2 engine + mod-client, P3 client mode + endpoint, P4 Node adapter.
   Requirement: the web client must also work with no server-side router (the client gets its own router). Slots, ports, links and the hardware
   ports already come from MOD events; what is missing is the router config (whitelist, `routing_mode`, `join_*`, `disable_ports`), which today
   only `config_get` on :9000 provides (the client uses just the whitelist URIs). Needs a client-side config store with the same TOML schema as the
