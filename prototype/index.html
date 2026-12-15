@@ -36,7 +36,9 @@
 
   .params { padding:4px 12px 12px; border-top:1px solid #2a2a2a; }
   .knobs { display:flex; flex-wrap:wrap; gap:14px; justify-content:space-around; padding-top:6px; }
-  .knob { width:92px; text-align:center; user-select:none; touch-action:none; cursor:ns-resize; }
+  .knob { width:92px; text-align:center; user-select:none; touch-action:pan-y; cursor:ns-resize; }
+  .knob.active svg { filter:drop-shadow(0 0 6px var(--accent)); }
+  .knob.active { touch-action:none; }
   .knob svg { width:84px; height:84px; display:block; margin:0 auto; }
   .knob .kname { font-size:12px; color:var(--dim); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .knob .kval { font-size:13px; }
@@ -258,7 +260,7 @@
         if (ev.symbol === ":bypass") { s.bypassed = ev.value > 0; break; }
         s.values.set(ev.symbol, ev.value);
         const c = s.controls.get(ev.symbol);
-        if (c && st.dragging !== `${ev.label}/${ev.symbol}`) c.value = ev.value;
+        if (c && st.dragging !== `${ev.label}/${ev.symbol}`) { c.value = ev.value; if (c.redraw) c.redraw(); }
         break;
       }
       default: return;
@@ -343,65 +345,106 @@
     } catch (e) { return null; }                            // tainted canvas etc.
   }
 
+  // Cards are kept per slot label and updated in place: a toggle/knob/event only touches the
+  // fields that changed, so thumbnails are never reloaded and knobs are not rebuilt.
+  const cards = new Map();    // label -> { el, slot, idx, lbl, sub, byp, img, sig, extra }
+
+  function createCard(slot) {
+    const el = document.createElement("div");
+    el.innerHTML = `
+      <div class="head">
+        <div class="grip" title="Перетягнути">⠿</div>
+        <div class="idx"></div>
+        <img class="thumb" alt="">
+        <div class="name"><div class="lbl"></div><div class="sub"></div></div>
+        <button class="bypass"></button>
+      </div>`;
+    const c = { el, slot, sig: "", extra: [], tinted: false,
+                idx: el.querySelector(".idx"), lbl: el.querySelector(".lbl"), sub: el.querySelector(".sub"),
+                byp: el.querySelector(".bypass"), img: el.querySelector(".thumb") };
+
+    const applyTint = () => {
+      const tint = st.colors.get(slot.uri);
+      if (tint) { el.style.background = tint; c.tinted = true; }
+    };
+    c.applyTint = applyTint;
+    c.img.onerror = () => { c.img.style.visibility = "hidden"; };
+    c.img.onload = () => {
+      if (!st.colors.has(slot.uri)) { const t = dominantTint(c.img); if (t) st.colors.set(slot.uri, t); }
+      applyTint();
+    };
+    c.img.src = effectImageUrl(slot.uri);                    // set once per card
+    if (c.img.complete && c.img.naturalWidth) c.img.onload();
+    applyTint();
+
+    el.querySelector(".grip").addEventListener("pointerdown", (e) => {
+      const list = orderedSlots();
+      startDrag(e, el, list, list.indexOf(slot));
+    });
+    el.querySelector(".head").addEventListener("click", (e) => {
+      const t = e.target;
+      if (t.classList.contains("grip")) return;
+      if (t.classList.contains("bypass")) {
+        const next = !slot.bypassed;
+        slot.bypassed = next;            // optimistic; MOD echoes param_set :bypass
+        effectBypass(slot.label, next);
+        updateCard(c, slot, c.idxNum);   // only this button changes
+        return;
+      }
+      if (st.open.has(slot.label)) st.open.delete(slot.label); else st.open.add(slot.label);
+      scheduleRender();
+    });
+    return c;
+  }
+
+  function updateCard(c, slot, idx) {
+    c.idxNum = idx;
+    const isOpen = st.open.has(slot.label);
+    c.el.className = "slot" + (isOpen ? " open" : "") + (c.el.classList.contains("dragging") ? " dragging" : "");
+    c.idx.textContent = idx + 1;
+    c.lbl.textContent = slot.label;
+    c.sub.textContent = slot.name !== slot.label ? slot.name : slot.uri;
+    c.byp.className = "bypass" + (slot.bypassed ? " off" : "");
+    c.byp.textContent = slot.bypassed ? "BYPASS" : "ON";
+    if (!c.tinted) c.applyTint();
+
+    // params + actions are rebuilt only when their structure changes (not on knob values)
+    const sig = !isOpen ? "" : [
+      st.meta.has(slot.uri) ? "m" : "-",
+      [...slot.controls.keys()].join(","),
+      [...slot.files.values()].map((f) => f.uri + "=" + f.value).join("|"),
+    ].join("#");
+    if (sig === c.sig) return;
+    c.sig = sig;
+    c.extra.forEach((n) => n.remove());
+    c.extra = [];
+    if (!isOpen) return;
+    const params = buildParams(slot);
+    const act = document.createElement("div");
+    act.className = "slot-actions";
+    act.innerHTML = '<button class="del">🗑 Видалити</button>';
+    act.querySelector(".del").addEventListener("click", async () => {
+      if (!confirm(`Видалити ${slot.name || slot.label}?`)) return;
+      try { await effectRemove(slot.label); log(`remove ${slot.label}`); }
+      catch (e) { log(`remove failed: ${e.message || e}`); }
+    });
+    c.el.appendChild(params); c.el.appendChild(act);
+    c.extra = [params, act];
+  }
+
   function renderChain() {
     const chain = $("chain");
-    chain.innerHTML = "";
     const list = orderedSlots();
+    for (const [label, c] of cards) {
+      if (st.slots.get(label) !== c.slot) { c.el.remove(); cards.delete(label); }   // removed or re-added
+    }
     if (list.length === 0) { chain.innerHTML = '<div class="empty">Немає слотів</div>'; return; }
+    chain.querySelectorAll(":scope > .empty").forEach((n) => n.remove());
     list.forEach((slot, idx) => {
-      const isOpen = st.open.has(slot.label);
-      const card = document.createElement("div");
-      card.className = "slot" + (isOpen ? " open" : "");
-      card.innerHTML = `
-        <div class="head">
-          <div class="grip" title="Перетягнути">⠿</div>
-          <div class="idx">${idx + 1}</div>
-          <img class="thumb" alt="">
-          <div class="name"><div class="lbl"></div><div class="sub"></div></div>
-          <button class="bypass ${slot.bypassed ? "off" : ""}">${slot.bypassed ? "BYPASS" : "ON"}</button>
-        </div>`;
-      card.querySelector(".lbl").textContent = slot.label;
-      card.querySelector(".sub").textContent = slot.name !== slot.label ? slot.name : slot.uri;
-      const img = card.querySelector(".thumb");
-      if (st.colors.has(slot.uri)) card.style.background = st.colors.get(slot.uri);
-      img.src = effectImageUrl(slot.uri);
-      img.onerror = () => { img.style.visibility = "hidden"; };
-      img.onload = () => {
-        let tint = st.colors.get(slot.uri);
-        if (!tint) { tint = dominantTint(img); if (tint) st.colors.set(slot.uri, tint); }
-        if (tint) card.style.background = tint;
-      };
-      if (img.complete && img.naturalWidth) img.onload();     // cached image: onload may not fire again
-
-      card.querySelector(".head").addEventListener("click", (e) => {
-        const t = e.target;
-        if (t.classList.contains("grip")) return;
-        if (t.classList.contains("bypass")) {
-          const next = !slot.bypassed;
-          slot.bypassed = next;            // optimistic; MOD echoes param_set :bypass
-          effectBypass(slot.label, next);
-          scheduleRender();
-          return;
-        }
-        if (st.open.has(slot.label)) st.open.delete(slot.label); else st.open.add(slot.label);
-        scheduleRender();
-      });
-
-      card.querySelector(".grip").addEventListener("pointerdown", (e) => startDrag(e, card, list, idx));
-
-      if (isOpen) {
-        card.appendChild(buildParams(slot));
-        const act = document.createElement("div");
-        act.className = "slot-actions";
-        act.innerHTML = '<button class="del">🗑 Видалити</button>';
-        act.querySelector(".del").addEventListener("click", async () => {
-          if (!confirm(`Видалити ${slot.name || slot.label}?`)) return;
-          try { await effectRemove(slot.label); log(`remove ${slot.label}`); }
-          catch (e) { log(`remove failed: ${e.message || e}`); }
-        });
-        card.appendChild(act);
-      }
-      chain.appendChild(card);
+      let c = cards.get(slot.label);
+      if (!c) { c = createCard(slot); cards.set(slot.label, c); }
+      updateCard(c, slot, idx);
+      if (chain.children[idx] !== c.el) chain.insertBefore(c.el, chain.children[idx] || null);   // reorder only if needed
     });
   }
 
@@ -543,28 +586,49 @@
       effectParamSet(slot.label, c.symbol, c.value);
     }
 
-    // vertical drag: 200px = full range; Shift = fine
-    let startY = 0, startVal = 0, dragging = false;
+    // vertical drag: 200px = full range; Shift = fine.
+    // Mouse engages at once. Touch must be HELD ~180ms without moving; a swipe that starts
+    // earlier is left to the browser, so the page scrolls instead of turning the knob.
+    const HOLD_MS = 180, SLOP = 8;
+    let startY = 0, startVal = 0, dragging = false, timer = 0, sx = 0, sy = 0, pid = 0, lastY = 0;
+    const engage = () => {
+      dragging = true; startY = lastY; startVal = c.value; st.dragging = key;
+      el.classList.add("active");
+      try { el.setPointerCapture(pid); } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate(8);
+    };
     el.addEventListener("pointerdown", (e) => {
-      dragging = true; startY = e.clientY; startVal = c.value; st.dragging = key;
-      el.setPointerCapture(e.pointerId);
+      pid = e.pointerId; sx = e.clientX; sy = lastY = e.clientY;
+      if (e.pointerType === "touch") timer = setTimeout(engage, HOLD_MS);
+      else engage();
     });
     el.addEventListener("pointermove", (e) => {
-      if (!dragging) return;
+      lastY = e.clientY;
+      if (!dragging) {
+        if (timer && Math.hypot(e.clientX - sx, e.clientY - sy) > SLOP) { clearTimeout(timer); timer = 0; }   // it's a scroll
+        return;
+      }
       const scale = e.shiftKey ? 0.1 : 1;
       setValue(startVal + ((startY - e.clientY) / 200) * span * scale);
     });
+    // once engaged, stop the page from scrolling under the finger
+    el.addEventListener("touchmove", (e) => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
     const end = () => {
+      clearTimeout(timer); timer = 0;
       if (dragging) effectParamSet(slot.label, c.symbol, c.value);   // final value
       dragging = false; st.dragging = null;
+      el.classList.remove("active");
     };
     el.addEventListener("pointerup", end);
     el.addEventListener("pointercancel", end);
+    // wheel changes the knob only with Alt, so plain wheel scrolling the page never touches it
     el.addEventListener("wheel", (e) => {
+      if (!e.altKey) return;
       e.preventDefault();
-      setValue(c.value - Math.sign(e.deltaY) * span * 0.01, true);
+      setValue(c.value - Math.sign(e.deltaY || e.deltaX) * span * 0.01, true);
     }, { passive: false });
 
+    c.redraw = draw;           // lets WS echoes update the knob in place
     draw();
     return el;
   }
