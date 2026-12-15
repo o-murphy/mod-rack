@@ -11,12 +11,13 @@
   header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px; background:#181818; position:sticky; top:0; z-index:2; }
   .conn { flex:1 0 100%; display:flex; gap:8px; }
   header input { flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid #333; background:#222; color:var(--fg); font-size:16px; }
+  input, textarea, select { font-size:16px; }          /* iOS WebKit zooms the page on focus when a text field is smaller than 16px */
   button { font-size:16px; padding:8px 12px; border-radius:8px; border:1px solid #333; background:#2a2a2a; color:var(--fg); }
   button:active { transform:scale(0.97); }
   button:disabled { opacity:0.35; }
   .tabs { flex:1 0 100%; display:flex; gap:6px; }
   .tabs button { flex:1; padding:9px; font-weight:600; background:#222; color:#bbb; border:1px solid #333; }
-  #railbtn.on { background:var(--accent); color:#1a1200; }
+  #railbtn.on, #slbtn.on { background:var(--accent); color:#1a1200; }
   .tabs button.on { background:var(--accent); color:#1a1200; border-color:transparent; }
   #view-mod { display:none; }
   /* the official UI is drawn smaller: the frame is made 1/z larger and scaled down by z (--modzoom: from the window width, or ?modzoom=) */
@@ -71,6 +72,11 @@
 
   .params { padding:4px 12px 12px; border-top:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.32); }
   .knobs { --g:6px; display:flex; flex-wrap:wrap; justify-content:flex-start; gap:10px var(--g); padding-top:6px; }
+  .knobs.sl .slide { flex:0 0 100%; }
+  .slide { display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; padding:2px 4px; }
+  .slide .sname { font-size:13px; color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .slide .sval { font-size:13px; font-variant-numeric:tabular-nums; }
+  .slide input { grid-column:1 / -1; width:100%; margin:0; height:28px; accent-color:var(--accent); touch-action:pan-y; }
   .knob { flex:0 0 calc((100% - 3 * var(--g)) / 4); max-width:92px; text-align:center; user-select:none; touch-action:pan-y; cursor:ns-resize; }
   .knob svg { touch-action:none; }
   .knob.active svg { filter:drop-shadow(0 0 6px var(--accent)); }
@@ -97,11 +103,11 @@
   .tgl.on::after { transform:translateX(30px); background:#fff; }
   .trg { width:60px; height:60px; border-radius:50%; padding:0; background:rgba(0,0,0,0.45); border:2px solid rgba(255,255,255,0.35); touch-action:manipulation; }
   .trg:active { background:var(--accent); border-color:#ffd08a; }
-  .sel { width:100%; padding:10px 6px; font-size:14px; border-radius:8px; background:rgba(0,0,0,0.5); color:#fff; border:1px solid rgba(255,255,255,0.3); }
+  .sel { width:100%; padding:10px 6px; font-size:16px; border-radius:8px; background:rgba(0,0,0,0.5); color:#fff; border:1px solid rgba(255,255,255,0.3); }
   .props { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
   .proprow { background:rgba(0,0,0,0.35); border-radius:10px; padding:8px 10px; }
   .proprow .fl { font-size:12px; color:var(--sub); margin-bottom:4px; }
-  .proprow textarea, .proprow input[type=number] { width:100%; box-sizing:border-box; background:#161616; color:var(--fg); border:1px solid #444; border-radius:8px; padding:8px; font:inherit; font-size:15px; }
+  .proprow textarea, .proprow input[type=number] { width:100%; box-sizing:border-box; background:#161616; color:var(--fg); border:1px solid #444; border-radius:8px; padding:8px; font:inherit; font-size:16px; }
   .proprow textarea { resize:vertical; }
   .files { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
   .filerow { display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.35); border-radius:10px; padding:8px 10px; }
@@ -202,6 +208,7 @@
     <div class="chip" id="s-sys" hidden></div>
     <div class="chip" id="s-bpm" hidden></div>
     <button class="chip" id="railbtn" title="Show the links next to the cards">Show links</button>
+    <button class="chip" id="slbtn" title="Controls as knobs or as sliders">Knobs</button>
   </div>
   <div class="foot-btns"><button id="graphbtn" title="Signal chain diagram">Graph</button><button id="logbtn" title="Log">Log</button><button id="add">+ Add plugin</button></div>
 </footer>
@@ -567,6 +574,10 @@
   st.rail = prefLoad("rail", [false])[0] === true;                                       // the links rail is optional; the choice is remembered
   $("railbtn").classList.toggle("on", st.rail);
   $("railbtn").addEventListener("click", () => { st.rail = !st.rail; prefSave("rail", [st.rail]); $("railbtn").classList.toggle("on", st.rail); scheduleRail(); });
+  st.sliders = prefLoad("sliders", [false])[0] === true;                              // sliders instead of knobs; remembered
+  const showSlBtn = () => { $("slbtn").textContent = st.sliders ? "Sliders" : "Knobs"; $("slbtn").classList.toggle("on", st.sliders); };   // the label names the current mode
+  showSlBtn();
+  $("slbtn").addEventListener("click", () => { st.sliders = !st.sliders; prefSave("sliders", [st.sliders]); showSlBtn(); scheduleRender(); });
   $("graphbtn").addEventListener("click", () => setGraph(!document.body.classList.contains("graph-open")));
   $("graph-close").addEventListener("click", () => setGraph(false));
   $("logbtn").addEventListener("click", () => setLog(!document.body.classList.contains("log-open")));
@@ -1098,6 +1109,8 @@
       st.meta.has(slot.uri) ? "m" : "-",
       [...slot.controls.keys()].join(","),
       st.allParams.has(slot.uri) ? "all" : "panel",
+      st.sliders ? "sl" : "kn",
+      [...(slot.props || new Map()).keys()].join(","),
       [...slot.outputs.keys()].join(","),
       [...slot.files.values()].map((f) => f.uri + "=" + f.value).join("|"),
     ].join("#");
@@ -1457,8 +1470,31 @@
       case "toggle": return makeToggle(slot, c);
       case "trigger": return makeTrigger(slot, c);
       case "enum": return makeEnum(slot, c);
-      default: return makeKnob(slot, c);
+      default: return st.sliders ? makeSlider(slot, c) : makeKnob(slot, c);
     }
+  }
+  // a horizontal slider instead of a knob (same value mapping: log ports are log-scaled, integers are rounded)
+  function makeSlider(slot, c) {
+    const key = `${slot.label}/${c.symbol}`, direct = c.integer && !c.log && c.max > c.min, N = direct ? Math.round(c.max - c.min) : 1000;   // integers: one step per value, so the thumb snaps ("ticks")
+    const el = document.createElement("div"); el.className = "slide";
+    el.innerHTML = '<div class="sname"></div><div class="sval"></div><input type="range" min="0" max="' + N + '" step="1">';
+    el.querySelector(".sname").textContent = c.name;
+    const inp = el.querySelector("input"), sval = el.querySelector(".sval"), span = c.max - c.min;
+    const clamp01 = (t) => Math.min(1, Math.max(0, t));
+    const toT = (v) => span === 0 ? 0 : c.log ? Math.log(v / c.min) / Math.log(c.max / c.min) : (v - c.min) / span;
+    const fromT = (t) => { t = clamp01(t); let v = c.log ? c.min * Math.pow(c.max / c.min, t) : c.min + t * span; if (c.integer) v = Math.round(v); return Math.min(c.max, Math.max(c.min, v)); };
+    const emit = (v) => c.send ? c.send(v) : effectParamSet(slot.label, c.symbol, v);
+    const pos = () => direct ? Math.round(c.value - c.min) : Math.round(clamp01(toT(c.value)) * N), val = () => direct ? c.min + Number(inp.value) : fromT(inp.value / N);
+    const draw = () => { inp.value = pos(); sval.textContent = fmtValue(c) + (c.unit ? " " + c.unit : ""); };
+    let last = 0;
+    inp.addEventListener("pointerdown", () => { st.dragging = key; });
+    inp.addEventListener("input", () => {
+      st.dragging = key; c.value = val(); sval.textContent = fmtValue(c) + (c.unit ? " " + c.unit : "");
+      const now = Date.now(); if (now - last < SEND_THROTTLE_MS) return; last = now; emit(c.value);
+    });
+    inp.addEventListener("change", () => { emit(c.value); st.dragging = null; });
+    c.redraw = draw; draw();
+    return el;
   }
 
   // a writable patch parameter that is not a file: a text area, a number or a switch; sent as patch_set
@@ -1479,7 +1515,7 @@
     } else {                                                                          // numbers are knobs, like the ordinary controls
       const c = { symbol: pr.uri, name: pr.name, min: Number(pr.min), max: Number(pr.max), value: Number(pr.value), integer: pr.kind === "int", unit: pr.unit, send };
       if (!(c.max > c.min)) { c.min = 0; c.max = Math.max(1, c.value * 2); }
-      const knob = makeKnob(slot, c);
+      const knob = st.sliders ? makeSlider(slot, c) : makeKnob(slot, c);
       pr.sync = () => { if (st.dragging !== `${slot.label}/${pr.uri}`) { c.value = Number(pr.value); c.redraw(); } };
       return knob;
     }
@@ -1497,7 +1533,7 @@
     if (slot.props && slot.props.size) {
       const pl = document.createElement("div");
       pl.className = "props";
-      const kn = document.createElement("div"); kn.className = "knobs";
+      const kn = document.createElement("div"); kn.className = "knobs" + (st.sliders ? " sl" : "");
       for (const pr of slot.props.values()) { const e = makeProp(slot, pr); (pr.kind === "int" || pr.kind === "float" ? kn : pl).appendChild(e); }
       if (pl.children.length) box.appendChild(pl);
       if (kn.children.length) box.appendChild(kn);
@@ -1523,7 +1559,7 @@
       const panel = all.filter((c) => c.inPanel);
       const showAll = st.allParams.has(slot.uri) || panel.length === 0;       // no panel info -> show everything
       const grid = document.createElement("div");
-      grid.className = "knobs";
+      grid.className = "knobs" + (st.sliders ? " sl" : "");
       for (const c of (showAll ? all : panel)) grid.appendChild(makeControl(slot, c));
       box.appendChild(grid);
       const extra = all.length - panel.length;
