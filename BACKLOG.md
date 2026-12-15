@@ -185,6 +185,7 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   Live-MOD recipe (no GUI, no sound card): unpack the `mod-desktop-<ver>-linux-x86_64.tar.xz` release, then with `JACK_DRIVER_DIR=<dir>/jack`,
   `JACK_DEFAULT_SERVER=mod-desktop`, `MOD_DEVICE_HOST_PORT=18182`, `LV2_PATH=<dir>/plugins`, `MOD_DATA_DIR=<dir>/data`, `LD_LIBRARY_PATH=<dir>:<dir>/lib`:
   `./jackd -n mod-desktop -r -p256 -C jack/jack-session.conf -ddummy -r48000 &` (loads mod-host), then `./mod-ui &` (web UI on :18181). Needs libqt5 only for the GUI launcher.
+- [ ] [P3] After Jacks (Back view) exists, decide whether the Graph overlay is still needed (the user expects Jacks may make it redundant).
 - [ ] [P3] Patchbay view: jacks (outputs on top, inputs below) joined by hanging cables (rope physics, plugs, LEDs). Draft: `web/experiments/patchbay.html`
   (standalone, not wired to the app; the user liked the look). Idea: an alternative to the graph for editing links.
 - [ ] [P2] Pedalboard save / load and snapshots
@@ -214,7 +215,9 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   web client now uses its `sortSlots` (the old y/x/label sort disagreed with Python when rows differ by < 200 in y).
   `reconnect_seamless` now goes through `RoutingManager.plan_chain` / `plan_sync` (the same diff as `planChain` / `planSync` in TS, both with
   golden vectors); the README routing section was rewritten to match the code, and the `mv` message without `from_idx` / `to_idx` no longer
-  closes the service handler. Still open: nothing was run against a live MOD (only mocks and fake slots).
+  closes the service handler. Checked against a live MOD (mod-desktop 0.14.4, dummy jack): the Python router (`hard_bypass`) linked
+  capture -> Gain -> KnightFuzz -> Compressor -> playback, and TS `planChain` on the same plugins' real ports gave exactly those links (empty diff);
+  after removing the middle plugin the router re-linked Gain -> Compressor and the web client's Chain graph followed. Not yet run live: other modes, bypass, multi-row layouts.
   Quirk kept on purpose: `RoutingMode.LINEAR` is routed like `tripple_track` (`_calculate_linear_connections` is unused).
 - [ ] [P2] Report "plugin ignored (not in whitelist)" to clients instead of dropping it silently
 - [ ] [P2] Consistent recorder taps: `Record-Stereo/Quad Mini` have `disable_ports` for the outputs (a tap, the signal
