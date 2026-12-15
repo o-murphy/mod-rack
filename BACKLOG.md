@@ -124,8 +124,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
     controls, and a "waiting for MIDI…" state while learning. Toggle / trigger / enum need the right `steps`
     and `momentary` flags. The MIDI range (min / max) should be editable per mapping.
   - Open questions: mappings are stored in the pedalboard (so they depend on pedalboard save / load, see below),
-    and the router must not fight them. Hardware actuators (encoders, footswitches on a real device) use the same
-    endpoint with a different `uri`, so this is the first step towards the physical controls goal.
+    and the router must not fight them. Hardware actuators (USB-MIDI controllers) use the same
+    endpoint, so this is the first step towards the physical controls goal (see "Reference hardware setup").
 - [ ] [P2] Edit / Live switch: Edit = Popups (set up the board), Live = Auto-collapse + large bypass buttons, no knobs, no drag
   handles / delete (nothing to touch by accident); the single chips stay for fine tuning
 - [ ] [P2] Picker: categories, favourites, brand filter
@@ -215,14 +215,21 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 - [ ] [P2] Installer: `uv` + short shell script + systemd unit on a stock MODEP Pi image
 - [ ] [P2] Split a PyPI package (router / client) from the web prototype
 - [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
-- [ ] [P2] MIDI input / event layer for encoders and pedals (focus model, global events)
-- [ ] [P3] USB MIDI footswitch: a YD-2040 (RP2040) board with 4 buttons as a class-compliant USB-MIDI device
-  (CircuitPython `usb_midi` / TinyUSB; CC 20-23 or notes), mapped in MOD by MIDI learn (see "MIDI mapping")
+- [ ] [P2] **Reference hardware setup** (replaces the earlier MCU-client / encoder-layer plans): a Raspberry Pi Zero 2 W or
+  better running MODEP + the router, a USB hub, and a **USB-MIDI controller** (bought, or built on RP2040 / ESP32-S3 as a
+  class-compliant USB-MIDI device: CircuitPython `usb_midi` / TinyUSB, e.g. the YD-2040 board with 4 buttons, CC 20-23 or
+  notes). The controller is plugged in by USB, not the network; its buttons / knobs are bound to controls by MIDI learn
+  (see "MIDI mapping of controls"), so MOD itself handles them and no custom client protocol or event layer is needed.
+  Needs: MIDI mapping in the UI (P1), MIDI devices (`/jack/get_midi_devices`, `/jack/set_midi_devices`, see matrix),
+  a documented setup (hub power, which USB-MIDI devices to enable).
+- [ ] [P2] Cut the thin-client API from the router WS (`:9000`): `order`, `thumb`, `list`, `param`, `bypass`, `mv` existed
+  for small network clients; the web client only uses `config_get` / `config_set` / `plugin_*` / `config_save`
+  (it reads MOD directly and reorders by writing positions). Keep the router WS for config and status; remove the rest
+  once nothing depends on it (check `service.py`, README API section).
 - [ ] [P3] Mobile: Flutter shell (WebView / PWA) around the client first; a native engine on Android (Oboe + lilv,
   plugins rebuilt with the NDK, no JACK) is a separate large project (`mod-host` is tied to JACK)
 - [ ] [P3] Flutter / web client on the MOD protocol, able to act as router
 - [ ] [P3] Router core in Rust (PyO3 / flutter_rust_bridge / wasm): **deliberately postponed** until the prototype and `plan()` tests exist
-- [ ] [P3] MCU clients (client only, never route); firmware image via `modep-debs` + `patchbox-os-gen`
 
 ## Security
 
