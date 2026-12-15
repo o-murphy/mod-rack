@@ -62,9 +62,12 @@ export interface PatchProp {
 /** A patch parameter holding a file (atom:Path): NAM models, cab IRs, ... */
 export interface FileParam { uri: string; name: string; fileTypes: string[]; value: string }
 
+/** A loaded MOD GUI skin (modgui.ts): its iframe and whether it has said `ready`. */
+export interface SkinState { frame: HTMLIFrameElement; ready: boolean; box: HTMLElement; reveal?: () => void }
+
 export interface Slot {
   /** MOD-skin iframe state (main.ts) */
-  skin?: any;
+  skin?: SkinState | null;
   label: string;
   uri: string;
   x: number;
@@ -168,3 +171,26 @@ export type WsEvent =
   | { type: "hwPort"; path: string; kind: string; dir: number }
   | { type: "hwPortRemove"; path: string }
   | { type: "connect" | "disconnect"; src: string; dst: string };
+
+/** One plugin card of the rack (rack.ts): the element and the parts that are updated in place. */
+export interface Card {
+  el: HTMLElement;
+  slot: Slot;
+  /** what the expanded panel was built from; the panel is rebuilt only when it changes */
+  sig: string;
+  /** nodes added after the head (params / skin box) */
+  extra: HTMLElement[];
+  tinted: boolean;
+  idx: HTMLElement;
+  lbl: HTMLElement;
+  sub: HTMLElement;
+  byp: HTMLElement;
+  img: HTMLImageElement;
+  idxNum?: number;
+  wasOpen?: boolean;
+  /** time of the last long press (the click that ends it is ignored) */
+  lpAt?: number;
+  skinBox?: HTMLElement | null;
+  skinUri?: string;
+  applyTint?: () => void;
+}

@@ -4,6 +4,8 @@
 // createRack({ st, $, log, prefSave, ... }) -> { cards, scheduleRender, saveOpen, removeSlot, clearAll, closePopup, touchCard,
 //                                               orderChanged, reorderSlots }
 
+import type { Card } from "./types.ts";
+
 export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, effectPosition, effectImageUrl, railRO, scheduleRail,
                              refreshGraph, openSlotMenu, hasSignalPorts, wantsModSkin, buildSkin, buildParams, postSkin, skinMaxH, displaySlots }) {
   // ---------- render ----------
@@ -94,9 +96,9 @@ export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, e
         <button class="bypass"></button>
         <button class="popclose" title="Close">✕</button>
       </div>`;
-    const c: any = { el, slot, sig: "", extra: [], tinted: false,
+    const c: Card = { el, slot, sig: "", extra: [], tinted: false,
                 idx: el.querySelector(".idx"), lbl: el.querySelector(".lbl"), sub: el.querySelector(".sub"),
-                byp: el.querySelector(".bypass"), img: el.querySelector(".thumb") as HTMLImageElement };
+                byp: el.querySelector(".bypass"), img: el.querySelector(".thumb") };
 
     const applyTint = () => {
       const tint = st.colors.get(slot.uri);
@@ -107,12 +109,13 @@ export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, e
     };
     c.applyTint = applyTint;
     c.img.onerror = () => { c.img.style.visibility = "hidden"; };
-    c.img.onload = () => {
+    const onImageLoad = () => {
       if (!st.colors.has(slot.uri)) { const t = dominantTint(c.img); if (t) st.colors.set(slot.uri, t); }
       applyTint();
     };
+    c.img.onload = onImageLoad;
     c.img.src = effectImageUrl(slot.uri);                    // set once per card
-    if (c.img.complete && c.img.naturalWidth) c.img.onload();
+    if (c.img.complete && c.img.naturalWidth) onImageLoad();
     applyTint();
 
     el.querySelector(".grip").addEventListener("pointerdown", (e: PointerEvent) => {
@@ -149,22 +152,22 @@ export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, e
     const headEl = el.querySelector(".head");
     let lpTimer = 0, lpX = 0, lpY = 0;
     const lpCancel = () => { clearTimeout(lpTimer); lpTimer = 0; };
-    headEl.addEventListener("pointerdown", (e: any) => {
-      if (e.target.closest(".grip, .bypass") || (e.pointerType === "mouse" && e.button !== 0)) return;
+    headEl.addEventListener("pointerdown", (e: PointerEvent) => {
+      if ((e.target as Element).closest(".grip, .bypass") || (e.pointerType === "mouse" && e.button !== 0)) return;
       lpX = e.clientX; lpY = e.clientY;
       lpCancel();
       lpTimer = setTimeout(() => { lpTimer = 0; c.lpAt = Date.now(); if (navigator.vibrate) navigator.vibrate(15); openSlotMenu(slot); }, 500);
     });
     headEl.addEventListener("pointermove", (e: PointerEvent) => { if (lpTimer && Math.hypot(e.clientX - lpX, e.clientY - lpY) > 8) lpCancel(); });
     ["pointerup", "pointercancel", "pointerleave"].forEach((n) => headEl.addEventListener(n, lpCancel));
-    headEl.addEventListener("contextmenu", (e: any) => {
+    headEl.addEventListener("contextmenu", (e: MouseEvent) => {
       e.preventDefault();
-      if (e.target.closest(".grip")) return;
+      if ((e.target as Element).closest(".grip")) return;
       lpCancel(); c.lpAt = Date.now(); openSlotMenu(slot);
     });
-    el.querySelector(".head").addEventListener("click", (e: any) => {
+    el.querySelector(".head").addEventListener("click", (e: MouseEvent) => {
       if (c.lpAt && Date.now() - c.lpAt < 700) return;      // the click that ends a long press
-      const t = e.target;
+      const t = e.target as HTMLElement;
       if (t.classList.contains("grip")) return;
       if (t.classList.contains("bypass")) {
         const next = !slot.bypassed;

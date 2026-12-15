@@ -2,6 +2,7 @@
 // createControls({ st, effectParamSet, wsSend }) -> { makeControl, makeKnob, makeSlider, makeProp }
 // A control `c` is built by model.js (applyMeta); the widgets set c.redraw so incoming values update them in place.
 
+import type { Control } from "./types.ts";
 import { fmtUnit, parseTyped } from "./units.ts";
 
 export const SEND_THROTTLE_MS = 40;
@@ -242,7 +243,8 @@ export function createControls({ st, effectParamSet, wsSend }) {
       el.addEventListener("change", () => send(el.checked ? 1 : 0));
       pr.sync = () => { el.checked = Number(pr.value) > 0 || pr.value === "true"; };
     } else {                                                                          // numbers are knobs, like the ordinary controls
-      const c: any = { symbol: pr.uri, name: pr.name, min: Number(pr.min), max: Number(pr.max), value: Number(pr.value), integer: pr.kind === "int", unit: pr.unit, send };
+      const c: Control = { symbol: pr.uri, name: pr.name, kind: "knob", points: [], group: "", inPanel: true, integer: pr.kind === "int", log: false, def: NaN,   // no default: hasDef() is false
+                             min: Number(pr.min), max: Number(pr.max), value: Number(pr.value), unit: pr.unit, send };
       if (!(c.max > c.min)) { c.min = 0; c.max = Math.max(1, c.value * 2); }
       const knob = st.sliders ? makeSlider(slot, c) : makeKnob(slot, c);
       pr.sync = () => { if (st.dragging !== `${slot.label}/${pr.uri}`) { c.value = Number(pr.value); c.redraw(); } };

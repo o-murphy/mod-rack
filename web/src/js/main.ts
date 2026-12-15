@@ -29,7 +29,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
  * WS: text commands on ws://<host>:18181/websocket. REST: http://<host>:18181.
  */
 (() => {
-  const $ = (id: string): any => document.getElementById(id);
+  const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
   const PORT = 18181;
 
   const st = createState();
@@ -195,7 +195,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
   function connect() {
     // "host:port" as typed; a bare host means the MOD port. By default we use the
     // page's own origin (served through serve.py), which is same-origin with MOD.
-    const typed = $("host").value.trim() || location.host || `127.0.0.1:${PORT}`;
+    const typed = $<HTMLInputElement>("host").value.trim() || location.host || `127.0.0.1:${PORT}`;
     const hostPort = typed.includes(":") ? typed : `${typed}:${PORT}`;
     st.base = `http://${hostPort}`;
     st.wsUrl = `ws://${hostPort}/websocket`;
@@ -251,7 +251,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
     document.querySelectorAll("#tabs button").forEach((b: HTMLElement) => b.classList.toggle("on", b.dataset.view === v));
     document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px");
     document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px");
-    const fr = $("mod-frame");
+    const fr = $<HTMLIFrameElement>("mod-frame");
     if (v === "mod" && !fr.getAttribute("src")) fr.src = "/_mod/";       // loaded lazily, on first open
     try { sessionStorage.setItem("view", v); } catch (e) {}
   }
@@ -265,7 +265,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
   }
   window.addEventListener("resize", applyModZoom);
   applyModZoom();
-  $("tabs").addEventListener("click", (e: any) => { if (e.target.dataset.view) setView(e.target.dataset.view); });
+  $("tabs").addEventListener("click", (e: MouseEvent) => { const v = (e.target as HTMLElement).dataset.view; if (v) setView(v); });
   window.addEventListener("resize", () => setView(document.body.dataset.view || "rack"));
 
   // ---------- demo and router link (demo.ts, router-link.ts) ----------
@@ -275,7 +275,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
   $("connect").addEventListener("click", () => {
     if (st.ws && st.ws.readyState === WebSocket.OPEN) { st.manualClose = true; st.ws.close(); } else connect();
   });
-  $("host").value = location.host || `127.0.0.1:${PORT}`;
+  $<HTMLInputElement>("host").value = location.host || `127.0.0.1:${PORT}`;
   connect();
   setView((() => { try { return sessionStorage.getItem("view"); } catch (e) { return null; } })() || "rack");
 })();
