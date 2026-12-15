@@ -39,7 +39,8 @@ The UI language is **English** (decided; all strings in `index.html`). Inputs ar
 
 Done: slot list, rotary knobs (4 per row, immediate touch response, no mouse wheel) or **sliders** (footer chip
 "Knobs / Sliders", remembered; integer sliders snap to each value), bypass, drag-handle reorder
-(animated, auto-scroll, collapses open slots), thumbnails with tinted backgrounds, add plugin (picker, non-whitelisted
+(animated, auto-scroll, collapses open slots; on touch it starts after a 350 ms hold on the handle, so scrolling over it
+does not reorder), thumbnails with tinted backgrounds, add plugin (picker, non-whitelisted
 plugins greyed out via the router WS), file parameters (`atom:Path`) with upload, control types
 (toggle / trigger / enum / integer / log), generic output meters (`output_set`), WS auto-reconnect, in-place card updates,
 friendly plugin names + brand in slot headers.
@@ -49,6 +50,12 @@ mix cell heights; port groups declared by the plugin (`portGroups`, only ~4 of 2
 Switches are iOS-sized (51x31). Plain **patch parameters** (`atom:String / Int / Float / Bool`, e.g. Notes: text area +
 font-height knob) are supported in the standard view (`patch_set` / `patch_get`); a skin that loads late gets every
 remembered `patch_set` value in its `init` (so the Notes text survives a reload).
+
+**Double-tap a knob = default** (`ranges.default` from `/effect/get`; not for toggles / lists / triggers or plugins without
+a default), in the standard view and in the MOD view (`modgui-embed.html`); in the standard view tapping the value
+also lets you type a number (patch parameters: typing only, no default). **Clear all** is in the slot menu next to
+Delete (confirm, then removes the plugins one by one; not yet checked against the router's re-sync). The slot menu keeps
+Add before / after, Replace + view switch and Delete + Clear all in one row each.
 
 Layout: compact slot header, sticky header (connection row, tabs Rack / MOD UI), **fixed footer** (CPU / xruns / RAM /
 temp / BPM chips, three mode chips (open behaviour, "Knobs / Sliders", "Patchbay"), "Graph", "Log", "+ Add plugin"),
@@ -116,11 +123,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
     endpoint with a different `uri`, so this is the first step towards the physical controls goal.
 - [ ] [P2] Edit / Live switch: Edit = Popups (set up the board), Live = Auto-collapse + large bypass buttons, no knobs, no drag
   handles / delete (nothing to touch by accident); the single chips stay for fine tuning
-- [ ] [P2] Double-tap a control to reset to default; tap the value to type a number
 - [ ] [P2] Picker: categories, favourites, brand filter
 - [ ] [P2] Undo for delete / reorder
-- [ ] [P2] Clear all: remove every plugin at once (the removed Qt window had a "Clear All" button, the web client only deletes
-  one by one); needs a confirm dialog and `removeAll` on the router side to re-sync
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
