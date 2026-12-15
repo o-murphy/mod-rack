@@ -4,6 +4,7 @@
 
 - [ ] Output parameters
 - [ ] Replace plugin with position preservation
+- [ ] Kiosk UI on a Pi box: Tauri + WebKitGTK vs Chromium; re-measure on a real Pi, touch test X11 vs Wayland (see `docs/notes/kiosk-webview-benchmark.md`)
 
 
 ## Done
