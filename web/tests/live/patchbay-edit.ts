@@ -1,0 +1,11 @@
+import { parseWs } from "../../src/js/mod-api.ts";
+const base = "http://127.0.0.1:18181", log: string[] = [];
+const ws = new WebSocket("ws://127.0.0.1:18181/websocket");
+ws.onmessage = (e) => { const ev: any = parseWs(String(e.data)); if (ev && (ev.type === "connect" || ev.type === "disconnect")) log.push(ev.type + " " + ev.src + " -> " + ev.dst); };
+const w = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const call = async (verb: string, a: string, b: string) => { const r = await fetch(`${base}/effect/${verb}//graph/${a},/graph/${b}`); return r.status + " " + (await r.text()).slice(0, 40); };
+await w(1500); log.length = 0;
+console.log("connect  g1.Out -> f1.in :", await call("connect", "g1/Out", "f1/in")); await w(500);
+console.log("connect  capture_1 -> g1.In:", await call("connect", "capture_1", "g1/In")); await w(500);
+console.log("disconnect g1.Out -> f1.in:", await call("disconnect", "g1/Out", "f1/in")); await w(500);
+console.log("events seen:", JSON.stringify(log, null, 1)); process.exit(0);

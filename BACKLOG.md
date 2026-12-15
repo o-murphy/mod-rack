@@ -217,7 +217,9 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   golden vectors); the README routing section was rewritten to match the code, and the `mv` message without `from_idx` / `to_idx` no longer
   closes the service handler. Checked against a live MOD (mod-desktop 0.14.4, dummy jack): the Python router (`hard_bypass`) linked
   capture -> Gain -> KnightFuzz -> Compressor -> playback, and TS `planChain` on the same plugins' real ports gave exactly those links (empty diff);
-  after removing the middle plugin the router re-linked Gain -> Compressor and the web client's Chain graph followed. Not yet run live: other modes, bypass, multi-row layouts.
+  after removing the middle plugin the router re-linked Gain -> Compressor and the web client's Chain graph followed. Also live, five plugins in two rows (mono and stereo): `hard_bypass`, `tripple_track` and `linear` each gave exactly the links `routing.ts` wants (10 of 10,
+  also after bypassing a plugin), `patchbay` gave none; in patchbay a manual REST connect / disconnect is echoed as `connect` / `disconnect` events
+  (what an editable Back view needs). Scripts: `web/tests/live/`. Not covered live: MIDI / CV chains, joins, `disable_ports`.
   Quirk kept on purpose: `RoutingMode.LINEAR` is routed like `tripple_track` (`_calculate_linear_connections` is unused).
 - [ ] [P2] Report "plugin ignored (not in whitelist)" to clients instead of dropping it silently
 - [ ] [P2] Consistent recorder taps: `Record-Stereo/Quad Mini` have `disable_ports` for the outputs (a tap, the signal
