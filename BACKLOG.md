@@ -182,6 +182,12 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   To port: `service.py` (WS server on :9000, config, observers), `mod_client.py` (REST + WS), `reconnect_seamless` glue, config / whitelist loading.
   Open questions: ARM builds of the runtime on the Pi image (Node, Bun fine; Deno has fewer), the install story (uv + systemd today), and keeping
   the Python router as the reference until the TS one passes every golden vector and a live-MOD run; then generate the vectors from TS.
+  Requirement: the web client must also work with no server-side router (the client gets its own router). Slots, ports, links and the hardware
+  ports already come from MOD events; what is missing is the router config (whitelist, `routing_mode`, `join_*`, `disable_ports`), which today
+  only `config_get` on :9000 provides (the client uses just the whitelist URIs). Needs a client-side config store with the same TOML schema as the
+  Python router, and an explicit client mode chosen at start: `server` (router answered `config_get`: the client shows and edits its config,
+  never links by itself), `client` (no router: the client applies `planChain` itself), `off` (patchbay, manual cables). Never two routers at once;
+  no silent switching while running. Code that needs the config (Back view, Auto) should read it through one "config source" abstraction.
   Live-MOD recipe (no GUI, no sound card): unpack the `mod-desktop-<ver>-linux-x86_64.tar.xz` release, then with `JACK_DRIVER_DIR=<dir>/jack`,
   `JACK_DEFAULT_SERVER=mod-desktop`, `MOD_DEVICE_HOST_PORT=18182`, `LV2_PATH=<dir>/plugins`, `MOD_DATA_DIR=<dir>/data`, `LD_LIBRARY_PATH=<dir>:<dir>/lib`:
   `./jackd -n mod-desktop -r -p256 -C jack/jack-session.conf -ddummy -r48000 &` (loads mod-host), then `./mod-ui &` (web UI on :18181). Needs libqt5 only for the GUI launcher.
