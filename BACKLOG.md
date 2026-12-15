@@ -57,6 +57,11 @@ also lets you type a number (patch parameters: typing only, no default). **Clear
 Delete (confirm, then removes the plugins one by one; not yet checked against the router's re-sync). The slot menu keeps
 Add before / after, Replace + view switch and Delete + Clear all in one row each.
 
+**Units** (standard view): values are shown like MOD does (1200 Hz -> 1.20 kHz, 1500 ms -> 1.50 s, 0.25 s -> 250 ms, dB / % with one
+decimal, MIDI notes by name `C#4 (61)`; `fmtUnit`), and the typed value accepts suffixes (`1.2k`, `1.5 s`, `250ms`, `C#4`;
+`parseTyped`), always converted to the port's own unit before it is sent. Not done: MOD's own `units.render` templates
+(e.g. `%.1f RPM`) are not parsed, the MOD view still uses MOD's own formatting.
+
 Layout: compact slot header, sticky header (connection row, tabs Rack / MOD UI), **fixed footer** (CPU / xruns / RAM /
 temp / BPM chips, three mode chips (open behaviour, "Knobs / Sliders", "Patchbay"), "Graph", "Log", "+ Add plugin"),
 log in a side drawer, MOD UI tab (official UI in an iframe, scale from the window width, `?modzoom=`, `?modw=`).

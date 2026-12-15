@@ -1394,12 +1394,12 @@
     valEl.addEventListener("click", () => {
       if (valEl.querySelector("input")) return;
       const inp = document.createElement("input");
-      inp.type = "number"; inp.inputMode = "decimal"; inp.step = c.integer ? 1 : "any"; inp.value = fmtValue(c);
-      inp.style.cssText = "width:5.5em;text-align:center;background:#000;color:#fff;border:1px solid var(--accent);border-radius:6px;padding:2px";
+      inp.type = "text"; inp.inputMode = c.unit === "note" ? "text" : "decimal"; inp.value = String(+c.value.toFixed(c.integer ? 0 : 4)); inp.placeholder = c.unit || "";
+      inp.style.cssText = "width:6.5em;text-align:center;background:#000;color:#fff;border:1px solid var(--accent);border-radius:6px;padding:2px";
       let done = false;
       const fin = (ok) => {
         if (done) return; done = true;
-        const v = parseFloat(inp.value);
+        const v = parseTyped(inp.value, c);
         inp.remove(); valEl.textContent = "";
         if (ok && Number.isFinite(v)) apply(Math.min(c.max, Math.max(c.min, c.integer ? Math.round(v) : v)));
         else c.redraw && c.redraw();
@@ -1446,7 +1446,7 @@
       const [x1, y1] = polar(cx, cy, 14, ang), [x2, y2] = polar(cx, cy, r - 6, ang);
       ptr.setAttribute("x1", x1); ptr.setAttribute("y1", y1);
       ptr.setAttribute("x2", x2); ptr.setAttribute("y2", y2);
-      el.querySelector(".kval").textContent = fmtValue(c) + (c.unit ? " " + c.unit : "");
+      el.querySelector(".kval").textContent = fmtUnit(c);
     }
 
     const emit = (v) => c.send ? c.send(v) : effectParamSet(slot.label, c.symbol, v);     // patch parameters send patch_set instead of param_set
@@ -1509,6 +1509,33 @@
     const a = Math.abs(c.value);
     return c.value.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : 2);
   }
+  // value with its unit the way MOD shows it: 1200 Hz -> 1.20 kHz, 1500 ms -> 1.50 s, MIDI notes by name, dB / % with one decimal
+  const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+  function fmtUnit(c) {
+    const v = c.value, u = c.unit || "", a = Math.abs(v);
+    if (u === "note" && Number.isFinite(v)) { const n = Math.round(v); return `${NOTE_NAMES[((n % 12) + 12) % 12]}${Math.floor(n / 12) - 1} (${n})`; }
+    if (u === "Hz" && a >= 1000) return (v / 1000).toFixed(a >= 10000 ? 1 : 2) + " kHz";
+    if (u === "ms" && a >= 1000) return (v / 1000).toFixed(2) + " s";
+    if (u === "s" && a > 0 && a < 1) return Math.round(v * 1000) + " ms";
+    if (u === "%" || u === "dB") return (c.integer ? String(Math.round(v)) : v.toFixed(a >= 100 ? 0 : 1)) + " " + u;
+    return fmtValue(c) + (u && u.trim() ? " " + u : "");
+  }
+  // typed text -> value in the port's own unit: "1.2k" / "1.2 kHz" (Hz), "1.5 s" / "250ms" (ms, s), note names "C#4" (MIDI note), plain numbers
+  function parseTyped(text, c) {
+    const t = String(text).trim();
+    if (c.unit === "note") {
+      const m = /^([A-Ga-g])([#b]?)(-?\d+)$/.exec(t);
+      if (m) { const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); return base + (Number(m[3]) + 1) * 12; }
+    }
+    const m = /^(-?\d*[.,]?\d+)\s*([a-zA-Z%]*)$/.exec(t);
+    if (!m) return NaN;
+    let v = parseFloat(m[1].replace(",", ".")); const suf = m[2].toLowerCase();
+    if (!suf || suf === "%" || suf === "db") return v;
+    if (c.unit === "Hz") return suf === "k" || suf === "khz" ? v * 1000 : v;
+    if (c.unit === "ms") return suf === "s" ? v * 1000 : v;
+    if (c.unit === "s") return suf === "ms" ? v / 1000 : v;
+    return suf === "k" ? v * 1000 : v;
+  }
 
   // ---------- output indicators ----------
 
@@ -1521,7 +1548,7 @@
     if (o.enumeration && o.points.length) { const pt = nearestPoint(o); return pt ? pt.label : String(o.value); }
     const exact = o.points.find((pt) => pt.value === o.value);       // e.g. "no signal", "accurate", "+-0"
     if (exact) return exact.label;
-    return fmtValue(o) + (o.unit ? " " + o.unit : "");
+    return fmtUnit(o);
   }
 
   function makeMeter(o) {
@@ -1636,11 +1663,11 @@
     const fromT = (t) => { t = clamp01(t); let v = c.log ? c.min * Math.pow(c.max / c.min, t) : c.min + t * span; if (c.integer) v = Math.round(v); return Math.min(c.max, Math.max(c.min, v)); };
     const emit = (v) => c.send ? c.send(v) : effectParamSet(slot.label, c.symbol, v);
     const pos = () => direct ? Math.round(c.value - c.min) : Math.round(clamp01(toT(c.value)) * N), val = () => direct ? c.min + Number(inp.value) : fromT(inp.value / N);
-    const draw = () => { inp.value = pos(); sval.textContent = fmtValue(c) + (c.unit ? " " + c.unit : ""); };
+    const draw = () => { inp.value = pos(); sval.textContent = fmtUnit(c); };
     let last = 0;
     inp.addEventListener("pointerdown", () => { st.dragging = key; });
     inp.addEventListener("input", () => {
-      st.dragging = key; c.value = val(); sval.textContent = fmtValue(c) + (c.unit ? " " + c.unit : "");
+      st.dragging = key; c.value = val(); sval.textContent = fmtUnit(c);
       const now = Date.now(); if (now - last < SEND_THROTTLE_MS) return; last = now; emit(c.value);
     });
     inp.addEventListener("change", () => { emit(c.value); st.dragging = null; });
