@@ -33,7 +33,7 @@
   .status { font-size:12px; color:var(--dim); padding:4px 10px; }
 
   .chain { display:flex; flex-direction:column; gap:8px; padding:10px; width:100%; }
-  .slot { --sub:#d2d2d2; background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.7); }
+  .slot { scroll-margin-top:calc(var(--hdr, 120px) + 6px); --sub:#d2d2d2; background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.7); }
   .slot.open { border-color:var(--accent); }
   .head { display:flex; align-items:center; gap:8px; padding:10px; }
   .idx { width:26px; text-align:center; color:var(--sub); font-size:13px; }
@@ -124,7 +124,7 @@
 </header>
 <div class="status" id="status">не підключено</div>
 
-<div id="view-mod"><iframe id="mod-frame" title="MOD UI" allow="midi; autoplay"></iframe></div>
+<div id="view-mod"><iframe id="mod-frame" title="MOD UI"></iframe></div>
 
 <div class="chain" id="chain"><div class="empty">Немає слотів</div></div>
 
@@ -549,7 +549,12 @@
         updateCard(c, slot, c.idxNum);   // only this button changes
         return;
       }
-      if (st.open.has(slot.label)) st.open.delete(slot.label); else st.open.add(slot.label);
+      if (st.open.has(slot.label)) st.open.delete(slot.label);
+      else {
+        st.open.add(slot.label);
+        // bring the expanded slot right under the sticky header so the whole panel is visible
+        setTimeout(() => el.scrollIntoView({ block: "start", behavior: "smooth" }), 250);
+      }
       scheduleRender();
     });
     return c;
@@ -566,9 +571,15 @@
     const k = slot && slot.skin;
     if (k && k.ready && k.frame.contentWindow) k.frame.contentWindow.postMessage(msg, location.origin);
   }
+  // height available for one plugin panel: the window minus the sticky header and the slot's own head
+  function skinMaxH() {
+    const hdr = document.querySelector("header");
+    return Math.max(240, window.innerHeight - (hdr ? hdr.offsetHeight : 0) - 115);   // 115 = slot head + gaps
+  }
+  window.addEventListener("resize", () => { for (const sl of st.slots.values()) postSkin(sl, { type: "viewport", maxh: skinMaxH() }); });
   function sendSkinInit(slot) {
     postSkin(slot, {
-      type: "init", bypassed: slot.bypassed,
+      type: "init", bypassed: slot.bypassed, maxh: skinMaxH(),
       values: [...slot.values.entries()],
       outputs: [...slot.outputValues.entries()],
       files: [...slot.fileValues.entries()].map(([u, v]) => [u, "p", v]),

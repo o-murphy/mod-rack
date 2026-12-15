@@ -47,19 +47,32 @@
   const uri = q.get("uri"), label = q.get("label") || "", bypassed = q.get("bypassed") === "1";
   const stage = document.getElementById("stage");
   const post = (m) => parent.postMessage(Object.assign({ src: "modgui", label }, m), location.origin);
-  let gui = null, lastH = 0;
+  let gui = null, lastH = 0, maxH = Infinity;       // maxH: height the parent can show without scrolling
 
-  // scale the natural-size pedal to the frame width and report the resulting height to the parent
+  // Scale the pedal to the frame. The size comes from the pedal's actual CONTENT (union of its descendants),
+  // not from the .mod-pedal box: some GUIs (e.g. x42 Tuna in Firefox) end up with a wrong inline width/height on
+  // the wrapper while the real panel is larger, so the wrapper cannot be trusted.
   function fit() {
     const pedal = stage.querySelector(".mod-pedal");
     if (!pedal) return;
     pedal.style.transform = "none";
-    const w = pedal.offsetWidth || pedal.scrollWidth, h = pedal.offsetHeight || pedal.scrollHeight;
-    if (!w || !h) return;
-    const k = Math.min(1.4, window.innerWidth / w);
+    pedal.style.setProperty("left", "0px", "important");
+    pedal.style.setProperty("top", "0px", "important");
+    const pr = pedal.getBoundingClientRect();
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    pedal.querySelectorAll("*").forEach((n) => {
+      const q = n.getBoundingClientRect();
+      if (q.width > 0 && q.height > 0) { l = Math.min(l, q.left); t = Math.min(t, q.top); r = Math.max(r, q.right); b = Math.max(b, q.bottom); }
+    });
+    if (!isFinite(l)) { l = pr.left; t = pr.top; r = pr.right; b = pr.bottom; }       // no children: use the box
+    const cw = r - l, ch = b - t;
+    if (!(cw > 0 && ch > 0)) return;
+    const ox = l - pr.left, oy = t - pr.top;                                            // content offset inside the wrapper
+    const k = Math.min(1.4, window.innerWidth / cw, maxH / ch);                         // never wider/taller than visible
     pedal.style.transform = `scale(${k})`;
-    pedal.style.left = Math.max(0, (window.innerWidth - w * k) / 2) + "px";      // centre when not upscaled to full width
-    const height = Math.ceil(h * k);
+    pedal.style.setProperty("left", ((window.innerWidth - cw * k) / 2 - ox * k) + "px", "important");   // centred
+    pedal.style.setProperty("top", (-oy * k) + "px", "important");
+    const height = Math.ceil(ch * k);
     stage.style.height = height + "px";
     if (height !== lastH) { lastH = height; post({ type: "size", height }); }
   }
@@ -74,7 +87,9 @@
     if (e.origin !== location.origin || e.source !== parent || !gui) return;
     const m = e.data || {};
     switch (m.type) {
+      case "viewport": maxH = m.maxh > 0 ? m.maxh : Infinity; lastH = 0; fit(); break;
       case "init":
+        if (m.maxh > 0) maxH = m.maxh;
         (m.values || []).forEach(([s, v]) => setPort(s, v));
         setPort(":bypass", m.bypassed ? 1 : 0);
         (m.outputs || []).forEach(([s, v]) => gui.setOutputPortValue(s, v));
@@ -101,6 +116,14 @@
       });
       gui.render(label, (icon) => {
         stage.appendChild(icon[0]);
+        if (window.ResizeObserver) {                                // re-fit when the pedal or its panel changes size
+          const ro = new ResizeObserver(() => fit());
+          ro.observe(icon[0]);
+          Array.from(icon[0].children).forEach((c) => ro.observe(c));
+        }
+        [1200, 2500].forEach((ms) => setTimeout(fit, ms));         // slow fonts / CSS
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());
+        window.addEventListener("load", fit);
         requestAnimationFrame(fit);
         setTimeout(fit, 400);                              // images / fonts may change the size
         icon.find("img").on("load", fit);
