@@ -562,7 +562,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
     c.sub.textContent = slot.brand || (slot.name && slot.name !== slot.label ? "" : slot.uri);
     c.byp.hidden = !hasSignalPorts(slot);                        // bypass means nothing for a plugin without audio / MIDI / CV ports (e.g. Notes)
     c.byp.className = "bypass" + (slot.bypassed ? " off" : "");
-    c.byp.textContent = slot.bypassed ? "BYPASS" : "ON";
+    c.byp.textContent = slot.bypassed ? "BYP" : "ON";
     if (!c.tinted) c.applyTint();
 
     // params + actions are rebuilt only when their structure changes (not on knob values)
