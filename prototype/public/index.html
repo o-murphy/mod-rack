@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>modep-rig prototype (MOD API)</title>
+<link rel="stylesheet" href="app.css?v=d3b82043">
+</head>
+<body>
+
+<header>
+  <div class="conn">
+    <input id="host" placeholder="host (e.g. 127.0.0.1)">
+    <button id="connect">Connect</button>
+  </div>
+  <div class="tabs" id="tabs">
+    <button data-view="rack" class="on">Rack</button>
+    <button data-view="mod">MOD UI</button>
+  </div>
+</header>
+<div class="status" id="status">not connected</div>
+
+<div id="view-mod"><iframe id="mod-frame" title="MOD UI"></iframe></div>
+
+<div class="chainwrap" id="chainwrap"><div class="chain" id="chain"><div class="empty">No slots</div></div></div>
+
+<footer class="addbar">
+  <div class="stats" id="stats">
+    <div class="chip bar" id="s-cpu"><i></i><span>CPU –</span></div>
+    <button class="chip" id="s-xr" title="Click to reset">0 Xruns</button>
+    <div class="chip bar" id="s-ram" hidden><i></i><span>RAM –</span></div>
+    <div class="chip" id="s-sys" hidden></div>
+    <div class="chip" id="s-bpm" hidden></div>
+    <button class="chip" id="railbtn" title="Patchbay: show the links next to the cards">Patchbay</button>
+    <button class="chip" id="acbtn" title="How plugins open: auto-collapse / keep several open / full-screen popup">Auto-collapse</button>
+    <button class="chip" id="slbtn" title="Controls as knobs or as sliders">Knobs</button>
+  </div>
+  <div class="foot-btns"><button id="graphbtn" title="Signal chain diagram">Graph</button><button id="logbtn" title="Log">Log</button><button id="add">+ Add plugin</button></div>
+</footer>
+
+<div class="ctxmenu" id="ctxmenu"><div class="sheet" id="ctxsheet"></div></div>
+
+<div class="picker" id="picker">
+  <div class="pk-head">
+    <input id="pk-search" placeholder="Search: name, brand, category" autocomplete="off">
+    <button id="pk-close">✕</button>
+  </div>
+  <div class="pk-list" id="pk-list"></div>
+</div>
+
+<div class="picker" id="filepick">
+  <div class="pk-head">
+    <input id="fp-search" placeholder="Search files" autocomplete="off">
+    <button id="fp-upload">⬆ Upload</button>
+    <button id="fp-close">✕</button>
+  </div>
+  <input type="file" id="fp-input" hidden>
+  <div class="pk-list" id="fp-list"></div>
+</div>
+
+<div class="drawer-bg" id="logbg"></div>
+<aside class="drawer" id="graphdrawer" aria-label="Graph">
+  <div class="dr-head"><b>Chain</b><span class="dr-sp"></span><button id="graph-close">✕</button></div>
+  <div class="graph" id="graph"></div>
+</aside>
+<aside class="drawer" id="logdrawer" aria-label="Log">
+  <div class="dr-head"><b>Log</b><span class="dr-sp"></span><button id="log-clear">Clear</button><button id="log-close">✕</button></div>
+  <div class="log" id="log"></div>
+</aside>
+
+<script src="app.js?v=86f22f2e"></script>
+</body>
+</html>

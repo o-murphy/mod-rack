@@ -16,9 +16,19 @@ MOD = "127.0.0.1:18181"
 
 class Index(tornado.web.RequestHandler):
     def get(self):
-        with open(os.path.join(HERE, "index.html"), "rb") as f:
+        path = os.path.join(HERE, "public", "index.html")
+        if not os.path.exists(path):
+            raise tornado.web.HTTPError(503, "not built: run `npm install && npm run build` in prototype/")
+        with open(path, "rb") as f:
             self.set_header("Content-Type", "text/html; charset=utf-8")
+            self.set_header("Cache-Control", "no-cache")
             self.write(f.read())
+
+
+class Bundle(tornado.web.StaticFileHandler):
+    """public/app.js, app.css (+ .map): the bundled client. The URL carries a content hash (?v=), so no-cache is enough."""
+    def set_extra_headers(self, path):
+        self.set_header("Cache-Control", "no-cache")
 
 
 _release = None
@@ -120,6 +130,7 @@ def make_app():
     return tornado.web.Application([
         (r"/", Index),
         (r"/index\.html", Index),
+        (r"/(app\.(?:js|css)(?:\.map)?)", Bundle, {"path": os.path.join(HERE, "public")}),
         (r"/(modgui(?:-embed)?\.html)", Page),
         (r"/websocket", WsProxy),
         (r"/_mod/(.*)", ModProxy),

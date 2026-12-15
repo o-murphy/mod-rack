@@ -30,12 +30,12 @@ plus communication with the router.**
   - Anything that edits connections or positions by hand is intentionally NOT exposed in rack view.
   - Only one manager at a time; other clients are observers (see Router).
 
-## Prototype UI (`prototype/index.html`)
+## Prototype UI (`prototype/src/`, bundled into `prototype/public/`)
 
 Single-file, mobile-first client that talks to the **MOD API directly** (REST + WS) and
 mirrors the names in `mod_client.py`. Served by `prototype/serve.py` (same-origin proxy).
 
-The UI language is **English** (decided; all strings in `index.html`). Inputs are at least 16 px (no iOS zoom on focus).
+The UI language is **English** (decided; all strings in `prototype/src/`). Inputs are at least 16 px (no iOS zoom on focus).
 
 Done: slot list, rotary knobs (4 per row, immediate touch response, no mouse wheel) or **sliders** (footer chip
 "Knobs / Sliders", remembered; integer sliders snap to each value), bypass, drag-handle reorder
@@ -145,6 +145,15 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [ ] [P2] Undo for delete / reorder
 - [ ] [P3] Presets: Rename and a factory / user split; file picker: folder navigation and the plugin's default file (see "Compared
   with the official UI")
+- [ ] [P2] **Split the prototype into modules + esbuild bundle** (in progress). Sources in `prototype/src/` (`index.html`,
+  `style.css`, `js/main.js` + modules), `npm run build` (esbuild, `build.mjs`) writes `prototype/public/` (`app.js`, `app.css`,
+  `index.html` with a content hash in the URLs), which `serve.py` serves; `public/` is **committed** (the Pi has no Node).
+  Targets safari12 / chrome70 / firefox78 / ios12: syntax and CSS are lowered, **missing APIs are not polyfilled**.
+  `npm run build -- --dev` = readable + source maps, `npm run watch`, `npm test` (node:test on the pure modules).
+  Done: build setup, CSS and the script moved out of `index.html`, `units.js` (+ tests). Next, one module per step with a
+  browser check and a commit each: `mod-api.js` (REST / WS commands, `parseWs`), `model.js` (state, slots, meta), `knobs.js`,
+  `rack.js` (cards, drag), `graph.js`, `rail.js`, `sheets.js` (slot menu, transport, presets), `picker.js` (plugins, files).
+  Remember to run `npm run build` before committing a change to `src/`.
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
