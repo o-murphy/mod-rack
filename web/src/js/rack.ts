@@ -4,7 +4,7 @@
 // createRack({ st, $, log, prefSave, ... }) -> { cards, scheduleRender, saveOpen, removeSlot, clearAll, closePopup, touchCard,
 //                                               orderChanged, reorderSlots }
 
-import type { Card } from "./types.ts";
+import type { Card } from "./ui-types.ts";
 
 export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, effectPosition, effectImageUrl, railRO, scheduleRail,
                              refreshGraph, openSlotMenu, hasSignalPorts, wantsModSkin, buildSkin, buildParams, postSkin, skinMaxH, displaySlots }) {

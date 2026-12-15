@@ -2,7 +2,7 @@
 // (links rail, auto-collapse / keep open / popups, Cards / Rack style, Knobs / Sliders). Moved out of main.ts as it was.
 // createToolbar({ st, $, prefLoad, prefSave, scheduleRail, renderGraph, scheduleRender, closePopup, saveOpen })
 //   -> { log, setLog, setGraph, refreshGraph, closePanels }
-import type { ViewMode } from "./types.ts";
+import type { ViewMode } from "../core/types.ts";
 
 export function createToolbar({ st, $, prefLoad, prefSave, scheduleRail, renderGraph, scheduleRender, closePopup, saveOpen }) {
   const $log = $("log");

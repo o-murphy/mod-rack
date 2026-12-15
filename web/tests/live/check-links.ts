@@ -1,5 +1,5 @@
 // usage: node livechk.ts <mode>  — compares the live MOD links with what routing.ts wants for the live slots
-import { chainConnections, sortSlots } from "../../src/js/routing.ts";
+import { chainConnections, sortSlots } from "../../src/core/routing.ts";
 import { parseWs } from "../../src/js/mod-api.ts";
 const mode = process.argv[2];
 const joins: Record<string, [boolean, boolean]> = JSON.parse(process.env.JOINS || "{}");   // uri -> [join_inputs, join_outputs] from the router config

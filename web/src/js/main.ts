@@ -16,7 +16,7 @@ import { createConnection } from "./connection.ts";
 import { createViews } from "./views.ts";
 import { startDemo } from "./demo.ts";
 import { startRouterLink } from "./router-link.ts";
-import { createState } from "./model.ts";
+import { createState } from "../core/model.ts";
 
 /*
  * Mirror of the MOD protocol subset used by src/mod_rack/mod_client.py.
@@ -33,7 +33,7 @@ import { createState } from "./model.ts";
  */
 (() => {
   const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
-  const st = createState();
+  const st = createState(prefLoad);
 
   // The modules are wired in dependency order; a callback that points at a module created later is a lambda.
   const { log, setLog, setGraph, refreshGraph } = createToolbar({

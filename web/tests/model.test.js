@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createState, newSlot, applyMeta } from "../src/js/model.ts";
+import { createState, newSlot, applyMeta } from "../src/core/model.ts";
 
 const port = (symbol, extra = {}) => ({ symbol, name: symbol, ranges: { minimum: 0, maximum: 1, default: 0.5 }, properties: [], scalePoints: [], units: { symbol: "" }, ...extra });
 

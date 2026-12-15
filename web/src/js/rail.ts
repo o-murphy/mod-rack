@@ -2,7 +2,7 @@
 // connect events as the graph). createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) -> { scheduleRail, railRO }
 
 import { sv } from "./svg.ts";
-import { IO_NAMES, ioLabel, kindOfIO, RAIL_COL, RAIL_HUES, RAIL_LANE, buildGraph, linkPorts, makeEnds } from "./graph-model.ts";
+import { IO_NAMES, ioLabel, kindOfIO, RAIL_COL, RAIL_HUES, RAIL_LANE, buildGraph, linkPorts, makeEnds } from "../core/graph-model.ts";
 
 export function createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) {
   let railQ = 0;

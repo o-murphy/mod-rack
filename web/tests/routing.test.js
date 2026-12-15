@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { GRID, sortSlots, normalize, moveSlot, insertionCoords, newRowCoords, connectionPairs, chainConnections, diffConnections, planChain } from "../src/js/routing.ts";
+import { GRID, sortSlots, normalize, moveSlot, insertionCoords, newRowCoords, connectionPairs, chainConnections, diffConnections, planChain } from "../src/core/routing.ts";
 
 const golden = JSON.parse(readFileSync(process.env.ROUTING_GOLDEN || join(import.meta.dirname, "../../tests/golden/routing.json"), "utf8"));
 const byKind = (k) => golden.cases.filter((c) => c.kind === k);

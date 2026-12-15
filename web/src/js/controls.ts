@@ -2,7 +2,7 @@
 // createControls({ st, effectParamSet, wsSend }) -> { makeControl, makeKnob, makeSlider, makeProp }
 // A control `c` is built by model.js (applyMeta); the widgets set c.redraw so incoming values update them in place.
 
-import type { Control } from "./types.ts";
+import type { Control } from "../core/types.ts";
 import { fmtUnit, parseTyped } from "./units.ts";
 
 export const SEND_THROTTLE_MS = 40;

@@ -1,11 +1,11 @@
 // The client state (one object, shared by every module) and the plugin model: slots and their controls built from /effect/get.
 
-import { prefLoad } from "./prefs.ts";
 import type { State, Slot, EffectMeta } from "./types.ts";
 
 export const ATOM_PATH = "http://lv2plug.in/ns/ext/atom#Path";
 
-export function createState(): State {
+/** `prefLoad(key, default)` reads the remembered view preferences (the browser passes its localStorage reader; Node / tests use the defaults). */
+export function createState(prefLoad: (key: string, dflt: any) => any = (_k, d) => d): State {
   return {
     base: "", wsUrl: "", ws: null,
     slots: new Map(),   // label -> slot

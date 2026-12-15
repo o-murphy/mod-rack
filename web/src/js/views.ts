@@ -2,7 +2,7 @@
 // Moved out of main.ts as it was.
 // createViews({ $ }) -> { setView }
 
-import type { Dom } from "./types.ts";
+import type { Dom } from "./ui-types.ts";
 
 export function createViews({ $ }: { $: Dom }) {
   function setView(v) {

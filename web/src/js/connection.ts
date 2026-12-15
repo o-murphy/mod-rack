@@ -2,7 +2,8 @@
 // Moved out of main.ts as it was.
 // createConnection({ st, $, log, applyEvent }) -> { connect, setStatus }
 import { parseWs } from "./mod-api.ts";
-import type { Dom, State } from "./types.ts";
+import type { State } from "../core/types.ts";
+import type { Dom } from "./ui-types.ts";
 
 const PORT = 18181;
 

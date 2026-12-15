@@ -2,7 +2,7 @@
 // (output / param / patch / pos) that never re-render. Moved out of main.ts as it was.
 // createEvents({ st, log, wsSend, effectGet, scheduleRender, touchCard, orderChanged, postSkin, updateStats, refreshGraph })
 //   -> { applyEvent }
-import { newSlot, applyMeta as applyMetaData } from "./model.ts";
+import { newSlot, applyMeta as applyMetaData } from "../core/model.ts";
 
 export function createEvents({ st, log, wsSend, effectGet, scheduleRender, touchCard, orderChanged, postSkin, updateStats, refreshGraph }) {
   function ensureSlot(label, uri, x, y, bypassed = false) {
