@@ -35,17 +35,30 @@ plus communication with the router.**
 Single-file, mobile-first client that talks to the **MOD API directly** (REST + WS) and
 mirrors the names in `mod_client.py`. Served by `prototype/serve.py` (same-origin proxy).
 
-Done: slot list, rotary knobs (4 per row, immediate touch response, no mouse wheel), bypass, drag-handle reorder
+The UI language is **English** (decided; all strings in `index.html`). Inputs are at least 16 px (no iOS zoom on focus).
+
+Done: slot list, rotary knobs (4 per row, immediate touch response, no mouse wheel) or **sliders** (footer chip
+"Knobs / Sliders", remembered; integer sliders snap to each value), bypass, drag-handle reorder
 (animated, auto-scroll, collapses open slots), thumbnails with tinted backgrounds, add plugin (picker, non-whitelisted
 plugins greyed out via the router WS), file parameters (`atom:Path`) with upload, control types
 (toggle / trigger / enum / integer / log), generic output meters (`output_set`), WS auto-reconnect, in-place card updates,
 friendly plugin names + brand in slot headers.
 
-Layout: compact slot header, sticky header (connection row, tabs Rack / MOD UI), **fixed footer** (CPU / xruns / RAM /
-temp / BPM chips, "Graph", "Log", "+ Add plugin"), log in a side drawer, MOD UI tab (official UI in an iframe, scale
-from the window width, `?modzoom=`, `?modw=`).
+Controls in the standard view are **sorted by kind** (knobs, then switches / buttons, then full-width lists) so rows never
+mix cell heights; port groups declared by the plugin (`portGroups`, only ~4 of 238 plugins do) become section headings.
+Switches are iOS-sized (51x31). Plain **patch parameters** (`atom:String / Int / Float / Bool`, e.g. Notes: text area +
+font-height knob) are supported in the standard view (`patch_set` / `patch_get`); a skin that loads late gets every
+remembered `patch_set` value in its `init` (so the Notes text survives a reload).
 
-Slot actions: long press / right click on a header opens a menu (add before, add after, replace, delete, switch view).
+Layout: compact slot header, sticky header (connection row, tabs Rack / MOD UI), **fixed footer** (CPU / xruns / RAM /
+temp / BPM chips, "Show links" and "Knobs / Sliders" toggles, "Graph", "Log", "+ Add plugin"), log in a side drawer,
+MOD UI tab (official UI in an iframe, scale from the window width, `?modzoom=`, `?modw=`).
+
+**Transport dialog** (tap the BPM chip): play / stop, tempo (20-280) and beats per bar (1-16, the denominator is always 4)
+with `transport-rolling|bpm|bpb`. MOD does not echo these back to any client, so the chip is updated locally.
+
+Slot actions: long press / right click on a header opens a menu with icons (add before / add after in one row, replace,
+delete, switch view).
 Long press only works on the header (decided: not on the plugin body, for now).
 
 Plugin view: standard view (panel parameters first, "all parameters" toggle) or the **MOD skin** (`modgui-embed.html`
@@ -56,7 +69,16 @@ in an iframe, kept alive while collapsed, loading ring, remembered height). The 
 router (so it shows what any MOD client sees). Layered layout in a snake, curved routes, colours by signal kind
 (audio violet, MIDI blue, CV yellow), AUDIO / MIDI / CV terminals, stereo links as double lines with an arrow on each,
 `Σ` (several sources into one input) and `⇉` (one signal split over several inputs), dashed taps (dead ends such as a
-recorder), arrows in the middle of the lines.
+recorder), arrows in the middle of the lines. Nodes are the plugin **thumbnails** (`?gthumbs=0` brings back the name
+blocks); a bypassed plugin is greyed with an orange dashed frame, a tap (dead end) has a grey dashed frame, both sized to
+the picture. Lines use the same style as the rack rail (thin stereo pairs with their own shade, end dots, shared ends for
+one port, plain arrows).
+
+**Links rail** (footer "Show links", off by default, remembered): a column of lines to the right of the rack cards, from
+the same MOD events as the graph. Stereo pairs are two tight lines of one shade (each pair has its own), every line has
+its own end dot, inputs sit above the card's anchor and outputs below it, lines of the same port share one end (fork /
+sum), lanes by interval colouring. Tried and rejected: rails on both sides of the list, a "patchbay" view with a row of
+jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 
 - [ ] **[P1] Router settings panel** (backend commands already exist, see "Router" below)
   - routing mode, `filter_gui_controls`, hardware join / disable ports
@@ -88,7 +110,11 @@ recorder), arrows in the middle of the lines.
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
-- [ ] [P3] Tempo / transport controls, `tapTempo` ports
+- [x] Transport dialog (play / stop, BPM, beats per bar); open: sync mode, Ableton Link, `tapTempo` ports, tap button
+- [ ] [P2] Slot order vs. signal order: the rack order often differs from the real signal path (the rail then jumps around);
+  decide whether the router should keep them equal
+- [ ] [P3] Toggles: a bigger invisible hit area (the visible size is iOS 51x31, below the 44 px touch target)
+- [ ] [P3] Rail: verify CV links, many branches and the phone / Firefox rendering; click a line to highlight its plugins
 - [ ] [P3] Long press on the plugin body (standard view: empty areas; MOD skin: the embed forwards the gesture), not on controls
 - [ ] [P3] Graph: verify CV links, MIDI plugin chains, `tripple_track` / `patchbay` modes; edit links in patchbay mode only
 - [ ] [P3] Graph: click a link to see its ports; show router vs MOD differences
@@ -109,8 +135,8 @@ recorder), arrows in the middle of the lines.
   does not pass through), `Record-Mono Mini` does not (it sits inline). Pick one rule in the catalog
 - [ ] [P2] `filter_gui_controls` could use `gui.ports` (the ports on the MOD panel) with a fallback for plugins that have
   none; the commented-out version in `controls.py` "was not working properly"
-- [ ] [P2] Whitelist maintenance: ~100 server plugins are still outside (generators, CV, 13 MIDI with more than one
-  in / out). MIDI chains were checked on the graph for `MIDI CC Map`; other MIDI plugins and stereo / multi-output ones
+- [ ] [P2] Whitelist maintenance: ~100 server plugins are still outside (generators, 27 CV plugins, 13 MIDI with more than one
+  in / out; CV terminals / yellow links in the graph were never seen live because of that). MIDI chains were checked on the graph for `MIDI CC Map`; other MIDI plugins and stereo / multi-output ones
   may need `disable_ports` / `join_*`
 - [ ] [P2] Only one manager at a time: detect a second manager and fall back to observer
 - [ ] [P3] Replace plugin keeping its position (also in `todo.md`)
@@ -128,7 +154,7 @@ Status: **done** / **partial** / **todo** / **n/a** (replaced by rack view, inte
 | Add / remove plugin | `/effect/add`, `/effect/remove` | done | router assigns label and position |
 | Control values, bypass | WS `param_set` | done | all port kinds (toggle / trigger / enum / int / log) |
 | Output ports (meters) | WS `output_set` | done | generic meters; open: level meters in the footer, CV meter |
-| File parameters | `patch_get/set`, `/files/list`, `/files/upload` | partial | no delete / rename, no `audiotrack` previews |
+| File and patch parameters | `patch_get/set`, `/files/list`, `/files/upload` | partial | files: no delete / rename, no `audiotrack` previews; plain patch parameters (text / numbers / switches, e.g. Notes) done |
 | Plugin presets | `/effect/preset/*` | todo | P1 |
 | Parameter addressing: MIDI learn / CC | `/effect/parameter/address`, WS `midi_map` | todo | P1, see "MIDI mapping" above |
 | Parameter addressing: hardware actuators | same endpoint, actuator URIs | todo | needed for the physical controls goal |
@@ -141,7 +167,7 @@ Status: **done** / **partial** / **todo** / **n/a** (replaced by rack view, inte
 | Pedalboard thumbnails | `/pedalboard/image/*` | todo | graph screenshot is meaningless in rack view: render our own slot strip |
 | Snapshots | `/snapshot/*` | todo | P1 for live use |
 | Banks | `/banks`, `/banks/save` | todo | |
-| Transport (play, BPM, bpb, sync) | WS `transport`, `/pedalboard/transport/set_sync_mode`, `set_internal_transport_source` | partial | read-only chip; add controls |
+| Transport (play, BPM, bpb, sync) | WS `transport`, `transport-rolling|bpm|bpb`, `/pedalboard/transport/set_sync_mode`, `set_internal_transport_source` | partial | dialog on the BPM chip (play / stop, BPM, beats per bar); open: sync mode, Link, tap |
 | Ableton Link, MIDI clock slave | WS `link_enable`, `midi_clock_slave_enable` | todo | |
 | System stats (CPU, xruns, RAM, temp) | WS `stats`, `sys_stats`, `/reset_xruns/` | done | |
 | Buffer size | `/set_buffersize/(128\|256)` | todo | plus sample rate, audio card |
