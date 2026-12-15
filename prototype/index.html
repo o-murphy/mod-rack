@@ -109,6 +109,9 @@
   .ctxmenu.show { display:flex; }
   .ctxmenu .sheet { width:min(480px,100%); background:#222; border-radius:16px 16px 0 0; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:6px; }
   .ctxmenu .pair { display:flex; gap:6px; } .ctxmenu .pair button { flex:1; text-align:center; padding:14px 6px; }
+  .ctxmenu .tr-row { display:flex; gap:6px; align-items:center; } .ctxmenu .tr-row button { flex:0 0 56px; text-align:center; padding:12px 0; } .ctxmenu .tr-row button:only-child { flex:1; }
+  .ctxmenu .tr-lb { flex:0 0 52px; color:var(--sub); font-size:13px; padding-left:6px; } .ctxmenu .tr-val { flex:1; text-align:center; font-size:18px; font-weight:600; }
+  .ctxmenu .tr-in { flex:1; min-width:0; padding:12px; text-align:center; font-size:18px; font-weight:600; background:#2c2c2c; color:var(--fg); border:1px solid #444; border-radius:10px; }
   .ctxmenu .ttl { padding:10px 8px 6px; color:var(--sub); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ctxmenu button { padding:14px; text-align:left; font-size:16px; background:#2c2c2c; border:0; border-radius:10px; color:var(--fg); }
   .ctxmenu button.danger { color:#ff9a9a; }
@@ -745,7 +748,8 @@
       case "transport": {
         const el = $("s-bpm");
         el.hidden = false;
-        el.textContent = `${ev.rolling ? "▶" : "■"} ${ev.bpm.toFixed(1)} BPM · ${ev.bpb}/4`;
+        st.transport = { rolling: ev.rolling, bpm: ev.bpm, bpb: ev.bpb }; el.style.cursor = "pointer"; el.title = "Transport: tempo, time signature, play / stop";
+        syncTransportSheet();
         break;
       }
     }
@@ -1679,6 +1683,40 @@
     item("✕ Cancel", () => {}, "cancel");
     ctx.classList.add("show");
   }
+  // ---------- transport sheet (tap the BPM chip): play / stop, tempo, time signature - the same commands as the official UI ----------
+  const TR = { bpm: [20, 280], bpb: [1, 16] };
+  let trEls = null;
+  function syncTransportSheet() {                                                  // MOD does not echo transport changes back to the sender, so the chip is updated here
+    const t = st.transport; if (!t) return;
+    $("s-bpm").textContent = `${t.rolling ? "▶" : "■"} ${t.bpm.toFixed(1)} BPM · ${t.bpb}/4`;
+    if (!trEls) return;
+    trEls.play.textContent = st.transport.rolling ? "■ Stop" : "▶ Play";
+    if (document.activeElement !== trEls.bpm) trEls.bpm.value = st.transport.bpm.toFixed(1);
+    trEls.bpb.textContent = `${st.transport.bpb} / 4`;
+  }
+  function openTransport() {
+    if (!st.transport) return;
+    ctxSheet.innerHTML = "";
+    const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+    const row = (...kids) => { const r = mk("div", "tr-row"); kids.forEach((k) => r.appendChild(k)); ctxSheet.appendChild(r); return r; };
+    ctxSheet.appendChild(mk("div", "ttl", "Transport"));
+    const play = mk("button", "", ""); play.addEventListener("click", () => { const r = !st.transport.rolling; st.transport.rolling = r; wsSend(`transport-rolling ${r ? 1 : 0}`); syncTransportSheet(); });
+    row(play);
+    const setBpm = (v) => { v = Math.min(TR.bpm[1], Math.max(TR.bpm[0], Math.round(v * 10) / 10)); if (!isFinite(v)) return; st.transport.bpm = v; wsSend(`transport-bpm ${v}`); syncTransportSheet(); };
+    const bpm = mk("input", "tr-in"); bpm.type = "number"; bpm.step = "0.1"; bpm.min = TR.bpm[0]; bpm.max = TR.bpm[1]; bpm.inputMode = "decimal";
+    bpm.addEventListener("change", () => setBpm(parseFloat(bpm.value)));
+    const bm = mk("button", "", "−"), bp = mk("button", "", "+");
+    bm.addEventListener("click", () => setBpm(st.transport.bpm - 1)); bp.addEventListener("click", () => setBpm(st.transport.bpm + 1));
+    const lb = mk("span", "tr-lb", "BPM"); row(lb, bm, bpm, bp);
+    const setBpb = (v) => { v = Math.min(TR.bpb[1], Math.max(TR.bpb[0], v)); st.transport.bpb = v; wsSend(`transport-bpb ${v}`); syncTransportSheet(); };
+    const bpb = mk("span", "tr-val"), sm = mk("button", "", "−"), sp = mk("button", "", "+");
+    sm.addEventListener("click", () => setBpb(st.transport.bpb - 1)); sp.addEventListener("click", () => setBpb(st.transport.bpb + 1));
+    row(mk("span", "tr-lb", "Beats"), sm, bpb, sp);
+    const cl = mk("button", "cancel", "✕ Close"); cl.addEventListener("click", closeSlotMenu); ctxSheet.appendChild(cl);
+    trEls = { play, bpm, bpb }; syncTransportSheet();
+    ctx.classList.add("show");
+  }
+  $("s-bpm").addEventListener("click", openTransport);
   ctx.addEventListener("click", (e) => { if (e.target === ctx) closeSlotMenu(); });
   $("pk-close").addEventListener("click", closePicker);
   pkSearch.addEventListener("input", renderPicker);
