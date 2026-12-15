@@ -283,7 +283,7 @@
     colors: new Map(),  // uri -> CSS background tinted from the thumbnail
     catalog: null,      // /effect/list, loaded on first open of the picker
     open: new Set(),    // labels of expanded slots
-    saved: prefLoad("open", []),   // remembered expanded slot ids (they survive reloads and pedalboard loads; ids of other pedalboards stay)
+    saved: prefLoad("open", []),   // remembered expanded slot ids, used only while auto-collapse is off (they survive reloads and pedalboard loads; ids of other pedalboards stay)
     accordion: prefLoad("accordion", [true])[0] !== false,   // opening a slot collapses the others; on by default
     dragging: null,
     allParams: new Set(prefLoad("allParams", [])), // plugin uris whose standard view shows every parameter (not only the MOD panel ones)
@@ -586,7 +586,8 @@
   showAcBtn();
   $("acbtn").addEventListener("click", () => {
     st.accordion = !st.accordion; prefSave("accordion", [st.accordion]); showAcBtn();
-    if (st.accordion && st.open.size > 1) { const last = [...st.open].pop(); st.open.clear(); st.open.add(last); saveOpen(); scheduleRender(); }   // keep only the last opened one
+    if (st.accordion && st.open.size > 1) { const last = [...st.open].pop(); st.open.clear(); st.open.add(last); scheduleRender(); }   // keep only the last opened one
+    else if (!st.accordion) saveOpen();                                                          // from now on the expanded slots are remembered
   });
   const showSlBtn = () => { $("slbtn").textContent = st.sliders ? "Sliders" : "Knobs"; $("slbtn").classList.toggle("on", st.sliders); };   // the label names the current mode
   showSlBtn();
@@ -827,7 +828,7 @@
         st.slots.clear(); st.edges.clear();
         break;
       case "add":
-        if (!st.slots.has(ev.label) && st.saved.includes(ev.label) && !(st.accordion && st.open.size)) st.open.add(ev.label);   // restore the remembered state
+        if (!st.accordion && !st.slots.has(ev.label) && st.saved.includes(ev.label)) st.open.add(ev.label);   // restore the remembered state (only without auto-collapse)
         ensureSlot(ev.label, ev.uri, ev.x, ev.y, ev.bypassed);
         loadMeta(ev.uri);
         break;
@@ -951,7 +952,7 @@
   const cards = new Map();    // label -> { el, slot, idx, lbl, sub, byp, img, sig, extra }
 
   // remember which slots are expanded: the ids of the current slots are replaced, the ids of other pedalboards are kept
-  function saveOpen() { st.saved = st.saved.filter((l) => !st.slots.has(l)).concat([...st.open]).slice(-300); prefSave("open", st.saved); }
+  function saveOpen() { if (st.accordion) return; st.saved = st.saved.filter((l) => !st.slots.has(l)).concat([...st.open]).slice(-300); prefSave("open", st.saved); }
   async function removeSlot(slot) {
     if (slot.demo) { log("demo slot: nothing is removed in MOD"); return; }
     if (!confirm(`Delete ${slot.name || slot.label}?`)) return;
@@ -1591,8 +1592,9 @@
           box.appendChild(g);
         };
         part("knobs" + (st.sliders ? " sl" : ""), (c) => c.kind === "knob");
-        part("knobs sw", (c) => c.kind === "toggle" || c.kind === "trigger");
-        part("enums", (c) => c.kind === "enum");
+        const compact = (c) => c.kind === "enum" && c.points.every((pt) => String(pt.label).length <= 8);     // a short list (".wav") shares the row with the switches
+        part("knobs sw", (c) => c.kind === "toggle" || c.kind === "trigger" || compact(c));
+        part("enums", (c) => c.kind === "enum" && !compact(c));
       }
       const extra = all.length - panel.length;
       if (extra > 0 && panel.length > 0) {                                   // the MOD panel hides some parameters
