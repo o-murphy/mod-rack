@@ -90,6 +90,9 @@ Proposed mechanism: a tiny same-origin endpoint on the process that already serv
 - Writes are whole-file with a version / mtime check (compare-and-swap), so two clients editing at once get a conflict instead of silent overwrite.
 - It is a new endpoint of **our** server, not a MOD API change, so a plain MOD with only the static client still falls back to `off` (patchbay) with an in-memory default config.
 
+To revisit later: MOD devices run a separate File Manager service (port 8081, shown as an iframe in mod-ui; greyed out in MOD Desktop). Its API is unknown
+(not in mod-ui's code, nothing found online). If it turns out to read / overwrite arbitrary files, it can become another `ConfigSource` next to our endpoint.
+
 Still open: with the file shared, two clients in `client` mode compute the same plan, so they converge (plans are idempotent). Whether to also require
 a manual "be the router" guard is now only a UX question, not a correctness one.
 
