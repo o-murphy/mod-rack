@@ -73,15 +73,25 @@ promote itself, it shows "router offline" and the user decides. In `server` mode
 - Tested the same way as routing: Python generates vectors (`parse -> dump`, invalid inputs with the error kind), TS replays them. This also catches things like the string-vs-list `category` bug.
 - `ConfigSource` implementations: `server` (via :9000), `local` (browser localStorage), `file` (Node). The UI and the engine never read storage directly.
 
-## 5b. The hard question: where does the client-mode config live?
+## 5b. Where the client-mode config lives (decided: one file on the MOD host)
 
-Per-browser `localStorage` is wrong for routing: two phones with different configs would both link and fight. Options:
-1. Config stored **on the MOD host** (a file next to the web client, served by `serve.py` / the Node adapter), every client reads the same one.
-2. Only one client is "the router" (a lease: a flag in a shared place, taken by the first client, with a heartbeat). Others are `off`-like viewers.
-3. Per-browser config but only one client may be in `client` mode, chosen by the user ("Be the router" toggle).
+Decision: the config is a file in the user's tree on the MOD host, **the same file for every client**; clients fetch and write it, and a CLI option
+overrides the path. (Per-browser `localStorage` is out: two phones with different configs would both link and fight.)
 
-Plans are idempotent (same wanted set => no extra connects), so two clients with the **same** config converge; with different configs they oscillate.
-My lean: 1 for the config, plus 3 as a manual guard; 2 is more machinery than it is worth for now.
+What the MOD API can do with user files (checked in the bundled mod-ui 0.14.4, `mod/webserver.py`): `POST /files/upload` stores a file under a
+type directory (`Reverb IRs` by default, or by `filetype`), **renames on a name conflict (never overwrites)**, and there is no endpoint to read
+an arbitrary user file back or to delete one (`GET /files/list` lists by type and extension). So the stock API cannot hold a config that is edited in place.
+
+Proposed mechanism: a tiny same-origin endpoint on the process that already serves the web client (`serve.py` today, the Node adapter later), next to MOD:
+`GET /_rack/config` and `PUT /_rack/config` (TOML text, or JSON), backed by one file, e.g. `<user data dir>/mod-rack/config.toml`.
+- Default path is in the user's tree on the host; `--config <path>` (CLI) overrides it for that process. Clients never choose a path.
+- The Python router, when present, reads and writes the same file (today `--config`), so `server` and `client` modes share one source of truth;
+  its `config_get` / `config_set` on :9000 stay as they are (and `GET /_rack/config` can simply read the file the router saved).
+- Writes are whole-file with a version / mtime check (compare-and-swap), so two clients editing at once get a conflict instead of silent overwrite.
+- It is a new endpoint of **our** server, not a MOD API change, so a plain MOD with only the static client still falls back to `off` (patchbay) with an in-memory default config.
+
+Still open: with the file shared, two clients in `client` mode compute the same plan, so they converge (plans are idempotent). Whether to also require
+a manual "be the router" guard is now only a UX question, not a correctness one.
 
 ## 6. Testing
 
@@ -102,7 +112,7 @@ My lean: 1 for the config, plus 3 as a manual guard; 2 is more machinery than it
 ## 8. Decisions needed
 
 1. Directory layout: a new `web/src/core/` (no DOM) next to the UI files, moving `routing.ts`, `graph-model.ts`, `model.ts`, `config.ts` there; or keep a flat folder and enforce "no DOM" by an eslint rule. (I would move them: the boundary is then visible.)
-2. Config location in `client` mode (section 5b): host-stored file (1) + manual "be the router" guard (3)?
+2. (decided: host file shared by all clients, CLI override; see 5b.) Confirm the endpoint on our own server (`/_rack/config`), since the MOD API cannot overwrite or read back user files; and whether the manual guard is still wanted.
 3. TOML in the client: accept a small dependency (`smol-toml`), or have the client speak JSON and keep TOML only at the Python / file edge?
 4. Minimum Node version for the headless router (running `.ts` directly needs Node >= 22.18 or a flag; the Pi OS package may be older).
 5. Do the P1 refactor before Jacks (my suggestion), or Jacks first on the current `st`?
