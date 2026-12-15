@@ -393,9 +393,13 @@
     // where the dragged card rests once dropped (heights of cards may differ)
     const restOffset = () => to > from ? rects[to].bottom - rects[from].height - rects[from].top
                           : to < from ? rects[to].top - rects[from].top : 0;
-    const move = (ev) => {
-      card.style.transform = `translateY(${ev.clientY - startY}px)`;
-      const mid = rects[from].top + rects[from].height / 2 + (ev.clientY - startY);
+    // rects are page-relative from drag start; scrolling during the drag counts as movement
+    const scroll0 = window.scrollY;
+    let lastY = e.clientY, raf = 0;
+    const update = () => {
+      const dy = (lastY - startY) + (window.scrollY - scroll0);
+      card.style.transform = `translateY(${dy}px)`;
+      const mid = rects[from].top + rects[from].height / 2 + dy;
       to = from;
       rects.forEach((r, i) => {
         if (i < from && mid < r.top + r.height / 2) to = Math.min(to, i);
@@ -403,6 +407,18 @@
       });
       shiftOthers();
     };
+    const move = (ev) => { lastY = ev.clientY; update(); };
+    // auto-scroll when the pointer is near the top/bottom edge
+    const EDGE = 90, MAX = 18;
+    const tick = () => {
+      const h = window.innerHeight;
+      let v = 0;
+      if (lastY < EDGE) v = -MAX * (1 - Math.max(lastY, 0) / EDGE);
+      else if (lastY > h - EDGE) v = MAX * (1 - Math.max(h - lastY, 0) / EDGE);
+      if (v) { window.scrollBy(0, v); update(); }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
     const finish = (cancel) => {
       chain.classList.remove("sorting");
       cards.forEach((c) => { c.style.transform = ""; c.classList.remove("settling"); });
@@ -412,6 +428,7 @@
       if (st.renderPending) { st.renderPending = false; scheduleRender(); }
     };
     const end = (ev) => {
+      cancelAnimationFrame(raf);
       grip.removeEventListener("pointermove", move);
       grip.removeEventListener("pointerup", end);
       grip.removeEventListener("pointercancel", end);
