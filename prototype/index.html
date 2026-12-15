@@ -8,11 +8,28 @@
   :root { --bg:#111; --card:#1d1d1d; --fg:#eee; --dim:#888; --on:#2fa84f; --off:#444; --accent:#f0a030; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); }
-  header { display:flex; gap:8px; align-items:center; padding:10px; background:#181818; position:sticky; top:0; z-index:2; }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:10px; background:#181818; position:sticky; top:0; z-index:2; }
   header input { flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid #333; background:#222; color:var(--fg); font-size:16px; }
   button { font-size:16px; padding:8px 12px; border-radius:8px; border:1px solid #333; background:#2a2a2a; color:var(--fg); }
   button:active { transform:scale(0.97); }
   button:disabled { opacity:0.35; }
+  .tabs { flex:1 0 100%; display:flex; gap:6px; }
+  .tabs button { flex:1; padding:9px; font-weight:600; background:#222; color:#bbb; border:1px solid #333; }
+  .tabs button.on { background:var(--accent); color:#1a1200; border-color:transparent; }
+  #view-mod { display:none; }
+  #view-mod iframe { display:block; width:100%; height:calc(100dvh - var(--hdr, 120px)); border:0; background:#000; }
+  body[data-view="mod"] #view-mod { display:block; }
+  body[data-view="mod"] #chain, body[data-view="mod"] .addbar, body[data-view="mod"] #log, body[data-view="mod"] #status { display:none; }
+  .stats { flex:1 0 100%; display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { position:relative; overflow:hidden; font-size:12px; line-height:1; padding:7px 10px; border-radius:8px; background:#262626; color:#ddd; border:0; white-space:nowrap; }
+  .chip[hidden] { display:none; }
+  .chip.bar { min-width:84px; text-align:center; }
+  .chip.bar i { position:absolute; inset:0 auto 0 0; width:0; background:#2fa84f66; transition:width .3s; }
+  .chip.bar.warn i { background:#e0a02a88; }
+  .chip.bar.hot i { background:#e0503a99; }
+  .chip.bar span { position:relative; }
+  #s-xr.bad { color:#ff9a9a; }
+  #s-xr.flash { background:#8a2a2a; color:#fff; }
   .status { font-size:12px; color:var(--dim); padding:4px 10px; }
 
   .chain { display:flex; flex-direction:column; gap:8px; padding:10px; width:100%; }
@@ -43,6 +60,14 @@
   .knob svg { width:84px; height:84px; display:block; margin:0 auto; }
   .knob .kname { font-size:12px; color:var(--sub); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .knob .kval { font-size:13px; color:#fff; font-weight:600; }
+  .outs { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
+  .meter { display:grid; grid-template-columns:minmax(60px,32%) 1fr minmax(64px,auto); align-items:center; gap:10px; font-size:12px; }
+  .meter .mname { color:var(--sub); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meter .mbar { position:relative; height:10px; border-radius:5px; background:rgba(0,0,0,0.45); border:1px solid rgba(255,255,255,0.12); overflow:hidden; }
+  .meter .mbar i { position:absolute; top:0; bottom:0; left:0; width:0; background:var(--accent); }
+  .meter .mbar b { position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:#fff; opacity:0.85; }
+  .meter.bipolar .mbar::after { content:""; position:absolute; top:0; bottom:0; left:calc(var(--zero, 50%)); width:1px; background:rgba(255,255,255,0.5); }
+  .meter .mval { text-align:right; color:#fff; font-weight:600; font-variant-numeric:tabular-nums; }
   .ctl { width:92px; text-align:center; user-select:none; }
   .ctl.wide { width:150px; }
   .ctl .area { height:84px; display:flex; align-items:center; justify-content:center; }
@@ -80,10 +105,23 @@
 <body>
 
 <header>
+  <div class="tabs" id="tabs">
+    <button data-view="rack" class="on">Rack</button>
+    <button data-view="mod">MOD UI</button>
+  </div>
   <input id="host" placeholder="host (напр. 127.0.0.1)">
   <button id="connect">Підключити</button>
+  <div class="stats" id="stats">
+    <div class="chip bar" id="s-cpu"><i></i><span>CPU –</span></div>
+    <button class="chip" id="s-xr" title="Натисніть, щоб скинути">0 Xruns</button>
+    <div class="chip bar" id="s-ram" hidden><i></i><span>RAM –</span></div>
+    <div class="chip" id="s-sys" hidden></div>
+    <div class="chip" id="s-bpm" hidden></div>
+  </div>
 </header>
 <div class="status" id="status">не підключено</div>
+
+<div id="view-mod"><iframe id="mod-frame" title="MOD UI" allow="midi; autoplay"></iframe></div>
 
 <div class="chain" id="chain"><div class="empty">Немає слотів</div></div>
 
@@ -168,9 +206,10 @@
     st.ws.send(text);
     return true;
   }
-  function effectParamSet(label, symbol, value) { return wsSend(`param_set /graph/${label}/${symbol} ${value}`); }
+  const isDemo = (label) => { const sl = st.slots.get(label); return !!(sl && sl.demo); };   // synthetic slots stay local
+  function effectParamSet(label, symbol, value) { return isDemo(label) ? false : wsSend(`param_set /graph/${label}/${symbol} ${value}`); }
   function effectBypass(label, bypass) { return effectParamSet(label, ":bypass", bypass ? 1 : 0); }
-  function effectPatchSet(label, uri, path) { return wsSend(`patch_set /graph/${label} ${uri} p ${path}`); }   // 'p' = atom:Path
+  function effectPatchSet(label, uri, path) { return isDemo(label) ? false : wsSend(`patch_set /graph/${label} ${uri} p ${path}`); }   // 'p' = atom:Path
   function effectPosition(label, x, y) { return wsSend(`plugin_pos /graph/${label} ${Number(x)} ${Number(y)}`); }
 
   // ---------- WS events ----------
@@ -193,6 +232,14 @@
         const m = /^patch_set (\S+) (\d) (\S+) (\S) ([\s\S]*)$/.exec(message);
         return m ? { type: "patch", label: stripPrefix(m[1]), uri: m[3], vtype: m[4], value: m[5] } : null;
       }
+      case "output_set":     // output_set /graph/label symbol value   (monitored output ports)
+        return { type: "output", label: stripPrefix(parts[1]), symbol: parts[2], value: parseFloat(parts[3]) };
+      case "stats":          // stats <cpu %> <xruns>
+        return { type: "stats", cpu: parseFloat(parts[1]), xruns: parseInt(parts[2], 10) };
+      case "sys_stats":      // sys_stats <ram %> <cpu kHz|0> <temp m°C|0>   (devices only)
+        return { type: "sysStats", mem: parseFloat(parts[1]), freq: parseInt(parts[2], 10) || 0, temp: parseInt(parts[3], 10) || 0 };
+      case "transport":      // transport <rolling 0|1> <beats per bar> <bpm> <sync mode>
+        return { type: "transport", rolling: Number(parts[1]) !== 0, bpb: parseFloat(parts[2]), bpm: parseFloat(parts[3]) };
       case "loading_start": return { type: "loadingStart" };
       default: return null;  // stats, transport, add_hw_port, connect, ...
     }
@@ -200,7 +247,7 @@
 
   // ---------- model ----------
   function ensureSlot(label, uri, x, y, bypassed = false) {
-    const s = st.slots.get(label) || { label, uri, x, y, bypassed, name: label, controls: new Map(), values: new Map(), files: new Map(), fileValues: new Map() };
+    const s = st.slots.get(label) || { label, uri, x, y, bypassed, name: label, controls: new Map(), values: new Map(), files: new Map(), fileValues: new Map(), outputs: new Map(), outputValues: new Map() };
     Object.assign(s, { uri, x, y, bypassed });
     st.slots.set(label, s);
     applyMeta(s);
@@ -237,6 +284,22 @@
         value: slot.values.has(p.symbol) ? slot.values.get(p.symbol) : Number(r.default),
       });
     }
+    // output ports (meters, readouts): MOD streams them as output_set
+    slot.outputs = new Map();
+    for (const p of (data.ports && data.ports.control && data.ports.control.output) || []) {
+      const props = p.properties || [];
+      if (p.valid === false || props.includes("notOnGUI") || props.includes("reportsLatency")) continue;
+      const r = p.ranges || {};
+      slot.outputs.set(p.symbol, {
+        symbol: p.symbol, name: p.name || p.symbol,
+        min: Number(r.minimum), max: Number(r.maximum), def: Number(r.default),
+        unit: (p.units && p.units.symbol) || "",
+        integer: props.includes("integer") || props.includes("enumeration"),
+        points: (p.scalePoints || []).filter((sp) => sp.valid !== false).map((sp) => ({ value: Number(sp.value), label: sp.label })),
+        enumeration: props.includes("enumeration"),
+        value: slot.outputValues.has(p.symbol) ? slot.outputValues.get(p.symbol) : Number(r.default),
+      });
+    }
     // LV2 patch parameters holding a file (atom:Path): NAM models, cab IRs, sf2, ...
     slot.files = new Map();
     for (const q of data.parameters || []) {
@@ -255,7 +318,67 @@
     } catch (e) { log(`effect/get: ${e.message}`); }
   }
 
+  // ---------- status chips (cpu / xruns / ram / clock / transport) ----------
+  const stat = { xruns: 0, flashTimer: 0 };
+  function setBar(id, pct, label) {
+    const el = $(id);
+    el.hidden = false;
+    el.querySelector("i").style.width = Math.min(100, Math.max(0, pct)) + "%";
+    el.querySelector("span").textContent = label;
+    el.classList.toggle("warn", pct >= 60 && pct < 85);
+    el.classList.toggle("hot", pct >= 85);
+  }
+  function updateStats(ev) {
+    switch (ev.type) {
+      case "stats": {
+        setBar("s-cpu", ev.cpu, `CPU ${ev.cpu.toFixed(1)}%`);
+        const xr = $("s-xr");
+        if (ev.xruns > stat.xruns) {                       // new xrun: flash like the official UI
+          xr.classList.add("flash");
+          clearTimeout(stat.flashTimer);
+          stat.flashTimer = setTimeout(() => xr.classList.remove("flash"), 500);
+        }
+        stat.xruns = ev.xruns;
+        xr.textContent = ev.xruns === 1 ? "1 Xrun" : `${ev.xruns} Xruns`;
+        xr.classList.toggle("bad", ev.xruns > 0);
+        break;
+      }
+      case "sysStats": {
+        setBar("s-ram", ev.mem, `RAM ${ev.mem.toFixed(0)}%`);
+        const parts = [];
+        if (ev.freq) parts.push(`${(ev.freq / 1e6).toFixed(1)} GHz`);
+        if (ev.temp) parts.push(`${Math.round(ev.temp / 1000)} °C`);
+        $("s-sys").hidden = parts.length === 0;
+        $("s-sys").textContent = parts.join(" / ");
+        break;
+      }
+      case "transport": {
+        const el = $("s-bpm");
+        el.hidden = false;
+        el.textContent = `${ev.rolling ? "▶" : "■"} ${ev.bpm.toFixed(1)} BPM · ${ev.bpb}/4`;
+        break;
+      }
+    }
+  }
+  $("s-xr").addEventListener("click", async () => {
+    if (!stat.xruns) return;
+    try {
+      await fetch(`${st.base}/reset_xruns/`, { method: "POST" });
+      stat.xruns = 0;
+      $("s-xr").textContent = "0 Xruns"; $("s-xr").classList.remove("bad");
+    } catch (e) { log(`reset_xruns: ${e.message}`); }
+  });
+
   function applyEvent(ev) {
+    if (ev.type === "stats" || ev.type === "sysStats" || ev.type === "transport") { updateStats(ev); return; }
+    if (ev.type === "output") {                // high rate: update the widget in place, never re-render
+      const sl = st.slots.get(ev.label);
+      if (!sl) return;
+      sl.outputValues.set(ev.symbol, ev.value);
+      const o = sl.outputs.get(ev.symbol);
+      if (o) { o.value = ev.value; if (o.redraw) o.redraw(); }
+      return;
+    }
     switch (ev.type) {
       case "loadingStart":
         st.slots.clear();
@@ -439,6 +562,7 @@
     const sig = !isOpen ? "" : [
       st.meta.has(slot.uri) ? "m" : "-",
       [...slot.controls.keys()].join(","),
+      [...slot.outputs.keys()].join(","),
       [...slot.files.values()].map((f) => f.uri + "=" + f.value).join("|"),
     ].join("#");
     if (sig === c.sig) return;
@@ -451,6 +575,7 @@
     act.className = "slot-actions";
     act.innerHTML = '<button class="del">Видалити плагін</button>';
     act.querySelector(".del").addEventListener("click", async () => {
+      if (slot.demo) { log("демо-слот: нічого не видаляється в MOD"); return; }
       if (!confirm(`Видалити ${slot.name || slot.label}?`)) return;
       try { await effectRemove(slot.label); log(`remove ${slot.label}`); }
       catch (e) { log(`remove failed: ${e.message || e}`); }
@@ -689,6 +814,61 @@
     return c.value.toFixed(a >= 100 ? 0 : a >= 10 ? 1 : 2);
   }
 
+  // ---------- output indicators ----------
+
+  function nearestPoint(o) {
+    let best = null, d = Infinity;
+    for (const pt of o.points) { const dd = Math.abs(pt.value - o.value); if (dd < d) { d = dd; best = pt; } }
+    return best;
+  }
+  function fmtOutput(o) {
+    if (o.enumeration && o.points.length) { const pt = nearestPoint(o); return pt ? pt.label : String(o.value); }
+    const exact = o.points.find((pt) => pt.value === o.value);       // e.g. "no signal", "accurate", "+-0"
+    if (exact) return exact.label;
+    return fmtValue(o) + (o.unit ? " " + o.unit : "");
+  }
+
+  function makeMeter(o) {
+    const el = document.createElement("div");
+    el.className = "meter";
+    el.innerHTML = '<div class="mname"></div><div class="mbar"><i></i></div><div class="mval"></div>';
+    el.querySelector(".mname").textContent = o.name;
+    const fill = el.querySelector("i"), val = el.querySelector(".mval");
+    const span = o.max - o.min, bipolar = o.min < 0 && o.max > 0;     // e.g. cents, CV: fill from the centre
+    if (bipolar) el.classList.add("bipolar");
+    const pos = (v) => span > 0 ? Math.min(1, Math.max(0, (v - o.min) / span)) : 0;
+    const zero = bipolar ? pos(0) : 0;
+    if (bipolar) el.querySelector(".mbar").style.setProperty("--zero", (zero * 100).toFixed(1) + "%");
+    // peak-hold tick for level-like (non-bipolar) meters: holds ~1s, then falls back
+    const peak = document.createElement("b");
+    if (!bipolar && !(o.enumeration || o.integer)) el.querySelector(".mbar").appendChild(peak);
+    let peakT = 0, peakAt = 0;
+    const isDb = o.unit === "dB";
+    o.redraw = () => {
+      const t = pos(o.value), now = performance.now();
+      fill.style.left = (Math.min(zero, t) * 100).toFixed(1) + "%";
+      fill.style.width = (Math.abs(t - zero) * 100).toFixed(1) + "%";
+      if (isDb && !bipolar) fill.style.background = t > 0.9 ? "#ef4444" : t > 0.75 ? "#e0a02a" : "var(--accent)";
+      if (peak.parentNode) {
+        if (t >= peakT || now - peakAt > 1000) { peakT = Math.max(t, now - peakAt > 1000 ? t : peakT); peakAt = now; }
+        peak.style.left = (peakT * 100).toFixed(1) + "%";
+      }
+      val.textContent = fmtOutput(o);
+    };
+    o.redraw();
+    return el;
+  }
+
+  // Output ports are rendered purely from their LV2 metadata (range, units, scale points); there are
+  // deliberately no per-plugin widgets. Plugin-specific GUIs are the job of modgui, not of this client.
+  function makeOutputs(slot) {
+    if (!slot.outputs.size) return null;
+    const box = document.createElement("div");
+    box.className = "outs";
+    for (const o of slot.outputs.values()) box.appendChild(makeMeter(o));
+    return box;
+  }
+
   function ctlShell(c, wide) {
     const el = document.createElement("div");
     el.className = "ctl" + (wide ? " wide" : "");
@@ -753,7 +933,9 @@
     const box = document.createElement("div");
     box.className = "params";
     if (!st.meta.has(slot.uri)) { box.innerHTML = '<div class="empty">Завантаження параметрів…</div>'; return box; }
-    if (slot.controls.size === 0 && slot.files.size === 0) { box.innerHTML = '<div class="empty">Немає керованих параметрів</div>'; return box; }
+    if (slot.controls.size === 0 && slot.files.size === 0 && slot.outputs.size === 0) { box.innerHTML = '<div class="empty">Немає керованих параметрів</div>'; return box; }
+    const outs = makeOutputs(slot);
+    if (outs) box.appendChild(outs);
     if (slot.files.size) {
       const fl = document.createElement("div");
       fl.className = "files";
@@ -925,11 +1107,52 @@
   pkSearch.addEventListener("input", renderPicker);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closePicker(); closeFilePicker(); } });
 
+  // ---------- views: our rack view / the official MOD UI (same origin through serve.py) ----------
+  function setView(v) {
+    document.body.dataset.view = v;
+    document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+    document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px");
+    const fr = $("mod-frame");
+    if (v === "mod" && !fr.getAttribute("src")) fr.src = "/_mod/";       // loaded lazily, on first open
+    try { sessionStorage.setItem("view", v); } catch (e) {}
+  }
+  $("tabs").addEventListener("click", (e) => { if (e.target.dataset.view) setView(e.target.dataset.view); });
+  window.addEventListener("resize", () => setView(document.body.dataset.view || "rack"));
+
+  // ---------- demo (?demo=tuner): a synthetic Instrument Tuner slot with simulated output_set events ----------
+  // Uses the plugin's real /effect/get metadata and the normal event path, but never talks to MOD.
+  const DEMO = new URLSearchParams(location.search).get("demo");
+  if (DEMO === "tuner") {
+    const URI = "http://gareus.org/oss/lv2/tuna#mod", LABEL = "Tuner_demo";
+    const STRINGS = [82.41, 110.0, 146.83, 196.0, 246.94, 329.63];            // E A D G B E
+    const t0 = performance.now();
+    setInterval(() => {
+      if (!st.slots.has(LABEL)) {
+        applyEvent({ type: "add", label: LABEL, uri: URI, x: 99999, y: 99999, bypassed: false });
+        const sl = st.slots.get(LABEL); if (sl) { sl.demo = true; st.open.add(LABEL); scheduleRender(); }
+      }
+      const t = (performance.now() - t0) / 1000, cycle = 5, i = Math.floor(t / cycle), ph = (t % cycle) / cycle;
+      const target = STRINGS[i % STRINGS.length];
+      const emit = (symbol, value) => applyEvent({ type: "output", label: LABEL, symbol, value });
+      if (ph < 0.15) {                                                          // silence between plucks
+        emit("freq_out", 0); emit("rms", -100); emit("cent", 0); emit("note", 0); emit("octave", -1); emit("accuracy", -100);
+        return;
+      }
+      const flat = -38 * Math.pow(1 - Math.min(1, (ph - 0.15) / 0.6), 2);      // string slowly tuned up to pitch
+      const cents = flat + (Math.random() - 0.5) * 3;
+      const f = target * Math.pow(2, cents / 1200);
+      const midi = Math.round(69 + 12 * Math.log2(target / 440));
+      emit("freq_out", f); emit("cent", cents); emit("note", ((midi % 12) + 12) % 12); emit("octave", Math.floor(midi / 12) - 1);
+      emit("rms", -22 - 30 * ph + (Math.random() - 0.5) * 4); emit("accuracy", Math.max(-100, Math.min(100, -Math.abs(cents) * 2)));
+    }, 100);
+  }
+
   $("connect").addEventListener("click", () => {
     if (st.ws && st.ws.readyState === WebSocket.OPEN) { st.manualClose = true; st.ws.close(); } else connect();
   });
   $("host").value = location.host || `127.0.0.1:${PORT}`;
   connect();
+  setView((() => { try { return sessionStorage.getItem("view"); } catch (e) { return null; } })() || "rack");
 })();
 </script>
 </body>

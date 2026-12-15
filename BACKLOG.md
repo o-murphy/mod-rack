@@ -1,0 +1,157 @@
+# Backlog
+
+Open work for mod-rack, grouped by area and roughly ordered by priority inside each group.
+`todo.md` keeps the older core TODO list and the history of what is done.
+
+Legend: **[P1]** next up, **[P2]** soon, **[P3]** later / idea.
+
+## Product goal
+
+**Everything the official MOD web UI can do, with our rack view instead of the pedalboard (graph) view,
+plus communication with the router.**
+
+- The client speaks the MOD protocol directly (REST + WS); the router is a separate, optional peer that owns
+  routing and slot layout. Router-specific features go over the router WS (`:9000`), everything else over MOD.
+- Rack view replaces: free canvas, manual cables, plugin positions as a user concern.
+  The router derives connections and positions from the slot order.
+- Escape hatch: `routing_mode = "patchbay"` disables auto-routing for people who want manual cables.
+- **Decision:** the client is a shell with two tabs, **Rack** (our native view) and **MOD UI** (the official web UI in an
+  iframe, same origin through `serve.py` under `/_mod/`). Whatever is not native yet is covered by the MOD UI tab; the
+  parity matrix below is the migration plan (each row ends up "in MOD UI tab" or "native").
+  `mod-ui` is AGPL-3.0-or-later (this project is LGPL-3.0-or-later); the owner is fine with AGPL, so forking or patching
+  the official frontend (e.g. injecting a native "Rack" tab into its sidebar via the proxy) stays an open option. The
+  shell with two tabs is kept as the default because the official UI is not mobile-friendly.
+- The router already understands the pedalboard standard, so loading a pedalboard in the MOD UI tab is expected to be
+  picked up by the router like any other graph change (to be verified end to end).
+- Design rules that fall out of this:
+  - Anything that replaces the whole graph (load pedalboard / snapshot / reset) must end with the router re-syncing
+    its slots and re-routing (the router already reacts to `loading_start` + `add` events; policy for positions and
+    connections stored in the pedalboard file still needs to be decided).
+  - Anything that edits connections or positions by hand is intentionally NOT exposed in rack view.
+  - Only one manager at a time; other clients are observers (see Router).
+
+## Prototype UI (`prototype/index.html`)
+
+Single-file, mobile-first client that talks to the **MOD API directly** (REST + WS) and
+mirrors the names in `mod_client.py`. Served by `prototype/serve.py` (same-origin proxy).
+
+Done: slot list, rotary knobs, bypass, drag-handle reorder (animated, auto-scroll), thumbnails
+with tinted backgrounds, add/delete plugin, file parameters (`atom:Path`) with upload,
+control types (toggle / trigger / enum / integer / log), WS auto-reconnect, in-place card updates.
+
+- [ ] **[P1] Router settings panel** (backend commands already exist, see "Router" below)
+  - routing mode, `filter_gui_controls`, hardware join / disable ports
+  - whitelist editor: list, remove, add from the MOD catalog (name / uri / category taken from `/effect/list`)
+  - "dirty" indicator and Save button; show "restart required" for hardware settings
+  - router connection chip in the header (WS to `:9000`, with reconnect)
+- [ ] **[P1] Filter the "add plugin" list by the router whitelist** (default on, "show all" toggle).
+  Plugins outside the whitelist are accepted by MOD but silently ignored by the router (e.g. GxSD1).
+- [ ] **[P1] Plugin presets** (`/effect/preset/load|save_new|save_replace|delete`)
+- [ ] **[P1] MIDI mapping of controls** (MIDI learn, as in the official web UI)
+  - API (verified in `mod-ui` sources): `POST /effect/parameter/address//graph/<label>/<symbol>` with JSON
+    `{uri, label, minimum, maximum, value, steps}`
+    - `uri: "/midi-learn"` starts learning: the next incoming MIDI CC is bound to the control
+    - `uri: "/midi-custom_Ch.<channel 1-16>_CC#<0-127>"` binds a fixed channel / CC without learning
+    - `uri: "/midi-unlearn"` removes the mapping
+  - WS event `midi_map /graph/<label> <symbol> <channel> <cc> <min> <max>` reports a mapping (also replayed on connect);
+    events with `channel < 0`, `cc < 0` or `min >= max` must be ignored
+  - UI: on each control a small "MIDI" button (long list: learn / set CC manually / clear), badge `Ch1 CC74` on mapped
+    controls, and a "waiting for MIDI…" state while learning. Toggle / trigger / enum need the right `steps`
+    and `momentary` flags. The MIDI range (min / max) should be editable per mapping.
+  - Open questions: mappings are stored in the pedalboard (so they depend on pedalboard save / load, see below),
+    and the router must not fight them. Hardware actuators (encoders, footswitches on a real device) use the same
+    endpoint with a different `uri`, so this is the first step towards the physical controls goal.
+- [ ] [P2] Live mode: large bypass buttons only, no knobs (nothing to touch by accident)
+- [ ] [P2] Double-tap a control to reset to default; tap the value to type a number
+- [ ] [P2] Picker: categories, favourites, brand filter
+- [ ] [P2] Undo for delete / reorder
+- [ ] [P2] Pedalboard save / load and snapshots
+- [ ] [P2] Meters: input / output level, tuner
+- [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
+- [ ] [P3] Tempo / transport controls, `tapTempo` ports
+- [ ] [P3] Header offset for auto-scroll if a sticky header is added
+- [ ] [P3] PWA manifest, wake lock, landscape layout
+
+## Router (`src/mod_rack`)
+
+- [x] WS config commands: `config_get`, `config_set`, `plugin_allow`, `plugin_deny`, `plugin_set`, `config_save`
+  (not yet exercised against a running router)
+- [ ] **[P1] Test the config commands** (round-trip `Config.to_toml()` ↔ `Config.parse()`, apply, save, routing-mode switch)
+- [ ] [P1] Apply hardware config live (today `HardwareSlot` copies it at startup, so a restart is needed)
+- [ ] [P2] Whitelist from MOD catalog: scan installed plugins and generate / extend `config_modep.toml`
+  (category strings vs lists: `config_modep.toml` uses strings, the schema requires lists)
+- [ ] [P2] Extract a pure `plan(snapshot)` from `reconnect_seamless` and add golden tests
+  (prerequisite for any later port of the routing core)
+- [ ] [P2] Report "plugin ignored (not in whitelist)" to clients instead of dropping it silently
+- [ ] [P2] Only one manager at a time: detect a second manager and fall back to observer
+- [ ] [P3] Replace plugin keeping its position (also in `todo.md`)
+- [ ] [P3] Output parameters (also in `todo.md`)
+- [ ] [P3] Formatting debt: `ruff format --check` lists files outside `src/mod_rack/` that would be reformatted
+
+## MOD web UI parity matrix
+
+Source: routes and WS commands of `mod-ui` (`webserver.py`, desktop 0.14.4).
+Status: **done** / **partial** / **todo** / **n/a** (replaced by rack view, intentionally absent).
+
+| Area | MOD endpoint / command | Status | Rack-view note |
+|---|---|---|---|
+| Plugin list, search, thumbnails | `/effect/list`, `/effect/get`, `/effect/image/*` | done | add categories, favourites, brand filter |
+| Add / remove plugin | `/effect/add`, `/effect/remove` | done | router assigns label and position |
+| Control values, bypass | WS `param_set` | done | all port kinds (toggle / trigger / enum / int / log) |
+| Output ports (meters) | WS `output_set` | todo | level meters, tuner, CV meter |
+| File parameters | `patch_get/set`, `/files/list`, `/files/upload` | partial | no delete / rename, no `audiotrack` previews |
+| Plugin presets | `/effect/preset/*` | todo | P1 |
+| Parameter addressing: MIDI learn / CC | `/effect/parameter/address`, WS `midi_map` | todo | P1, see "MIDI mapping" above |
+| Parameter addressing: hardware actuators | same endpoint, actuator URIs | todo | needed for the physical controls goal |
+| CV addressing | `/pedalboard/cv_addressing_plugin_port/*` | todo | P3 |
+| Manual connect / disconnect | `/effect/connect`, `/effect/disconnect` | n/a | router owns routing; patchbay mode for manual use |
+| Plugin position on canvas | WS `plugin_pos` | n/a | used internally for slot order |
+| Pedalboard list / load / save / remove | `/pedalboard/list|load_*|save|remove|info` | todo | P1; load must trigger router re-sync |
+| Pedalboard save as, duplicate, factory copy | `/pedalboard/save`, `/pedalboard/factorycopy/` | todo | |
+| Pedalboard pack / share | `/pedalboard/pack_bundle`, `/pedalboard/load_bundle` | todo | P3 |
+| Pedalboard thumbnails | `/pedalboard/image/*` | todo | graph screenshot is meaningless in rack view: render our own slot strip |
+| Snapshots | `/snapshot/*` | todo | P1 for live use |
+| Banks | `/banks`, `/banks/save` | todo | |
+| Transport (play, BPM, bpb, sync) | WS `transport`, `/pedalboard/transport/set_sync_mode`, `set_internal_transport_source` | partial | read-only chip; add controls |
+| Ableton Link, MIDI clock slave | WS `link_enable`, `midi_clock_slave_enable` | todo | |
+| System stats (CPU, xruns, RAM, temp) | WS `stats`, `sys_stats`, `/reset_xruns/` | done | |
+| Buffer size | `/set_buffersize/(128\|256)` | todo | plus sample rate, audio card |
+| True bypass | `/truebypass/(Left\|Right)/(true\|false)` | todo | device only |
+| CPU frequency governor | `/switch_cpu_freq/` | todo | device only |
+| MIDI devices | `/jack/get_midi_devices`, `/jack/set_midi_devices` | todo | |
+| Tuner / input monitoring | special tuner plugin, `/hello` | todo | |
+| Recording / playback | `/recording/*` | todo | P3 |
+| Plugin store / install / update | `/effect/install`, `/package/uninstall`, `/sdk/*`, `/update/*`, `/controlchain/*` | todo | needs cloud account (`/auth/*`, `/tokens/*`); P3 |
+| Plugin licenses | `/effect/licenses/*` | todo | P3 |
+| Favourites | `/favorites/add|remove` | todo | |
+| Settings / prefs | `/system/prefs`, `/config/set` | todo | |
+| Reset / reboot / restore / cleanup | `/reset`, WS `reboot`, `restore`, `/system/cleanup` | todo | destructive: confirm dialogs |
+| Plugin custom GUIs (modgui) | `/effect/file`, `/resources` | todo | iframe-based skins; P3, large |
+| Shell / SDK pages | `/allguis`, `/sdk`, `/settings` | n/a | |
+
+Router-only additions (not in the official UI): slot reorder, whitelist, routing mode, router status.
+
+## Devices and distribution
+
+- [ ] [P2] Installer: `uv` + short shell script + systemd unit on a stock MODEP Pi image
+- [ ] [P2] Split a PyPI package (router / client) from the GUI
+- [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
+- [ ] [P2] MIDI input / event layer for encoders and pedals (focus model, global events)
+- [ ] [P3] Flutter / web client on the MOD protocol, able to act as router
+- [ ] [P3] Router core in Rust (PyO3 / flutter_rust_bridge / wasm): **deliberately postponed** until the prototype and `plan()` tests exist
+- [ ] [P3] MCU clients (client only, never route); firmware image via `modep-debs` + `patchbox-os-gen`
+
+## Security
+
+- [ ] [P2] `prototype/serve.py` listens on `0.0.0.0` without auth: bind to localhost by default, add a token for LAN use
+- [ ] [P2] Router WS (`:9000`) is unauthenticated and accepts any origin: same treatment, and it now exposes config writes
+
+## Notes
+
+- UX reference for the Rack tab: Guitarix (a vertical effect chain with expandable modules, rotary knobs, always-visible
+  tuner and input / output meters, preset browser as the primary way to work). Ideas to borrow: tuner and level meters
+  pinned in the header, quick preset / snapshot switching, Live mode with large bypass buttons.
+
+- `refactor/ports` diverged from `main` (16–17 conflicting files) and is intentionally left alone; typed ports from `main` are kept.
+- Local MOD (`mod-desktop 0.14.4`) corresponds to upstream `mod-ui` tag `v1.14.0.3373`.
+- Never commit `src/mod_rack/_version.py` (regenerated by hatch-vcs).

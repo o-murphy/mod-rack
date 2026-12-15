@@ -7,7 +7,7 @@ keeps origin == host, so the browser can talk to MOD directly.
 
 Run:  uv run --with tornado python prototype/serve.py [--port 8080] [--mod 127.0.0.1:18181]
 """
-import argparse, os
+import argparse, json, os
 import tornado.httpclient, tornado.ioloop, tornado.web, tornado.websocket
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,11 +21,39 @@ class Index(tornado.web.RequestHandler):
             self.write(f.read())
 
 
+_release = None
+
+
+async def mod_release():
+    """MOD redirects `/` to `/?v=<release>` and rejects other values."""
+    global _release
+    if _release is None:
+        resp = await tornado.httpclient.AsyncHTTPClient().fetch(f"http://{MOD}/system/info", raise_error=False)
+        _release = json.loads(resp.body).get("release", "") if resp.code == 200 else ""
+    return _release
+
+
+class Page(tornado.web.RequestHandler):
+    """Serve another prototype page from this folder (e.g. modgui.html)."""
+
+    def get(self, name):
+        path = os.path.join(HERE, name)
+        if not os.path.isfile(path):
+            raise tornado.web.HTTPError(404)
+        with open(path, "rb") as f:
+            self.set_header("Content-Type", "text/html; charset=utf-8")
+            self.write(f.read())
+
+
 class Proxy(tornado.web.RequestHandler):
-    async def get(self, path):
+    async def upstream(self, path):
         url = f"http://{MOD}/{path}"
         if self.request.query:
             url += "?" + self.request.query
+        return url
+
+    async def get(self, path):
+        url = await self.upstream(path)
         # keep the browser's Host so MOD sees same-origin
         resp = await tornado.httpclient.AsyncHTTPClient().fetch(
             url, headers={"Host": self.request.host}, raise_error=False, follow_redirects=False)
@@ -38,9 +66,7 @@ class Proxy(tornado.web.RequestHandler):
 
 
     async def post(self, path):
-        url = f"http://{MOD}/{path}"
-        if self.request.query:
-            url += "?" + self.request.query
+        url = await self.upstream(path)
         headers = {"Host": self.request.host}
         for h in ("Content-Type", "X-Upload-Config"):
             if self.request.headers.get(h):
@@ -53,6 +79,15 @@ class Proxy(tornado.web.RequestHandler):
             self.set_header("Content-Type", resp.headers.get("Content-Type"))
         if resp.body:
             self.write(resp.body)
+
+
+class ModProxy(Proxy):
+    """The official MOD web UI under /_mod/ (relative asset URLs resolve below this prefix)."""
+
+    async def upstream(self, path):
+        if not path and not self.request.query:
+            return f"http://{MOD}/?v={await mod_release()}"
+        return await super().upstream(path)
 
 
 class WsProxy(tornado.websocket.WebSocketHandler):
@@ -85,7 +120,9 @@ def make_app():
     return tornado.web.Application([
         (r"/", Index),
         (r"/index\.html", Index),
+        (r"/(modgui\.html)", Page),
         (r"/websocket", WsProxy),
+        (r"/_mod/(.*)", ModProxy),
         (r"/(.*)", Proxy),
     ])
 
