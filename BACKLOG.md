@@ -176,6 +176,15 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   wiring pattern is `createX({ st, ... })` like `picker.ts` / `sheets.ts`). Keep the DOM/CSS unchanged: compare the rendered rack before/after
   (collapsed, expanded, Rack style, bypass, drag, popup). (All of the planned steps are done, see above.)
   Constraints: never touch `main`; commit/push only when the user asks, without a `Co-Authored-By` trailer; UI text in English.
+- [ ] [P3] Router in TypeScript (Node / Bun / Deno instead of the Python service, one runtime for the web client and the router).
+  Why it is plausible: the router only sends REST / WS commands to MOD, the routing core already exists as `web/src/js/routing.ts` (`planChain`,
+  `planSync`, layout, normalize) with golden vectors from the Python reference, and the client is already strict-ish TS that Node runs directly.
+  To port: `service.py` (WS server on :9000, config, observers), `mod_client.py` (REST + WS), `reconnect_seamless` glue, config / whitelist loading.
+  Open questions: ARM builds of the runtime on the Pi image (Node, Bun fine; Deno has fewer), the install story (uv + systemd today), and keeping
+  the Python router as the reference until the TS one passes every golden vector and a live-MOD run; then generate the vectors from TS.
+  Live-MOD recipe (no GUI, no sound card): unpack the `mod-desktop-<ver>-linux-x86_64.tar.xz` release, then with `JACK_DRIVER_DIR=<dir>/jack`,
+  `JACK_DEFAULT_SERVER=mod-desktop`, `MOD_DEVICE_HOST_PORT=18182`, `LV2_PATH=<dir>/plugins`, `MOD_DATA_DIR=<dir>/data`, `LD_LIBRARY_PATH=<dir>:<dir>/lib`:
+  `./jackd -n mod-desktop -r -p256 -C jack/jack-session.conf -ddummy -r48000 &` (loads mod-host), then `./mod-ui &` (web UI on :18181). Needs libqt5 only for the GUI launcher.
 - [ ] [P3] Patchbay view: jacks (outputs on top, inputs below) joined by hanging cables (rope physics, plugs, LEDs). Draft: `web/experiments/patchbay.html`
   (standalone, not wired to the app; the user liked the look). Idea: an alternative to the graph for editing links.
 - [ ] [P2] Pedalboard save / load and snapshots
