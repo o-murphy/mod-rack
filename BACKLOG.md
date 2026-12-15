@@ -47,7 +47,7 @@ friendly plugin names + brand in slot headers.
 
 Controls in the standard view are **sorted by kind** (knobs, then switches / buttons, then full-width lists) so rows never
 mix cell heights; port groups declared by the plugin (`portGroups`, only ~4 of 238 plugins do) become section headings.
-Switches are iOS-sized (51x31). Plain **patch parameters** (`atom:String / Int / Float / Bool`, e.g. Notes: text area +
+Switches are large (64x38, above the 44 px touch target). Plain **patch parameters** (`atom:String / Int / Float / Bool`, e.g. Notes: text area +
 font-height knob) are supported in the standard view (`patch_set` / `patch_get`); a skin that loads late gets every
 remembered `patch_set` value in its `init` (so the Notes text survives a reload).
 
@@ -136,7 +136,6 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [x] Transport dialog (play / stop, BPM, beats per bar); open: sync mode, Ableton Link, `tapTempo` ports, tap button
 - [ ] [P2] Slot order vs. signal order: the rack order often differs from the real signal path (the rail then jumps around);
   decide whether the router should keep them equal
-- [ ] [P3] Toggles: a bigger invisible hit area (the visible size is iOS 51x31, below the 44 px touch target)
 - [ ] [P3] Rail: verify CV links, many branches and the phone / Firefox rendering; click a line to highlight its plugins
 - [ ] [P3] Long press on the plugin body (standard view: empty areas; MOD skin: the embed forwards the gesture), not on controls
 - [ ] [P3] Graph: verify CV links, MIDI plugin chains, `tripple_track` / `patchbay` modes; edit links in patchbay mode only
