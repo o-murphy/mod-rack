@@ -4,14 +4,14 @@
 #     "tornado>=6.6.2",
 # ]
 # ///
-"""Same-origin dev server for the prototype.
+"""Same-origin dev server for the web client (web/).
 
 MOD-UI's /websocket rejects WebSocket connections whose Origin host differs
 from the Host header (Tornado default check_origin). Serving the page from
 this server and proxying everything to MOD with the browser's Host header
 keeps origin == host, so the browser can talk to MOD directly.
 
-Run:  uv run prototype/serve.py [--port 8080] [--mod 127.0.0.1:18181]
+Run:  uv run web/serve.py [--port 8080] [--mod 127.0.0.1:18181]
 """
 import argparse, json, os
 import tornado.httpclient, tornado.ioloop, tornado.web, tornado.websocket
@@ -24,7 +24,7 @@ class Index(tornado.web.RequestHandler):
     def get(self):
         path = os.path.join(HERE, "public", "index.html")
         if not os.path.exists(path):
-            raise tornado.web.HTTPError(503, "not built: run `npm install && npm run build` in prototype/")
+            raise tornado.web.HTTPError(503, "not built: run `npm install && npm run build` in web/")
         with open(path, "rb") as f:
             self.set_header("Content-Type", "text/html; charset=utf-8")
             self.set_header("Cache-Control", "no-cache")
@@ -50,7 +50,7 @@ async def mod_release():
 
 
 class Page(tornado.web.RequestHandler):
-    """Serve another prototype page from this folder (e.g. modgui.html)."""
+    """Serve another page from this folder (e.g. modgui.html)."""
 
     def get(self, name):
         path = os.path.join(HERE, name)
@@ -151,5 +151,5 @@ if __name__ == "__main__":
     ns = ap.parse_args()
     MOD = ns.mod
     make_app().listen(ns.port, address="0.0.0.0", max_buffer_size=200*1024*1024)
-    print(f"prototype on :{ns.port} -> MOD {MOD}", flush=True)
+    print(f"web client on :{ns.port} -> MOD {MOD}", flush=True)
     tornado.ioloop.IOLoop.current().start()

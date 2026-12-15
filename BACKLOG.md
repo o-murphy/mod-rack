@@ -30,12 +30,12 @@ plus communication with the router.**
   - Anything that edits connections or positions by hand is intentionally NOT exposed in rack view.
   - Only one manager at a time; other clients are observers (see Router).
 
-## Prototype UI (`prototype/src/`, bundled into `prototype/public/`)
+## Web client (`web/src/`, bundled into `web/public/`)
 
 Single-file, mobile-first client that talks to the **MOD API directly** (REST + WS) and
-mirrors the names in `mod_client.py`. Served by `prototype/serve.py` (same-origin proxy).
+mirrors the names in `mod_client.py`. Served by `web/serve.py` (same-origin proxy).
 
-The UI language is **English** (decided; all strings in `prototype/src/`). Inputs are at least 16 px (no iOS zoom on focus).
+The UI language is **English** (decided; all strings in `web/src/`). Inputs are at least 16 px (no iOS zoom on focus).
 
 Done: slot list, rotary knobs (4 per row, immediate touch response, no mouse wheel) or **sliders** (footer chip
 "Knobs / Sliders", remembered; integer sliders snap to each value), bypass, drag-handle reorder
@@ -145,8 +145,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [ ] [P2] Undo for delete / reorder
 - [ ] [P3] Presets: Rename and a factory / user split; file picker: folder navigation and the plugin's default file (see "Compared
   with the official UI")
-- [ ] [P2] **Split the prototype into modules + esbuild bundle** (in progress). Sources in `prototype/src/` (`index.html`,
-  `style.css`, `js/main.js` + modules), `npm run build` (esbuild, `build.mjs`) writes `prototype/public/` (`app.js`, `app.css`,
+- [ ] [P2] **Split the web client into modules + esbuild bundle** (in progress). Sources in `web/src/` (`index.html`,
+  `style.css`, `js/main.js` + modules), `npm run build` (esbuild, `build.mjs`) writes `web/public/` (`app.js`, `app.css`,
   `index.html` with a content hash in the URLs), which `serve.py` serves; `public/` is **committed** (the Pi has no Node).
   Targets safari12 / chrome70 / firefox78 / ios12: syntax and CSS are lowered, **missing APIs are not polyfilled**.
   `npm run build -- --dev` = readable + source maps, `npm run watch`, `npm test` (node:test on the pure modules).
@@ -236,7 +236,7 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 ## Devices and distribution
 
 - [ ] [P2] Installer: `uv` + short shell script + systemd unit on a stock MODEP Pi image
-- [ ] [P2] Split a PyPI package (router / client) from the web prototype
+- [ ] [P2] Split a PyPI package (router / client) from the web client
 - [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
 - [ ] [P2] **Reference hardware setup** (replaces the earlier MCU-client / encoder-layer plans): a Raspberry Pi Zero 2 W or
   better running MODEP + the router, a USB hub, and a **USB-MIDI controller** (bought, or built on RP2040 / ESP32-S3 as a
@@ -252,17 +252,17 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 - [ ] [P3] Mobile: Flutter shell (WebView / PWA) around the client first; a native engine on Android (Oboe + lilv,
   plugins rebuilt with the NDK, no JACK) is a separate large project (`mod-host` is tied to JACK)
 - [ ] [P3] Flutter / web client on the MOD protocol, able to act as router
-- [ ] [P3] Router core in Rust (PyO3 / flutter_rust_bridge / wasm): **deliberately postponed** until the prototype and `plan()` tests exist
+- [ ] [P3] Router core in Rust (PyO3 / flutter_rust_bridge / wasm): **deliberately postponed** until the web client and `plan()` tests exist
 
 ## Security
 
-- [ ] [P2] `prototype/serve.py` listens on `0.0.0.0` without auth: bind to localhost by default, add a token for LAN use
+- [ ] [P2] `web/serve.py` listens on `0.0.0.0` without auth: bind to localhost by default, add a token for LAN use
 - [ ] [P2] Router WS (`:9000`) is unauthenticated and accepts any origin: same treatment, and it now exposes config writes
 
 ## Notes
 
 - **Decision:** the Qt (PySide6) window, its `examples` and the `gui` subcommand were removed: it only duplicated a small part of
-  the web client. `mod-rack` now has `config` and `headless`; the client is `prototype/`. Never rebuild a second UI.
+  the web client. `mod-rack` now has `config` and `headless`; the client is `web/`. Never rebuild a second UI.
 
 - UX reference for the Rack tab: Guitarix (a vertical effect chain with expandable modules, rotary knobs, always-visible
   tuner and input / output meters, preset browser as the primary way to work). Ideas to borrow: tuner and level meters
