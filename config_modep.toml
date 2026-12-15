@@ -156,6 +156,17 @@ name = "Record-Stereo"
 uri = "https://github.com/brummer10/screcord#stereo_record"
 category = "utility"
 
+[[plugins]]
+name = "Record-Mono Mini"
+uri = "https://github.com/brummer10/screcord#mono_record_mini"
+category = "utility"
+
+[[plugins]]
+name = "Record-Stereo Mini"
+uri = "https://github.com/brummer10/screcord#stereo_record_mini"
+category = "utility"
+disable_ports = ["out", "out1"]
+
 # --- Generators / Synths ---
 
 [[plugins]]

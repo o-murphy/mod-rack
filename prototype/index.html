@@ -17,7 +17,9 @@
   .tabs button { flex:1; padding:9px; font-weight:600; background:#222; color:#bbb; border:1px solid #333; }
   .tabs button.on { background:var(--accent); color:#1a1200; border-color:transparent; }
   #view-mod { display:none; }
-  #view-mod iframe { display:block; width:100%; height:calc(100dvh - var(--hdr, 120px) - var(--ftr, 0px)); border:0; background:#000; }
+  /* the official UI is drawn smaller: the frame is made 1/z larger and scaled down by z (--modzoom, ?modzoom=0.7) */
+  #view-mod { --z:var(--modzoom, 0.7); overflow:hidden; height:calc(100dvh - var(--hdr, 120px) - var(--ftr, 0px)); }
+  #view-mod iframe { display:block; width:calc(100% / var(--z)); height:calc((100dvh - var(--hdr, 120px) - var(--ftr, 0px)) / var(--z)); border:0; background:#000; transform:scale(var(--z)); transform-origin:0 0; }
   body[data-view="mod"] #view-mod { display:block; }
   body[data-view="mod"] #chain, body[data-view="mod"] #add, body[data-view="mod"] #log, body[data-view="mod"] #status { display:none; }
   .stats { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
@@ -104,7 +106,8 @@
   .ctxmenu button { padding:14px; text-align:left; font-size:16px; background:#2c2c2c; border:0; border-radius:10px; color:var(--fg); }
   .ctxmenu button.danger { color:#ff9a9a; }
   .ctxmenu button.cancel { text-align:center; color:var(--sub); background:transparent; }
-  .addbar { position:sticky; bottom:0; z-index:6; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid rgba(255,255,255,0.1); }
+  body { padding-bottom:var(--ftr, 0px); }
+  .addbar { position:fixed; left:0; right:0; bottom:0; z-index:6; padding:8px 10px calc(10px + env(safe-area-inset-bottom)); background:var(--bg); border-top:1px solid rgba(255,255,255,0.1); }
   #add { width:100%; padding:14px; font-weight:600; border-style:dashed; }
   .picker { position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10; display:none; flex-direction:column; }
   .picker.show { display:flex; }
@@ -1316,6 +1319,8 @@
     try { sessionStorage.setItem("view", v); } catch (e) {}
   }
   new ResizeObserver(() => document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px")).observe(document.querySelector("footer"));
+  { const z = parseFloat(new URLSearchParams(location.search).get("modzoom"));
+    if (z > 0.3 && z <= 1.5) document.documentElement.style.setProperty("--modzoom", z); }
   $("tabs").addEventListener("click", (e) => { if (e.target.dataset.view) setView(e.target.dataset.view); });
   window.addEventListener("resize", () => setView(document.body.dataset.view || "rack"));
 
