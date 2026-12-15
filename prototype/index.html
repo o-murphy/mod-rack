@@ -43,7 +43,7 @@
   .chain { display:flex; flex-direction:column; gap:8px; padding:10px; width:100%; }
   .slot { scroll-margin-top:calc(var(--hdr, 120px) + 6px); --sub:#d2d2d2; background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; text-shadow:0 1px 2px rgba(0,0,0,0.7); }
   .head { display:flex; align-items:center; gap:8px; padding:10px; }
-  .idx { width:26px; text-align:center; color:var(--sub); font-size:13px; }
+  .idx { width:18px; margin-left:-6px; text-align:center; color:var(--sub); font-size:13px; }
   .thumb { width:44px; height:44px; flex:0 0 44px; object-fit:contain; }
   .name { flex:1; min-width:0; cursor:pointer; padding:8px 4px; }
   .name .lbl { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -98,6 +98,11 @@
   .trg { width:60px; height:60px; border-radius:50%; padding:0; background:rgba(0,0,0,0.45); border:2px solid rgba(255,255,255,0.35); touch-action:manipulation; }
   .trg:active { background:var(--accent); border-color:#ffd08a; }
   .sel { width:100%; padding:10px 6px; font-size:14px; border-radius:8px; background:rgba(0,0,0,0.5); color:#fff; border:1px solid rgba(255,255,255,0.3); }
+  .props { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
+  .proprow { background:rgba(0,0,0,0.35); border-radius:10px; padding:8px 10px; }
+  .proprow .fl { font-size:12px; color:var(--sub); margin-bottom:4px; }
+  .proprow textarea, .proprow input[type=number] { width:100%; box-sizing:border-box; background:#161616; color:var(--fg); border:1px solid #444; border-radius:8px; padding:8px; font:inherit; font-size:15px; }
+  .proprow textarea { resize:vertical; }
   .files { display:flex; flex-direction:column; gap:8px; padding-top:12px; }
   .filerow { display:flex; align-items:center; gap:10px; background:rgba(0,0,0,0.35); border-radius:10px; padding:8px 10px; }
   .filerow .fi { flex:1; min-width:0; }
@@ -693,6 +698,16 @@
         value: slot.outputValues.has(p.symbol) ? slot.outputValues.get(p.symbol) : Number(r.default),
       });
     }
+    // other writable patch parameters (text, numbers, switches): Notes text / font height, ...
+    const ATOM = "http://lv2plug.in/ns/ext/atom#", KINDS = { String: ["text", "s"], Int: ["int", "i"], Long: ["int", "l"], Float: ["float", "f"], Double: ["float", "g"], Bool: ["bool", "b"] };
+    slot.props = new Map();
+    for (const q of data.parameters || []) {
+      const k = q.writable && q.type && q.type.startsWith(ATOM) && KINDS[q.type.slice(ATOM.length)];
+      if (!k) continue;
+      const known = slot.patchValues && slot.patchValues.get(q.uri), rg = q.ranges || {};
+      slot.props.set(q.uri, { uri: q.uri, name: q.label || q.shortName || "Value", kind: k[0], tchar: k[1], min: rg.minimum, max: rg.maximum, unit: (q.units && q.units.symbol) || "", value: known ? known[1] : (rg.default ?? "") });
+      if (!known && !slot.demo) wsSend(`patch_get /graph/${slot.label} ${q.uri}`);            // ask MOD for the current value
+    }
     // LV2 patch parameters holding a file (atom:Path): NAM models, cab IRs, sf2, ...
     slot.files = new Map();
     for (const q of data.parameters || []) {
@@ -805,6 +820,8 @@
       case "patch": {
         const s = st.slots.get(ev.label);
         if (s) { (s.patchValues ||= new Map()).set(ev.uri, [ev.vtype, ev.value]); postSkin(s, { type: "patch", uri: ev.uri, vtype: ev.vtype, value: ev.value }); }   // remembered, so a skin that loads later (e.g. Notes text) gets it in "init"
+        const pr = s && s.props && s.props.get(ev.uri);                              // a plain (non-file) patch parameter, e.g. the Notes text
+        if (pr) { pr.value = ev.value; if (pr.sync) pr.sync(); return; }
         if (!s || ev.vtype !== "p") break;
         s.fileValues.set(ev.uri, ev.value);
         const f = s.files.get(ev.uri);
@@ -1277,6 +1294,7 @@
       el.querySelector(".kval").textContent = fmtValue(c) + (c.unit ? " " + c.unit : "");
     }
 
+    const emit = (v) => c.send ? c.send(v) : effectParamSet(slot.label, c.symbol, v);     // patch parameters send patch_set instead of param_set
     let lastSentAt = 0;
     function setValue(v, force = false) {
       c.value = c.integer ? Math.round(Math.min(c.max, Math.max(c.min, v))) : Math.min(c.max, Math.max(c.min, v));
@@ -1284,7 +1302,7 @@
       const now = Date.now();
       if (!force && now - lastSentAt < SEND_THROTTLE_MS) return;
       lastSentAt = now;
-      effectParamSet(slot.label, c.symbol, c.value);
+      emit(c.value);
     }
 
     // vertical drag: 200px = full range; Shift = fine.
@@ -1310,7 +1328,7 @@
     // the face has touch-action:none, so the browser does not scroll; this also covers older engines
     el.addEventListener("touchmove", (e) => { if (dragging && e.cancelable) e.preventDefault(); }, { passive: false });
     const end = () => {
-      if (dragging) effectParamSet(slot.label, c.symbol, c.value);   // final value
+      if (dragging) emit(c.value);   // final value
       dragging = false; st.dragging = null;
       el.classList.remove("active");
     };
@@ -1443,13 +1461,47 @@
     }
   }
 
+  // a writable patch parameter that is not a file: a text area, a number or a switch; sent as patch_set
+  function makeProp(slot, pr) {
+    const row = document.createElement("div"); row.className = "proprow";
+    const lbl = document.createElement("div"); lbl.className = "fl"; lbl.textContent = pr.name; row.appendChild(lbl);
+    const send = (v) => { pr.value = v; if (!slot.demo) wsSend(`patch_set /graph/${slot.label} ${pr.uri} ${pr.tchar} ${v}`); (slot.patchValues ||= new Map()).set(pr.uri, [pr.tchar, String(v)]); };
+    let el;
+    if (pr.kind === "text") {
+      el = document.createElement("textarea"); el.rows = 4; el.spellcheck = false;
+      let t = 0; el.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => send(el.value), 400); });
+      el.addEventListener("blur", () => { clearTimeout(t); if (el.value !== pr.value) send(el.value); });
+      pr.sync = () => { if (document.activeElement !== el) el.value = pr.value; };
+    } else if (pr.kind === "bool") {
+      el = document.createElement("input"); el.type = "checkbox";
+      el.addEventListener("change", () => send(el.checked ? 1 : 0));
+      pr.sync = () => { el.checked = Number(pr.value) > 0 || pr.value === "true"; };
+    } else {                                                                          // numbers are knobs, like the ordinary controls
+      const c = { symbol: pr.uri, name: pr.name, min: Number(pr.min), max: Number(pr.max), value: Number(pr.value), integer: pr.kind === "int", unit: pr.unit, send };
+      if (!(c.max > c.min)) { c.min = 0; c.max = Math.max(1, c.value * 2); }
+      const knob = makeKnob(slot, c);
+      pr.sync = () => { if (st.dragging !== `${slot.label}/${pr.uri}`) { c.value = Number(pr.value); c.redraw(); } };
+      return knob;
+    }
+    pr.sync(); row.appendChild(el);
+    return row;
+  }
+
   function buildParams(slot) {
     const box = document.createElement("div");
     box.className = "params";
     if (!st.meta.has(slot.uri)) { box.innerHTML = '<div class="empty">Loading parameters…</div>'; return box; }
-    if (slot.controls.size === 0 && slot.files.size === 0 && slot.outputs.size === 0) { box.innerHTML = '<div class="empty">No controllable parameters</div>'; return box; }
+    if (slot.controls.size === 0 && slot.files.size === 0 && slot.outputs.size === 0 && !(slot.props && slot.props.size)) { box.innerHTML = '<div class="empty">No controllable parameters</div>'; return box; }
     const outs = makeOutputs(slot);
     if (outs) box.appendChild(outs);
+    if (slot.props && slot.props.size) {
+      const pl = document.createElement("div");
+      pl.className = "props";
+      const kn = document.createElement("div"); kn.className = "knobs";
+      for (const pr of slot.props.values()) { const e = makeProp(slot, pr); (pr.kind === "int" || pr.kind === "float" ? kn : pl).appendChild(e); }
+      if (pl.children.length) box.appendChild(pl);
+      if (kn.children.length) box.appendChild(kn);
+    }
     if (slot.files.size) {
       const fl = document.createElement("div");
       fl.className = "files";
