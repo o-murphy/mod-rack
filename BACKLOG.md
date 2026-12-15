@@ -195,8 +195,13 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [ ] [P1] Apply hardware config live (today `HardwareSlot` copies it at startup, so a restart is needed)
 - [ ] [P2] Whitelist from MOD catalog: scan installed plugins and generate / extend `config_modep.toml`
   (category strings vs lists: `config_modep.toml` uses strings, the schema requires lists)
-- [ ] [P2] Extract a pure `plan(snapshot)` from `reconnect_seamless` and add golden tests
-  (prerequisite for any later port of the routing core)
+- [ ] [P2] Extract a pure `plan(snapshot)` from `reconnect_seamless` (prerequisite for any later port of the routing core).
+  Done so far: golden vectors from the real Python (`tests/gen_routing_golden.py` -> `tests/golden/routing.json`, checked by
+  `tests/test_routing_golden.py`: order, normalize, move_slot, insertion coords, connection pairs, every routing mode), the TypeScript
+  port `web/src/js/routing.ts` (`web/tests/routing.test.js` replays all vectors; `tests/routing_diff.py` replays random ones) and the
+  web client now uses its `sortSlots` (the old y/x/label sort disagreed with Python when rows differ by < 200 in y).
+  Open: the diff of the *current* links against the wanted ones inside `reconnect_seamless` (`diffConnections` has the TS side only);
+  quirk kept on purpose: `RoutingMode.LINEAR` is routed like `tripple_track` (`_calculate_linear_connections` is unused).
 - [ ] [P2] Report "plugin ignored (not in whitelist)" to clients instead of dropping it silently
 - [ ] [P2] Consistent recorder taps: `Record-Stereo/Quad Mini` have `disable_ports` for the outputs (a tap, the signal
   does not pass through), `Record-Mono Mini` does not (it sits inline). Pick one rule in the catalog

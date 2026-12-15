@@ -7,6 +7,7 @@ import { createGraph } from "./graph.ts";
 import { createPickers } from "./picker.ts";
 import { createSheets } from "./sheets.ts";
 import { createRack } from "./rack.ts";
+import { sortSlots } from "./routing.ts";
 import type { ViewMode } from "./types.ts";
 import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
 
@@ -228,9 +229,9 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
     scheduleRender();
   }
 
-  // same key as GridLayoutManager.get_clustered_rows: y, then x, then label
+  // the signal order, exactly as the router computes it (GridLayoutManager.sort_slots: rows by y within a threshold, then x, then label)
   function orderedSlots() {
-    return [...st.slots.values()].sort((a, b) => (a.y - b.y) || (a.x - b.x) || a.label.localeCompare(b.label));
+    return sortSlots([...st.slots.values()]);
   }
 
   // what the rack shows: slots with signal ports first (router order), then the ones without any port (Notes, ...) in their own group
