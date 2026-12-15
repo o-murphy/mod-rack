@@ -119,6 +119,8 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [ ] [P2] Double-tap a control to reset to default; tap the value to type a number
 - [ ] [P2] Picker: categories, favourites, brand filter
 - [ ] [P2] Undo for delete / reorder
+- [ ] [P2] Clear all: remove every plugin at once (the removed Qt window had a "Clear All" button, the web client only deletes
+  one by one); needs a confirm dialog and `removeAll` on the router side to re-sync
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
@@ -202,7 +204,7 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 ## Devices and distribution
 
 - [ ] [P2] Installer: `uv` + short shell script + systemd unit on a stock MODEP Pi image
-- [ ] [P2] Split a PyPI package (router / client) from the GUI
+- [ ] [P2] Split a PyPI package (router / client) from the web prototype
 - [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
 - [ ] [P2] MIDI input / event layer for encoders and pedals (focus model, global events)
 - [ ] [P3] USB MIDI footswitch: a YD-2040 (RP2040) board with 4 buttons as a class-compliant USB-MIDI device
@@ -219,6 +221,9 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 - [ ] [P2] Router WS (`:9000`) is unauthenticated and accepts any origin: same treatment, and it now exposes config writes
 
 ## Notes
+
+- **Decision:** the Qt (PySide6) window, its `examples` and the `gui` subcommand were removed: it only duplicated a small part of
+  the web client. `mod-rack` now has `config` and `headless`; the client is `prototype/`. Never rebuild a second UI.
 
 - UX reference for the Rack tab: Guitarix (a vertical effect chain with expandable modules, rotary knobs, always-visible
   tuner and input / output meters, preset browser as the primary way to work). Ideas to borrow: tuner and level meters
