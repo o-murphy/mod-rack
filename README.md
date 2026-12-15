@@ -8,7 +8,7 @@ Python client for MODEP/MOD-UI audio plugin host.
 - WebSocket client for real-time parameter feedback
 - Reactive architecture (Server-as-Source-of-Truth)
 - Automatic audio and MIDI routing with smart channel pairing
-- Multiple routing modes (linear, hard_bypass, tripple_track)
+- Multiple routing modes (linear, hard_bypass, tripple_track, patchbay)
 - Plugin whitelist with port override support
 
 ## Architecture
@@ -99,26 +99,43 @@ This is useful for:
 - Using stereo/quad plugins in mono chain
 - Selecting specific channels from multi-channel plugins
 
+### Slot Order
+
+The chain order is not the order in the config: it comes from the plugins' positions in MOD (the same rule as `GridLayoutManager.sort_slots`).
+Plugins are grouped into rows (a plugin joins the current row while its `y` is within 200 of the `y` of the row's first plugin), each row is
+read left to right by `x`, ties by label. `Input -> [slot 0] -> [slot 1] -> ... -> Output` follows that order.
+
 ### Routing Modes
 
-The `routing_mode` parameter controls how audio and MIDI signals are routed through the plugin chain:
+The `routing_mode` parameter controls how audio, MIDI and CV signals are routed through the chain (each kind is routed on its own):
 
-- **`hard_bypass`** (default) — each output seeks the nearest next input of the same type; plugins without matching ports are bypassed. Audio and MIDI are routed independently.
-- **`tripple_track`** — audio and MIDI form separate parallel chains. Audio-only plugins are skipped in the MIDI chain and vice versa.
-- **`linear`** — strict sequential chain 1→2→3, connecting both audio and MIDI between adjacent slots.
+- **`hard_bypass`** (default) — each source looks for the nearest following slot that has an input of the same kind and connects to it.
+  If that slot has no output of that kind (a meter, a sink) the search goes on, so the signal also reaches the next slot; a slot that has an
+  output of that kind, or the hardware output, ends the search. Plugins without matching ports are skipped.
+- **`tripple_track`** — one chain per kind, each through the slots that have ports of that kind (an audio-only plugin is not in the MIDI chain).
+- **`linear`** — currently routed exactly like `tripple_track` (the dedicated strict 1→2→3 function exists but is not used).
+- **`patchbay`** — no automatic routing: the router leaves the connections alone and they are made by hand (the web client's links rail / graph).
 
-### Audio Routing
+### Port Pairing
 
-Rack automatically connects plugins in a chain: `Input -> [Slot 0] -> [Slot 1] -> ... -> Output`
+Between two connected slots the ports of one kind are paired like this (`get_connection_pairs`):
 
-Default routing logic (index-based pairing):
-- `mono -> mono`: `out[0] -> in[0]`
-- `mono -> stereo`: `out[0] -> in[0], out[0] -> in[1]`
-- `stereo -> mono`: `out[0] -> in[0], out[1] -> in[0]`
-- `stereo -> stereo`: `out[0] -> in[0], out[1] -> in[1]`
+- if `join_outputs` of the source or `join_inputs` of the destination is set: every output to every input (all-to-all);
+- if the number of outputs and inputs has a different parity (odd vs even, e.g. mono -> stereo, stereo -> mono, 2 -> 3): all-to-all as well;
+- otherwise the ports are grouped evenly: output `o` goes to input `int(o * n_in / n_out)` (more outputs than inputs), or input `i` is fed
+  by output `int(i * n_out / n_in)` (more inputs than outputs).
 
-When there are more outputs than inputs, extra outputs connect to the last available input.
-When there are more inputs than outputs, the last output is duplicated to remaining inputs.
+| outputs -> inputs | connections |
+| --- | --- |
+| mono -> mono | `out0 -> in0` |
+| mono -> stereo | `out0 -> in0, in1` (parity: all-to-all) |
+| stereo -> mono | `out0, out1 -> in0` (parity: all-to-all) |
+| stereo -> stereo | `out0 -> in0, out1 -> in1` |
+| 4 -> 2 | `out0, out1 -> in0; out2, out3 -> in1` |
+| 2 -> 4 | `out0 -> in0, in1; out1 -> in2, in3` |
+
+The router then compares the wanted connections with the existing ones and only connects / disconnects the difference (`RoutingManager.plan_chain`,
+pure and covered by golden tests shared with the web client: `tests/golden/routing.json`).
 
 ### Join Mode (All-to-All Routing)
 
