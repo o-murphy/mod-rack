@@ -528,9 +528,33 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
     return ["audio", "midi", "cv"].some((k) => ["input", "output"].some((d) => ((m.ports[k] || {})[d] || []).length > 0));
   }
 
+  // Rack style: the parameter panel slides open / shut (the same 280 ms ease as in the prerender). The panel is built / removed
+  // synchronously, so this only animates the node: height + padding + fade, then the inline styles are dropped again.
+  // The link rail follows through its ResizeObserver. No animation in the plain card style, with reduced motion or in popups.
+  const SLIDE_MS = 280;
+  const canSlide = (n: HTMLElement, slot) => document.body.classList.contains("rackstyle") && typeof n.animate === "function"
+    && st.popup !== slot.label && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function slideIn(n: HTMLElement, slot) {
+    if (!canSlide(n, slot)) return;
+    const h = n.offsetHeight;
+    n.style.overflow = "hidden"; n.style.boxSizing = "border-box";           // offsetHeight includes padding + border, so the height keyframe must too
+    const a = n.animate([{ height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 }, { height: h + "px", opacity: 1 }], { duration: SLIDE_MS, easing: "ease" });
+    a.onfinish = a.oncancel = () => { n.style.overflow = ""; n.style.boxSizing = ""; };
+  }
+  function slideOut(nodes: HTMLElement[], slot) {
+    for (const n of nodes) {
+      if (!n.isConnected || !canSlide(n, slot)) { n.remove(); continue; }
+      const h = n.offsetHeight;
+      n.style.overflow = "hidden"; n.style.boxSizing = "border-box"; n.style.pointerEvents = "none";
+      const a = n.animate([{ height: h + "px", opacity: 1 }, { height: "0px", paddingTop: "0px", paddingBottom: "0px", opacity: 0 }], { duration: SLIDE_MS, easing: "ease", fill: "forwards" });
+      a.onfinish = a.oncancel = () => n.remove();
+    }
+  }
+
   function updateCard(c, slot, idx) {
     c.idxNum = idx;
     const isOpen = st.open.has(slot.label);
+    const wasOpen = c.wasOpen; c.wasOpen = isOpen;              // undefined on the first render: a card that appears already open does not animate
     c.el.className = "slot" + (isOpen ? " open" : "") + (st.popup === slot.label ? " popup" : "") + (c.el.classList.contains("dragging") ? " dragging" : "");
     c.idx.textContent = idx >= 0 ? idx + 1 : "";
     // friendly name (from /effect/get); the instance label (e.g. "screcord_13eEV0M0") is only a fallback
@@ -568,7 +592,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
       postSkin(slot, { type: "viewport", maxh: skinMaxH() });
       return;
     }
-    c.extra.forEach((n) => n.remove());
+    if (isOpen) c.extra.forEach((n) => n.remove()); else slideOut(c.extra, slot);   // collapsing slides shut, a rebuild while open is instant
     c.extra = [];
     slot.skin = null;
     if (!isOpen) return;
@@ -576,6 +600,7 @@ import { createState, newSlot, applyMeta as applyMetaData } from "./model.ts";
     if (useMod) { c.skinBox = params; c.skinUri = slot.uri; }
     c.el.appendChild(params);
     c.extra = [params];
+    if (wasOpen === false) slideIn(params, slot);
   }
 
   // refresh just one card (bypass/file echoes)
