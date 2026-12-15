@@ -7,6 +7,7 @@ Run with: python -m mod_rack.ws_server
 """
 
 import asyncio
+import base64
 import json
 import logging
 import argparse
@@ -62,6 +63,7 @@ def _serialize_slot(slot: PluginSlot) -> dict:
     """Serialize a PluginSlot with its controls to dict for JSON."""
     return {
         "label": slot.label,
+        "uri": slot.plugin.uri,
         "bypassed": slot.plugin.bypassed,
         "controls": [_serialize_control(ctrl) for ctrl in slot.plugin.controls.values()],
     }
@@ -230,6 +232,13 @@ class RackWSServer:
                     if cmd == "order":
                         slots_data = self._get_order_data()
                         await websocket.send(json.dumps({"event": "order", "slots": slots_data}))
+
+                    elif cmd == "thumb":
+                        uri = msg.get("uri")
+                        # HTTP call to MOD-UI is blocking: run it off the event loop
+                        data = await asyncio.to_thread(self.rack.client.effect_image, uri, "thumbnail.png")
+                        encoded = base64.b64encode(data).decode("ascii") if isinstance(data, bytes) else None
+                        await websocket.send(json.dumps({"event": "thumb", "uri": uri, "data": encoded}))
 
                     elif cmd == "list":
                         effects_list = self._get_list()

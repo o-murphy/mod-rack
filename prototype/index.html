@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>modep-rig prototype</title>
+<style>
+  :root { --bg:#111; --card:#1d1d1d; --fg:#eee; --dim:#888; --on:#2fa84f; --off:#444; --accent:#f0a030; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; gap:8px; align-items:center; padding:10px; background:#181818; position:sticky; top:0; z-index:2; }
+  header input { flex:1; min-width:0; padding:8px; border-radius:8px; border:1px solid #333; background:#222; color:var(--fg); font-size:16px; }
+  button { font-size:16px; padding:8px 12px; border-radius:8px; border:1px solid #333; background:#2a2a2a; color:var(--fg); }
+  button:active { transform:scale(0.97); }
+  button:disabled { opacity:0.35; }
+  .status { font-size:12px; color:var(--dim); padding:4px 10px; }
+
+  /* vertical chain: slots top-to-bottom in signal order */
+  .chain { display:flex; flex-direction:column; gap:8px; padding:10px; width:100%; }
+  .slot { background:var(--card); border-radius:12px; border:2px solid transparent; overflow:hidden; }
+  .slot.focus { border-color:var(--accent); }
+  .head { display:flex; align-items:center; gap:8px; padding:10px; }
+  .idx { width:26px; text-align:center; color:var(--dim); font-size:13px; }
+  .thumb { width:44px; height:44px; flex:0 0 44px; object-fit:contain; border-radius:6px; background:#222; }
+  .name { flex:1; min-width:0; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; padding:8px 4px; }
+  .moves { display:flex; flex-direction:column; gap:4px; }
+  .moves button { padding:2px 10px; font-size:13px; line-height:1; }
+  .bypass { min-width:96px; padding:12px 0; font-weight:600; background:var(--on); color:#fff; border-color:transparent; }
+  .bypass.off { background:var(--off); color:var(--dim); }
+
+  .params { padding:4px 12px 12px; border-top:1px solid #2a2a2a; }
+  .ctrl { margin:10px 0; }
+  .ctrl .row { display:flex; justify-content:space-between; font-size:14px; }
+  .knobs { display:flex; flex-wrap:wrap; gap:14px; justify-content:space-around; padding-top:6px; }
+  .knob { width:92px; text-align:center; user-select:none; touch-action:none; cursor:ns-resize; }
+  .knob svg { width:84px; height:84px; display:block; margin:0 auto; }
+  .knob .kname { font-size:12px; color:var(--dim); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .knob .kval { font-size:13px; }
+  .empty { padding:16px; color:var(--dim); text-align:center; }
+  .log { margin:10px; padding:8px; font:11px monospace; color:var(--dim); max-height:120px; overflow:auto; background:#0b0b0b; border-radius:8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <input id="url" placeholder="ws://host:9000">
+  <button id="connect">Підключити</button>
+</header>
+<div class="status" id="status">не підключено</div>
+
+<div class="chain" id="chain"><div class="empty">Немає слотів</div></div>
+
+<div class="log" id="log"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { slots: [], open: new Set(), thumbs: new Map(), requested: new Set(), ws: null, dragging: null };
+  const SEND_THROTTLE_MS = 40;
+  const lastSent = new Map();
+
+  // Default URL: the host the page was loaded from (router PC), otherwise localhost.
+  const host = location.hostname || "127.0.0.1";
+  $("url").value = `ws://${host}:9000`;
+
+  function log(msg) {
+    const el = $("log");
+    el.textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + el.textContent;
+    el.textContent = el.textContent.slice(0, 4000);
+  }
+
+  function setStatus(text) { $("status").textContent = text; }
+
+  function send(obj) {
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) { log("не підключено, команда пропущена"); return; }
+    state.ws.send(JSON.stringify(obj));
+  }
+
+  function connect() {
+    if (state.ws) { state.ws.onclose = null; state.ws.close(); }
+    const url = $("url").value.trim();
+    setStatus(`підключення до ${url}…`);
+    const ws = new WebSocket(url);
+    state.ws = ws;
+    ws.onopen = () => { setStatus(`підключено: ${url}`); $("connect").textContent = "Відключити"; log("open"); };
+    ws.onclose = () => { setStatus("відключено"); $("connect").textContent = "Підключити"; log("close"); };
+    ws.onerror = () => { setStatus("помилка з'єднання"); };
+    ws.onmessage = (e) => onMessage(e.data);
+  }
+
+  function onMessage(raw) {
+    let msg;
+    try { msg = JSON.parse(raw); } catch { log("bad json"); return; }
+    if (msg.error) { log(`error: ${msg.error}`); return; }
+    switch (msg.event) {
+      case "order":
+        state.slots = msg.slots || [];
+        // keep only open slots that still exist
+        const labels = new Set(state.slots.map(s => s.label));
+        for (const l of [...state.open]) if (!labels.has(l)) state.open.delete(l);
+        // request thumbnails we don't have yet
+        for (const s of state.slots) {
+          if (s.uri && !state.requested.has(s.uri)) { state.requested.add(s.uri); send({ cmd: "thumb", uri: s.uri }); }
+        }
+        renderChain();
+        log(`order: ${state.slots.length} слотів`);
+        break;
+      case "thumb":
+        if (msg.data) state.thumbs.set(msg.uri, "data:image/png;base64," + msg.data);
+        renderChain();
+        break;
+      case "bypass": {
+        const s = state.slots.find(x => x.label === msg.label);
+        if (s) { s.bypassed = msg.bypassed; renderChain(); }
+        break;
+      }
+      case "param": {
+        const s = state.slots.find(x => x.label === msg.label);
+        const c = s && s.controls.find(x => x.symbol === msg.symbol);
+        if (c) {
+          c.value = msg.value;
+          // don't rebuild DOM while the user is dragging a slider
+          if (!state.dragging) renderChain();
+        }
+        break;
+      }
+      default:
+        log(`event: ${msg.event}`);
+    }
+  }
+
+  function renderChain() {
+    const chain = $("chain");
+    chain.innerHTML = "";
+    if (state.slots.length === 0) { chain.innerHTML = '<div class="empty">Немає слотів</div>'; return; }
+    state.slots.forEach((slot, idx) => {
+      const card = document.createElement("div");
+      const isOpen = state.open.has(slot.label);
+      card.className = "slot" + (isOpen ? " focus" : "");
+      card.innerHTML = `
+        <div class="head">
+          <div class="idx">${idx + 1}</div>
+          <img class="thumb" alt="">
+          <div class="name"></div>
+          <div class="moves">
+            <button data-act="up" ${idx === 0 ? "disabled" : ""}>▲</button>
+            <button data-act="down" ${idx === state.slots.length - 1 ? "disabled" : ""}>▼</button>
+          </div>
+          <button class="bypass ${slot.bypassed ? "off" : ""}">${slot.bypassed ? "BYPASS" : "ON"}</button>
+        </div>`;
+      card.querySelector(".name").textContent = slot.label;
+      const img = card.querySelector(".thumb");
+      if (state.thumbs.has(slot.uri)) img.src = state.thumbs.get(slot.uri); else img.style.visibility = "hidden";
+
+      card.querySelector(".head").addEventListener("click", (e) => {
+        const t = e.target;
+        if (t.dataset.act === "up") return moveSlot(idx, idx - 1);
+        if (t.dataset.act === "down") return moveSlot(idx, idx + 1);
+        if (t.classList.contains("bypass")) return send({ cmd: "bypass", label: slot.label, bypassed: !slot.bypassed });
+        // tap on the head toggles this slot; several can be open at once
+        if (state.open.has(slot.label)) state.open.delete(slot.label); else state.open.add(slot.label);
+        renderChain();
+      });
+
+      if (isOpen) card.appendChild(buildParams(slot));
+      chain.appendChild(card);
+    });
+  }
+
+  const ARC_START = -135, ARC_END = 135;   // degrees, 0 = up
+  function polar(cx, cy, r, deg) {
+    const a = (deg - 90) * Math.PI / 180;
+    return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  }
+  function arcPath(cx, cy, r, from, to) {
+    const [x1, y1] = polar(cx, cy, r, from), [x2, y2] = polar(cx, cy, r, to);
+    const large = (to - from) > 180 ? 1 : 0;
+    return `M ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2}`;
+  }
+
+  function makeKnob(c, onChange) {
+    const min = Number(c.minimum), max = Number(c.maximum);
+    const unit = c.units && c.units.symbol ? ` ${c.units.symbol}` : "";
+    const el = document.createElement("div");
+    el.className = "knob";
+    el.innerHTML = `
+      <svg viewBox="0 0 84 84">
+        <path class="track" fill="none" stroke="#333" stroke-width="7" stroke-linecap="round"></path>
+        <path class="fill" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"></path>
+        <line class="pointer" stroke="#eee" stroke-width="3" stroke-linecap="round"></line>
+      </svg>
+      <div class="kval"></div>
+      <div class="kname"></div>`;
+    el.querySelector(".kname").textContent = c.name || c.symbol;
+    const cx = 42, cy = 42, r = 34;
+    let value = Number(c.value);
+    const track = el.querySelector(".track"), fill = el.querySelector(".fill"), ptr = el.querySelector(".pointer");
+    track.setAttribute("d", arcPath(cx, cy, r, ARC_START, ARC_END));
+
+    function draw() {
+      const t = max === min ? 0 : (value - min) / (max - min);
+      const ang = ARC_START + t * (ARC_END - ARC_START);
+      fill.setAttribute("d", t > 0 ? arcPath(cx, cy, r, ARC_START, ang) : "");
+      const [x1, y1] = polar(cx, cy, 14, ang), [x2, y2] = polar(cx, cy, r - 6, ang);
+      ptr.setAttribute("x1", x1); ptr.setAttribute("y1", y1);
+      ptr.setAttribute("x2", x2); ptr.setAttribute("y2", y2);
+      el.querySelector(".kval").textContent = value.toFixed(2) + unit;
+    }
+    function setValue(v) {
+      value = Math.min(max, Math.max(min, v));
+      draw();
+      onChange(value);
+    }
+
+    // vertical drag: 200px = full range; fine control with Shift
+    let startY = 0, startVal = 0, dragging = false;
+    el.addEventListener("pointerdown", (e) => {
+      dragging = true; startY = e.clientY; startVal = value;
+      state.dragging = onChange.key;
+      el.setPointerCapture(e.pointerId);
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const scale = e.shiftKey ? 0.1 : 1;
+      setValue(startVal + ((startY - e.clientY) / 200) * (max - min) * scale);
+    });
+    const end = () => { dragging = false; state.dragging = null; };
+    el.addEventListener("pointerup", end);
+    el.addEventListener("pointercancel", end);
+    el.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      setValue(value - Math.sign(e.deltaY) * (max - min) * 0.01);
+    }, { passive: false });
+
+    draw();
+    return el;
+  }
+
+  function buildParams(slot) {
+    const box = document.createElement("div");
+    box.className = "params";
+    const inputs = slot.controls.filter(c => c.direction === "INPUT" && c.port_type === "CONTROL" && !c.symbol.startsWith(":"));
+    if (inputs.length === 0) { box.innerHTML = '<div class="empty">Немає керованих параметрів</div>'; return box; }
+    const grid = document.createElement("div");
+    grid.className = "knobs";
+    inputs.forEach((c) => {
+      const key = `${slot.label}/${c.symbol}`;
+      const onChange = (v) => {
+        const now = Date.now();
+        if (now - (lastSent.get(key) || 0) < SEND_THROTTLE_MS) return;
+        lastSent.set(key, now);
+        send({ cmd: "param", label: slot.label, symbol: c.symbol, value: v });
+      };
+      onChange.key = key;
+      grid.appendChild(makeKnob(c, onChange));
+    });
+    box.appendChild(grid);
+    return box;
+  }
+
+  function moveSlot(from, to) {
+    if (to < 0 || to >= state.slots.length) return;
+    send({ cmd: "mv", from_idx: from, to_idx: to });
+  }
+
+  $("connect").addEventListener("click", () => {
+    if (state.ws && state.ws.readyState === WebSocket.OPEN) { state.ws.close(); } else { connect(); }
+  });
+
+  connect();
+})();
+</script>
+</body>
+</html>
