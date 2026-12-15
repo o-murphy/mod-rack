@@ -80,3 +80,6 @@ pyrightconfig.json
 # OS
 .DS_Store
 Thumbs.db
+
+# local runtime logs and generated configs
+.logs/

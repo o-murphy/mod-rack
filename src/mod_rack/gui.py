@@ -18,7 +18,7 @@ from mod_rack.mod_client import (
 from mod_rack.plugin import Plugin
 from mod_rack.service import ArgNamespace, RackWSServer, get_argparser
 from mod_rack.schema.config import Config
-from mod_rack.rack import PluginSlot, Rack
+from mod_rack.rack import Rack
 from mod_rack.controls import PortControl
 from mod_rack.mod_client import PortDirection
 from mod_rack.rack import OrchestratorMode
@@ -609,13 +609,13 @@ class ControlWidget(QWidget):
         self._local_change_timer = QTimer(self)
         self._local_change_timer.setSingleShot(True)
 
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(5, 5, 5, 5)
+        self._control_layout = QVBoxLayout(self)
+        self._control_layout.setContentsMargins(5, 5, 5, 5)
 
         # Label
         self.label = QLabel(control.shortName)
         self.label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(self.label)
+        self._control_layout.addWidget(self.label)
 
     def set_value_silent(self, value: float):
         """Set value from server without emitting signal.
@@ -661,12 +661,12 @@ class KnobControl(ControlWidget):
         self.dial.setRange(0, self.SLIDER_STEPS)
         self.dial.setValue(self._value_to_slider(control.value))
         self.dial.valueChanged.connect(self._on_slider_changed)
-        self.layout().addWidget(self.dial)
+        self._control_layout.addWidget(self.dial)
 
         # Value display
         self.value_label = QLabel(control.format_value())
         self.value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.layout().addWidget(self.value_label)
+        self._control_layout.addWidget(self.value_label)
 
     def _value_to_slider(self, value: float) -> int:
         """Convert actual value to slider position using normalize."""
@@ -699,7 +699,7 @@ class ToggleControl(ControlWidget):
         self.checkbox = QCheckBox(control.shortName)
         self.checkbox.setChecked(control.value >= 0.5)
         self.checkbox.stateChanged.connect(self._on_state_changed)
-        self.layout().addWidget(self.checkbox)
+        self._control_layout.addWidget(self.checkbox)
 
     def _on_state_changed(self, state):
         value = 1.0 if state == Qt.Checked else 0.0
@@ -729,7 +729,7 @@ class EnumControl(ControlWidget):
             self.combo.setCurrentIndex(current_idx)
 
         self.combo.currentIndexChanged.connect(self._on_index_changed)
-        self.layout().addWidget(self.combo)
+        self._control_layout.addWidget(self.combo)
 
     def _value_to_index(self, value: float) -> int:
         for i, sp in enumerate(self.control.scale_points):
@@ -769,12 +769,12 @@ class IntegerControl(ControlWidget):
         self.dial.setRange(int(control.minimum), int(control.maximum))
         self.dial.setValue(int(control.value))
         self.dial.valueChanged.connect(self._on_slider_changed)
-        self.layout().addWidget(self.dial)
+        self._control_layout.addWidget(self.dial)
 
         # Value display
         self.value_label = QLabel(control.format_value())
         self.value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.layout().addWidget(self.value_label)
+        self._control_layout.addWidget(self.value_label)
 
     def _on_slider_changed(self, value: int):
         self.value_label.setText(self.control.format_value(value))
@@ -798,7 +798,7 @@ class MeterControl(ControlWidget):
         self.value_label = QLabel(f"{normalized:.2f}")
         self.value_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.value_label.setStyleSheet("font-size: 16px; font-weight: bold;")
-        self.layout().addWidget(self.value_label)
+        self._control_layout.addWidget(self.value_label)
 
     def _set_widget_value(self, value: float):
         normalized = self.control.normalize(value)

@@ -418,10 +418,10 @@ category = "filter"
 
 # --- DYNAMICS ---
 
-# [[plugins]]
-# name = "abGate"
-# uri = "http://hippie.lt/lv2/gate"
-# category = "dynamics"
+[[plugins]]
+name = "abGate"
+uri = "http://hippie.lt/lv2/gate"
+category = ["Dynamics", "Gate"]
 
 # [[plugins]]
 # name = "Invada Compressor (mono)"
