@@ -1,0 +1,506 @@
+// The router engine: a line-by-line TypeScript port of PluginSlot / HardwareSlot / Plugin.load_supported / Orchestrator / Rack
+// of src/mod_rack/rack.py (+ plugin.py). Same handlers, same order of calls, same debounce, same quirks (marked "as in Python").
+// The pure parts (layout, routing) are in routing.ts; the wire is a ModClient (mod-client.ts). DOM-free: browser, Node, Bun, Deno.
+//
+// Differences from Python that cannot be avoided, and nothing else:
+//  * Python runs each WS handler to completion in one thread and the timers in others. Here the REST calls are async, so the WS events are
+//    handled one after another through a queue (`enqueue`), which is what the single WS thread of Python does. Timers run on their own.
+//  * `Clock` replaces threading.Timer so the tests can drive time.
+//  * No threading.RLock: JS is single-threaded between awaits.
+//  * The config comes in as a parsed `Config` (config.ts); `start()` fetches it from the MODEP file server when it is missing, as __init__ does.
+import { getPluginByUri, parseConfig } from "./config.ts";
+import type { Config } from "./config.ts";
+import type { ModClient } from "./mod-client.ts";
+import { connectionPairs, insertionCoords, moveSlot, normalize, planChain, sortSlots } from "./routing.ts";
+import type { HwSpec, Kind, RSlot } from "./routing.ts";
+import type { WsEvent } from "./types.ts";
+
+export const DEFAULT_DEBOUNCE_DELAY = 0.1;     // seconds, as in mod_client.py
+
+export type OrchestratorMode = "observer" | "manager";   // OBSERVER only watches, MANAGER aligns automatically
+
+export interface Clock {
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: unknown): void;
+}
+export const systemClock: Clock = {
+  setTimeout: (fn, ms) => setTimeout(fn, ms),
+  clearTimeout: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+};
+
+/** PluginSlot (+ the data of its Plugin the router uses): a RSlot the engine mutates (x, y). */
+export interface PluginSlot extends RSlot {
+  uri: string;
+  /** the /effect/get data (controls, name, ...), for the UI */
+  effect: Record<string, unknown>;
+}
+
+/** HardwareSlot: the ports (graph paths without "/graph/") of one side, in index order. */
+export interface HardwareSlot {
+  direction: "input" | "output";     // input = capture (a source of the graph), output = playback
+  label: "hw_in" | "hw_out";
+  audioPorts: string[];
+  midiPorts: string[];
+  cvPorts: string[];
+  joinPorts: boolean;
+}
+
+const KINDS: Kind[] = ["audio", "midi", "cv"];
+type PortList = { symbol: string; index: number }[];
+
+/** PluginSlot._label_from_uri */
+export function labelFromUri(uri: string): string {
+  const path = uri.split("#")[0].replace(/\/+$/, "");
+  const label = path.split("/").pop() as string;
+  return label.replaceAll("#", "_").replaceAll(" ", "_").replaceAll("-", "_");
+}
+
+/** PluginSlot.is_pos_changed */
+export const isPosChanged = (s: { x: number; y: number }, x: number, y: number) => Math.abs(s.x - x) >= 1.0 || Math.abs(s.y - y) >= 1.0;
+
+const hwSpec = (h: HardwareSlot): HwSpec => ({ audio: h.audioPorts, midi: h.midiPorts, cv: h.cvPorts, join: h.joinPorts });
+
+export interface OrchestratorOptions {
+  client: ModClient;
+  config?: Config | null;
+  mode?: OrchestratorMode;
+  clock?: Clock;
+  /** DEFAULT_DEBOUNCE_DELAY, in seconds */
+  debounceDelay?: number;
+  log?: (msg: string) => void;
+  /** 0 <= n < 1, for the random part of a new label */
+  random?: () => number;
+}
+
+export function createRack(opts: OrchestratorOptions) {
+  const { client, mode = "manager", clock = systemClock, debounceDelay = DEFAULT_DEBOUNCE_DELAY, log = () => {}, random = Math.random } = opts;
+  let config: Config | null = opts.config ?? null;
+
+  // Installed plugins cache (from server)
+  let installedPlugins: any[] = [];
+
+  // Flags
+  let loading = true;
+  let normalizing = false;
+  let reorderTimer: unknown = null;
+  let reconnectTimer: unknown = null;
+  const orderChangeListeners = new Set<(slots: PluginSlot[]) => void>();
+
+  // Slots and connections cache
+  const hw = (direction: "input" | "output"): HardwareSlot => ({
+    direction, label: direction === "input" ? "hw_in" : "hw_out", audioPorts: [], midiPorts: [], cvPorts: [], joinPorts: false,
+  });
+  const inputSlot = hw("input");
+  const outputSlot = hw("output");
+  let slots: PluginSlot[] = [];
+  const connections = new Set<string>();       // "src dst", like Orchestrator._connections
+
+  const cfg = (): Config => { if (!config) throw new Error("rack not started"); return config; };
+
+  // ---------- startup ----------
+
+  /** Orchestrator._fetch_config: from the MODEP file server (port 8081). */
+  async function fetchConfig(): Promise<Config | null> {
+    try {
+      const data = await client.downloadFile("rack/config.toml");
+      return parseConfig(new TextDecoder().decode(data));
+    } catch (err) {
+      log(`[ORCHESTRATOR] Could not fetch config from server: ${err}`);
+      return null;
+    }
+  }
+
+  /** What Orchestrator.__init__ does before subscribing: the config (fetched when missing / without plugins) and the installed plugins. */
+  async function init(): Promise<void> {
+    if (!config || !config.plugins.length) {
+      const fetched = await fetchConfig();
+      if (fetched) config = config === null ? fetched : { hardware: config.hardware, rack: config.rack, plugins: fetched.plugins };
+    }
+    if (!config || !config.plugins.length) {
+      throw new Error("No plugins configured. Provide a config file with [[plugins]] or ensure MODEP file server is available at port 8081.");
+    }
+    installedPlugins = await client.effectList();
+    inputSlot.joinPorts = config.hardware.join_inputs;
+    outputSlot.joinPorts = config.hardware.join_outputs;
+  }
+
+  // ---------- event queue (the single WS thread of Python) ----------
+
+  let queue: Promise<void> = Promise.resolve();
+  const enqueue = (fn: () => void | Promise<void>): Promise<void> =>
+    (queue = queue.then(fn).catch((e) => log(`[ORCHESTRATOR] handler error: ${e}`)));
+  /** resolves when every event received so far has been handled */
+  const idle = (): Promise<void> => queue;
+
+  // ---------- handlers ----------
+
+  function onLoadingStart() {
+    if (!loading) log("■ Reloading detected");
+    log("◷ Loading start, initializing...");
+    loading = true;
+    normalizing = false;
+    slots.length = 0;
+    connections.clear();
+  }
+
+  function onLoadingEnd() {
+    log("● Loading end, monitoring...");
+    loading = false;
+    scheduleReorder(true);
+  }
+
+  function onResetConnections() {
+    connections.clear();
+    scheduleReorder();
+  }
+
+  function onRemoveAll() {
+    slots.length = 0;
+    scheduleReorder();
+  }
+
+  function onHwPortAdd(ev: Extract<WsEvent, { type: "hwPort" }>) {
+    log(`+ HW ${ev.kind} ${ev.dir}: ${ev.path}, ${ev.name}, ${ev.index}`);
+    // direction: 0 = INPUT (capture), 1 = OUTPUT (playback); anything else is ignored
+    const slot = ev.dir === 0 ? inputSlot : ev.dir === 1 ? outputSlot : null;
+    if (!slot) return;
+    const list = ev.kind === "audio" ? slot.audioPorts : ev.kind === "midi" ? slot.midiPorts : ev.kind === "cv" ? slot.cvPorts : null;
+    if (!list) return;
+    if (!cfg().hardware.disable_ports.includes(ev.path)) {
+      if (!list.includes(ev.path)) list.splice(ev.index, 0, ev.path);       // list.insert(index, ...): past the end appends
+    }
+    scheduleReorder();
+  }
+
+  function onHwPortRemove(ev: Extract<WsEvent, { type: "hwPortRemove" }>) {
+    log(`- HW port: ${ev.path}`);
+    // The event has only the name, no type / direction: search in both slots and all lists, first hit wins
+    for (const slot of [inputSlot, outputSlot]) {
+      let hit = false;
+      for (const list of [slot.audioPorts, slot.midiPorts, slot.cvPorts]) {
+        const i = list.indexOf(ev.path);
+        if (i >= 0) { list.splice(i, 1); hit = true; break; }
+      }
+      if (hit) break;
+    }
+    scheduleReorder();
+  }
+
+  /** Plugin.load_supported: the whitelist check, /effect/get and the screenshot size. null when not whitelisted. */
+  async function loadSupported(uri: string, label: string): Promise<PluginSlot | null> {
+    const pc = getPluginByUri(cfg(), uri);
+    if (!pc) { log(`[PLUGIN] Plugin not in whitelist, ignoring: ${uri}`); return null; }
+    const effect = (await client.effectGet(uri)) as Record<string, any>;
+    if (!effect || typeof effect !== "object" || typeof effect.uri !== "string" || typeof effect.name !== "string") throw new Error(`bad /effect/get answer for ${uri}`);
+    const size = await client.effectImageSize(uri, "screenshot.png");
+    const disabled = new Set(pc.disable_ports);
+    const ports = {} as RSlot["ports"];
+    for (const k of KINDS) {
+      const g = (effect.ports && effect.ports[k]) || {};
+      const pick = (l: PortList | undefined) => (l || []).filter((p) => !disabled.has(p.symbol)).sort((a, b) => a.index - b.index).map((p) => p.symbol);
+      ports[k] = { in: pick(g.input), out: pick(g.output) };
+    }
+    return { label, uri, x: 0, y: 0, size, ports, join_in: pc.join_inputs, join_out: pc.join_outputs, effect };
+  }
+
+  async function onPluginAdd(ev: Extract<WsEvent, { type: "add" }>) {
+    log(`+ Plugin: ${ev.label}`);
+    // Check if such slot already exists
+    let slot = getSlotByLabel(ev.label);
+    if (!slot) {
+      const loaded = await loadSupported(ev.uri, ev.label);
+      if (!loaded) {
+        log(`Can not load plugin: ${ev.label}, ${ev.uri}`);
+        // Defer removal - server may not be ready yet
+        clock.setTimeout(() => { client.effectRemove(ev.label).catch((e) => log(`remove failed: ${e}`)); }, debounceDelay * 1000);
+        return;
+      }
+      slot = loaded;
+      slot.x = ev.x ?? 0;
+      slot.y = ev.y ?? 0;
+    }
+    slots.push(slot);       // as in Python: an existing slot is appended again (MOD never sends the same label twice)
+    if (!loading) scheduleReorder(true);
+  }
+
+  function onPluginRemove(ev: Extract<WsEvent, { type: "remove" }>) {
+    log(`- Plugin: ${ev.label}`);
+    const slot = getSlotByLabel(ev.label);
+    if (!slot) return;
+    slots.splice(slots.indexOf(slot), 1);
+    if (!loading) scheduleReorder(true);
+  }
+
+  function onConnect(ev: { src: string; dst: string }) {
+    log(`∞ Connected: ${ev.src} ⇢ ${ev.dst}`);
+    const pair = ev.src + " " + ev.dst;
+    if (!connections.has(pair)) {
+      connections.add(pair);
+      scheduleReconnect();
+    }
+  }
+
+  function onDisconnect(ev: { src: string; dst: string }) {
+    log(`⊶ Disconnected: ${ev.src} ⥇ ${ev.dst}`);
+    connections.delete(ev.src + " " + ev.dst);
+    scheduleReconnect();
+  }
+
+  /** Position change from WebSocket: updates the slot position and reorders the slots by the new coordinates. */
+  function onPositionChange(ev: Extract<WsEvent, { type: "pos" }>) {
+    log(`⌖ Pos: ${ev.label}, (${ev.x}, ${ev.y})`);
+    const slot = getSlotByLabel(ev.label);
+    if (!slot) return;
+    if (isPosChanged(slot, ev.x, ev.y)) {
+      log(`↻ Syncing pos: ${slot.label} to (${ev.x}, ${ev.y})`);
+      slot.x = ev.x;
+      slot.y = ev.y;
+    }
+    // Skip the reorder during normalization (we are sending, not receiving)
+    if (!loading && !normalizing) scheduleReorder();
+  }
+
+  // ---------- subscribe (before connecting, so no initial message is missed) ----------
+
+  function subscribe() {
+    client.on("loadingStart", () => { enqueue(onLoadingStart); });
+    client.on("loadingEnd", () => { enqueue(onLoadingEnd); });
+    client.on("hwPort", (ev) => { enqueue(() => onHwPortAdd(ev)); });
+    client.on("hwPortRemove", (ev) => { enqueue(() => onHwPortRemove(ev)); });
+    client.on("add", (ev) => { enqueue(() => onPluginAdd(ev)); });
+    client.on("remove", (ev) => { enqueue(() => onPluginRemove(ev)); });
+    client.on("removeAll", () => { enqueue(onRemoveAll); });
+    client.on("connect", (ev) => { enqueue(() => onConnect(ev)); });
+    client.on("disconnect", (ev) => { enqueue(() => onDisconnect(ev)); });
+    client.on("resetConnections", () => { enqueue(onResetConnections); });
+    client.on("pos", (ev) => { enqueue(() => onPositionChange(ev)); });
+  }
+
+  // ---------- layout ----------
+
+  async function normalizeLayout(force = false) {
+    if (loading) return;
+    if (normalizing) return;
+    if (mode !== "manager" && !force) return;
+    log("↻ Normalization...");
+    const newPositions = normalize(slots);
+    await requestUpdatePositions(newPositions);
+  }
+
+  async function requestUpdatePositions(positions: Record<string, [number, number]>) {
+    normalizing = true;
+    try {
+      for (const [label, [x, y]] of Object.entries(positions)) {
+        const slot = getSlotByLabel(label);
+        if (!slot) continue;
+        log(`⇅ Updating pos: (${slot.x}, ${slot.y}) -> (${x}, ${y})`);
+        if (isPosChanged(slot, x, y)) {
+          slot.x = x;
+          slot.y = y;
+          await client.effectPosition(slot.label, x, y);
+        }
+      }
+    } catch (err) {
+      log(`⇅ Updating pos: error occured: ${err}`);
+    } finally {
+      normalizing = false;
+    }
+  }
+
+  async function reorderSlotsByPos(forceEmit = false) {
+    // sort slots by pos
+    const oldOrder = slots.map((s) => s.label);
+    slots = sortSlots(slots);
+    const newOrder = slots.map((s) => s.label);
+
+    // then normalize
+    await normalizeLayout();
+
+    // check order changed
+    if (oldOrder.join("\u0000") !== newOrder.join("\u0000") || forceEmit || (!slots.length && oldOrder.length)) {
+      scheduleReconnect();
+      orderChangedEmit();
+    }
+  }
+
+  const ms = () => debounceDelay * 1000;
+
+  function scheduleReconnect() {
+    if (reconnectTimer) clock.clearTimeout(reconnectTimer);
+    reconnectTimer = clock.setTimeout(() => { reconnectSeamless().catch((e) => log(`reconnect failed: ${e}`)); }, ms());
+  }
+
+  function scheduleReorder(forceEmit = false) {
+    if (reorderTimer) clock.clearTimeout(reorderTimer);
+    // the timer calls reorder after the debounce delay of quiet
+    reorderTimer = clock.setTimeout(() => { reorderSlotsByPos(forceEmit).catch((e) => log(`reorder failed: ${e}`)); }, ms());
+  }
+
+  function orderChangedEmit() {
+    log("⇅ Slots order changed");
+    for (const cb of [...orderChangeListeners]) cb(slots);
+  }
+
+  const getSlotByLabel = (label: string): PluginSlot | undefined => slots.find((s) => s.label === label);
+
+  // ---------- routing ----------
+
+  /** Synchronize the current connections on the server with the calculated ideal. */
+  async function reconnectSeamless() {
+    if (loading) return;
+    if (mode !== "manager") return;
+    if (cfg().rack.routing_mode === "patchbay") return;
+
+    log("∿ Calculating connections");
+    // 1. What to connect / disconnect: the "ideal" state of the chain against the Orchestrator cache
+    const plan = planChain(slots, hwSpec(inputSlot), hwSpec(outputSlot), cfg().rack.routing_mode, connections);
+    if (!plan.connect.length && !plan.disconnect.length) return;
+
+    // 2. Apply: connect first, then disconnect (so the signal never drops)
+    log("⧉ Syncing graph");
+    for (const [out, inp] of plan.connect) await client.effectConnect(out, inp);
+    for (const [out, inp] of plan.disconnect) await client.effectDisconnect(out, inp);
+    log("∿ Routing done");
+  }
+
+  const audioOf = (s: PluginSlot | HardwareSlot) =>
+    "ports" in s ? { ins: s.ports.audio.in.map((p) => `${s.label}/${p}`), outs: s.ports.audio.out.map((p) => `${s.label}/${p}`), joinIn: s.join_in, joinOut: s.join_out }
+      : s.direction === "input" ? { ins: [], outs: s.audioPorts, joinIn: false, joinOut: s.joinPorts } : { ins: s.audioPorts, outs: [], joinIn: s.joinPorts, joinOut: false };
+
+  /** Proxy method for a point connection (e.g. when removing a plugin). */
+  async function connectPair(src: PluginSlot | HardwareSlot, dst: PluginSlot | HardwareSlot) {
+    if (cfg().rack.routing_mode === "patchbay") return;
+    const a = audioOf(src), b = audioOf(dst);
+    // Important: we don't add to the connections ourselves, we wait for the WS events
+    for (const [out, inp] of connectionPairs(b.ins, a.outs, b.joinIn, a.joinOut)) await client.effectConnect(out, inp);
+  }
+
+  /** Remove all active connections based on the current cache. */
+  async function disconnectEverything() {
+    if (cfg().rack.routing_mode === "patchbay") return;
+    if (!connections.size) return;
+    log(`[ORCHESTRATOR] Disconnecting everything: ${connections.size} connections`);
+    for (const pair of [...connections]) {                               // a copy for iteration
+      const [out, inp] = pair.split(" ");
+      try { await client.effectDisconnect(out, inp); }
+      catch (e) { log(`⊶ Error disconnecting ${out} -> ${inp}: ${e}`); }
+    }
+  }
+
+  /** Request the removal of all plugins safely. */
+  async function clear() {
+    if (!slots.length) return;
+    log("⌫ Clearing Rack");
+    // Disconnect all cables at once to avoid crackling when reconnecting neighbors that will also disappear
+    await disconnectEverything();
+    // Remove plugins: the direct client call, without the "neighbor" logic of requestRemovePlugin
+    for (const label of slots.map((s) => s.label)) await client.effectRemove(label);
+    await client.reset();
+    // WS events will come and trigger the reorder themselves.
+  }
+
+  // ---------- Rack: the request API (initiation without local changes) ----------
+
+  function generateLabel(uri: string): string {
+    const base = labelFromUri(uri);
+    const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let uid = "";
+    for (let i = 0; i < 8; i++) uid += alphabet[Math.floor(random() * alphabet.length)];
+    return `${base}_${uid}`;
+  }
+
+  /** Request to add a plugin via REST. Does NOT create a local slot: waits for the WS feedback. Returns the label, null on an error. */
+  async function requestAddPlugin(uri: string, x = 500, y = 400): Promise<string | null> {
+    if (!getPluginByUri(cfg(), uri)) { log(`[RACK] Plugin not supported: ${uri}`); return null; }
+    const label = generateLabel(uri);
+    const result = (await client.effectAdd(label, uri, x, y)) as { valid?: unknown } | null;
+    if (!result || typeof result !== "object" || !result.valid) { log(`[RACK] Failed to add plugin: ${uri}`); return null; }
+    log(`[RACK] Requested add ${label}, waiting for WS feedback`);
+    return label;
+  }
+
+  /** Request to add a plugin at a chain position: the coordinates are calculated so that it is sorted there. */
+  function requestAddPluginAt(uri: string, insertIndex: number): Promise<string | null> {
+    const [x, y] = insertionCoords(slots, insertIndex);
+    return requestAddPlugin(uri, Math.trunc(x), Math.trunc(y));
+  }
+
+  /** Request the removal via REST, with a pre-connect of the neighbours so the audio stays seamless. */
+  async function requestRemovePlugin(label: string): Promise<boolean> {
+    const slot = getSlotByLabel(label);
+    if (!slot) { log(`[RACK] Plugin ${label} not found locally, cannot remove`); return false; }
+    const idx = slots.indexOf(slot);
+
+    // Find neighbors
+    let src: PluginSlot | HardwareSlot = inputSlot;
+    for (const s of slots.slice(0, idx)) src = s;
+    let dst: PluginSlot | HardwareSlot = outputSlot;
+    for (const s of slots.slice(idx + 1)) { dst = s; break; }
+
+    // Pre-connect neighbors
+    log(`[RACK] Pre-connecting neighbors before removal: ${src.label} -> ${dst.label}`);
+    await connectPair(src, dst);
+
+    // Attempt removal
+    const success = await client.effectRemove(label);
+    log(success ? `[RACK] Requested remove ${label}, waiting for WS feedback` : `[RACK] Remove failed for ${label}, doing seamless reconnect`);
+    return success;
+  }
+
+  /** Move a slot to a different position in the chain: the positions are normalized on the server. */
+  async function requestMoveSlot(fromIdx: number, toIdx: number) {
+    if (fromIdx < 0 || fromIdx >= slots.length) return;
+    if (toIdx < 0 || toIdx >= slots.length) return;
+    if (fromIdx === toIdx) return;
+    log(`Moving slot from idx ${fromIdx} to ${toIdx}`);
+    if (loading) return;
+    log("⇅ Reordering...");
+    const newPositions = moveSlot(slots, fromIdx, toIdx);
+    await requestUpdatePositions(newPositions);
+    // Force the reorder schedule
+    scheduleReorder();
+  }
+
+  subscribe();
+
+  return {
+    // state (read-only for callers)
+    get config() { return cfg(); },
+    mode,
+    get slots() { return slots; },
+    inputSlot,
+    outputSlot,
+    get connections() { return connections; },
+    get loading() { return loading; },
+    get normalizing() { return normalizing; },
+    set normalizing(v: boolean) { normalizing = v; },
+    get installedPlugins() { return installedPlugins; },
+    // lifecycle
+    init,
+    /** init(), then open the WebSocket (MOD replays the whole graph on connect) */
+    async run() { await init(); client.connect(); },
+    stop() { if (reorderTimer) clock.clearTimeout(reorderTimer); if (reconnectTimer) clock.clearTimeout(reconnectTimer); client.disconnect(); },
+    idle,
+    onRackOrderChanged(cb: (slots: PluginSlot[]) => void): () => void { orderChangeListeners.add(cb); return () => { orderChangeListeners.delete(cb); }; },
+    // installed plugins
+    async refreshInstalledPlugins() { installedPlugins = await client.effectList(); return installedPlugins; },
+    lookupInstalled: (uri: string) => installedPlugins.find((p) => p && p.uri === uri) ?? null,
+    listInstalledPlugins: () => installedPlugins,
+    getSlotByLabel,
+    // routing
+    reconnectSeamless,
+    clear,
+    // Rack
+    requestAddPlugin,
+    requestAddPluginAt,
+    requestRemovePlugin,
+    requestMoveSlot,
+    // convenience
+    getPluginByLabel: (label: string) => getSlotByLabel(label) ?? null,
+    listSupportedPlugins: () => cfg().plugins,
+    listCategories: () => [...new Set(cfg().plugins.flatMap((p) => p.category))].sort(),
+    getPluginsByCategory: (category: string) => cfg().plugins.filter((p) => p.category.includes(category)),
+  };
+}
+
+export type Rack = ReturnType<typeof createRack>;
