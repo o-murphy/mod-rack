@@ -20,7 +20,7 @@
   .slot.open { border-color:var(--accent); }
   .head { display:flex; align-items:center; gap:8px; padding:10px; }
   .idx { width:26px; text-align:center; color:var(--dim); font-size:13px; }
-  .thumb { width:44px; height:44px; flex:0 0 44px; object-fit:contain; border-radius:6px; background:#222; }
+  .thumb { width:44px; height:44px; flex:0 0 44px; object-fit:contain; }
   .name { flex:1; min-width:0; cursor:pointer; padding:8px 4px; }
   .name .lbl { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .name .sub { font-size:12px; color:var(--dim); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -75,6 +75,7 @@
     base: "", wsUrl: "", ws: null,
     slots: new Map(),   // label -> slot
     meta: new Map(),    // uri -> effect JSON from /effect/get
+    colors: new Map(),  // uri -> CSS background tinted from the thumbnail
     open: new Set(),    // labels of expanded slots
     dragging: null,
     renderQueued: false,
@@ -232,6 +233,38 @@
     requestAnimationFrame(() => { st.renderQueued = false; renderChain(); });
   }
 
+  // Dominant colour of the thumbnail -> dark tinted gradient for the slot background.
+  // Needs a same-origin image (served through serve.py); cross-origin taints the canvas.
+  function dominantTint(img) {
+    try {
+      const W = 24, H = 24;
+      const cv = document.createElement("canvas");
+      cv.width = W; cv.height = H;
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(img, 0, 0, W, H);
+      const d = ctx.getImageData(0, 0, W, H).data;
+      let r = 0, g = 0, b = 0, sum = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 128) continue;                       // skip transparent pixels
+        const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+        const sat = mx === 0 ? 0 : (mx - mn) / mx;
+        const w = 0.05 + sat * sat;                         // favour colourful pixels
+        r += d[i] * w; g += d[i + 1] * w; b += d[i + 2] * w; sum += w;
+      }
+      if (!sum) return null;
+      r /= 255 * sum; g /= 255 * sum; b /= 255 * sum;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, dl = mx - mn;
+      let h = 0;
+      if (dl) {
+        if (mx === r) h = ((g - b) / dl) % 6; else if (mx === g) h = (b - r) / dl + 2; else h = (r - g) / dl + 4;
+        h = Math.round(h * 60); if (h < 0) h += 360;
+      }
+      const sat = dl === 0 ? 0 : dl / (1 - Math.abs(2 * l - 1));
+      const S = Math.round(Math.min(sat, 0.7) * 100);       // keep it muted
+      return `hsl(${h} ${S}% 20%)`;                         // flat, darkened dominant colour
+    } catch (e) { return null; }                            // tainted canvas etc.
+  }
+
   function renderChain() {
     const chain = $("chain");
     chain.innerHTML = "";
@@ -255,8 +288,14 @@
       card.querySelector(".lbl").textContent = slot.label;
       card.querySelector(".sub").textContent = slot.name !== slot.label ? slot.name : slot.uri;
       const img = card.querySelector(".thumb");
+      if (st.colors.has(slot.uri)) card.style.background = st.colors.get(slot.uri);
       img.src = effectImageUrl(slot.uri);
       img.onerror = () => { img.style.visibility = "hidden"; };
+      img.onload = () => {
+        if (st.colors.has(slot.uri)) return;
+        const tint = dominantTint(img);
+        if (tint) { st.colors.set(slot.uri, tint); card.style.background = tint; }
+      };
 
       card.querySelector(".head").addEventListener("click", (e) => {
         const t = e.target;
