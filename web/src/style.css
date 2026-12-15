@@ -248,3 +248,44 @@ body.rackstyle .knob.active svg { filter:none; }
 body.rackstyle .knob.active .cap { stroke:var(--accent); }
 body.rackstyle .knob .kname { order:2; margin-top:0; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#9ca2ab; max-width:100%; }
 body.rackstyle .knob .kval { order:3; font-size:11px; font-weight:400; color:#dfe3e8; font-variant-numeric:tabular-nums; }
+
+/* Rack controls (same machined look as the knobs): LED key toggle, round trigger, fader slider, segmented meters, LCD lists / files */
+body.rackstyle .tgl { width:54px; height:40px; border-radius:4px; border:1px solid #000; background:linear-gradient(180deg, #43474e, #2a2d33); box-shadow:0 2px 3px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.13); }
+body.rackstyle .tgl::before { content:""; position:absolute; left:50%; top:7px; width:9px; height:9px; margin-left:-4.5px; border-radius:50%; background:#5b1c18; box-shadow:inset 0 1px 1px rgba(0,0,0,0.7); }
+body.rackstyle .tgl::after { top:auto; left:8px; right:8px; bottom:6px; width:auto; height:8px; border-radius:2px; background:#16171a; box-shadow:inset 0 1px 2px #000; transition:none; }
+body.rackstyle .tgl.on { background:linear-gradient(180deg, #2a2d33, #33363c); border-color:#000; box-shadow:inset 0 2px 4px rgba(0,0,0,0.65); }
+body.rackstyle .tgl.on::before { background:#38e07b; box-shadow:0 0 8px #38e07b, inset 0 1px 1px rgba(255,255,255,0.4); }
+body.rackstyle .tgl.on::after { transform:none; background:#16171a; }
+body.rackstyle .trg { width:52px; height:52px; border:1px solid #000; background:radial-gradient(circle at 40% 30%, #6a7079, #2f3238 70%); box-shadow:0 3px 4px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.2); }
+body.rackstyle .trg:active { transform:translateY(1px); border-color:#000; background:radial-gradient(circle at 40% 30%, var(--accent), #6b4410 70%); box-shadow:0 1px 1px rgba(0,0,0,0.7), inset 0 2px 4px rgba(0,0,0,0.5); }
+body.rackstyle .ctl .kname, body.rackstyle .slide .sname, body.rackstyle .proprow .fl, body.rackstyle .filerow .fl { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#9ca2ab; }
+body.rackstyle .ctl .kval, body.rackstyle .slide .sval { font-size:11px; font-weight:400; color:#dfe3e8; }
+body.rackstyle .grp { display:flex; align-items:center; gap:10px; font-size:10px; letter-spacing:.14em; color:#c9ced6; border-bottom:0; }
+body.rackstyle .grp::before, body.rackstyle .grp::after { content:""; height:1px; background:#3a3e45; box-shadow:0 1px 0 #000; flex:1; }
+body.rackstyle .grp::before { flex:0 0 14px; }
+
+/* slider: a dark slot with a metal fader cap (the track is dark, the cap carries the accent line) */
+body.rackstyle .slide input { -webkit-appearance:none; appearance:none; background:transparent; height:30px; }
+body.rackstyle .slide input::-webkit-slider-runnable-track { height:6px; border-radius:3px; background:#07080a; box-shadow:inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,0.07); }
+body.rackstyle .slide input::-moz-range-track { height:6px; border-radius:3px; background:#07080a; box-shadow:inset 0 1px 3px #000, 0 1px 0 rgba(255,255,255,0.07); }
+body.rackstyle .slide input::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:24px; margin-top:-9px; border-radius:3px; border:1px solid #000; background:linear-gradient(90deg, #4b5058, #a3a9b3 45%, #4b5058); box-shadow:0 2px 3px rgba(0,0,0,0.7), inset 0 0 0 7px transparent; border-top:3px solid #4b5058; border-bottom:3px solid #4b5058; }
+body.rackstyle .slide input::-moz-range-thumb { width:16px; height:18px; border-radius:3px; border:1px solid #000; background:linear-gradient(90deg, #4b5058, #a3a9b3 45%, #4b5058); box-shadow:0 2px 3px rgba(0,0,0,0.7); }
+
+/* meters: LED segments (green / yellow / red across the whole scale; the filled part shows through) */
+body.rackstyle .meter .mbar { height:12px; border-radius:2px; border:1px solid #000; background:#15171a; container-type:inline-size; box-shadow:inset 0 1px 2px #000;
+  -webkit-mask-image:repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask-image:repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+body.rackstyle .meter .mbar i { background:linear-gradient(90deg, #38e07b 0 70%, #ffd54f 70% 88%, #ff5252 88%) no-repeat 0 0 / 100cqw 100% !important; }   /* !important: the dB meters set a level colour inline */
+body.rackstyle .meter .mbar b { background:#eceef1; }
+body.rackstyle .meter .mname { font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#9ca2ab; }
+body.rackstyle .meter .mval { font-size:11px; font-weight:400; color:#dfe3e8; }
+
+/* lists, files, texts: LCD windows and keys */
+body.rackstyle .sel { -webkit-appearance:none; appearance:none; height:34px; padding:0 30px 0 10px; border-radius:3px; border:1px solid #000; background:#0b140f linear-gradient(45deg, transparent 50%, #7dffa9 50%) no-repeat right 14px center / 6px 6px; box-shadow:inset 0 2px 6px #000; color:#7dffa9; font:600 14px ui-monospace, Menlo, monospace; text-shadow:0 0 6px rgba(56,224,123,0.6); }
+body.rackstyle .proprow, body.rackstyle .filerow { background:transparent; padding:0; }
+body.rackstyle .filerow .fv { height:34px; display:flex; align-items:center; padding:0 10px; border-radius:3px; border:1px solid #000; background:#0b140f; box-shadow:inset 0 2px 6px #000; color:#7dffa9; font:600 12px ui-monospace, Menlo, monospace; text-shadow:0 0 6px rgba(56,224,123,0.6); }
+body.rackstyle .filerow .fv.none { color:#4c7a5b; font-style:normal; text-shadow:none; }
+body.rackstyle .filerow button, body.rackstyle .more-params { height:34px; padding:0 12px; border-radius:3px; border:1px solid #000; background:linear-gradient(180deg, #43474e, #2a2d33); color:#d9dde3; font:700 11px system-ui, sans-serif; letter-spacing:.1em; text-transform:uppercase; box-shadow:0 2px 3px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.13); }
+body.rackstyle .proprow textarea, body.rackstyle .proprow input[type=number] { border-radius:3px; border:1px solid #000; background:#0b0c0e; box-shadow:inset 0 2px 5px #000, 0 1px 0 rgba(255,255,255,0.07); color:#eceef1; }
+body.rackstyle .ctl { display:flex; flex-direction:column; align-items:center; gap:6px; }
+body.rackstyle .ctl .area { order:1; } body.rackstyle .ctl .kname { order:2; margin-top:0; } body.rackstyle .ctl .kval { order:3; }
+body.rackstyle .enums .ctl { align-items:stretch; } body.rackstyle .enums .ctl .kname { order:-1; }
