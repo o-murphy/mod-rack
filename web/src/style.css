@@ -238,3 +238,13 @@ body.rackstyle .bypass::before {
 body.rackstyle .bypass.off { color:#8e939b; background:linear-gradient(180deg, #2a2d31, #202225); box-shadow:inset 0 2px 4px rgba(0,0,0,0.6); }
 body.rackstyle .bypass.off::before { background:#5b1c18; box-shadow:inset 0 1px 1px rgba(0,0,0,0.7); }
 body.rackstyle .params { background:linear-gradient(180deg, #1b1c1f, #141518); border-top:1px solid #000; box-shadow:inset 0 3px 6px rgba(0,0,0,0.55); }
+/* Rack knobs: a machined metal cap with a white pointer, a thin value ring around it and silkscreen labels */
+body.rackstyle .knob { display:flex; flex-direction:column; align-items:center; gap:4px; }
+body.rackstyle .knob .cap { fill:url(#kcap); stroke:#000; stroke-width:1; filter:drop-shadow(0 2px 2px rgba(0,0,0,0.65)); }
+body.rackstyle .knob .track { stroke:rgba(255,255,255,0.1); stroke-width:3; }
+body.rackstyle .knob .fill { stroke-width:3; }
+body.rackstyle .knob .pointer { stroke:#eceef1; stroke-width:3.5; }
+body.rackstyle .knob.active svg { filter:none; }
+body.rackstyle .knob.active .cap { stroke:var(--accent); }
+body.rackstyle .knob .kname { order:2; margin-top:0; font-size:10px; letter-spacing:.08em; text-transform:uppercase; color:#9ca2ab; max-width:100%; }
+body.rackstyle .knob .kval { order:3; font-size:11px; font-weight:400; color:#dfe3e8; font-variant-numeric:tabular-nums; }

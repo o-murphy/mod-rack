@@ -63,7 +63,8 @@ export function createControls({ st, effectParamSet, wsSend }) {
     el.className = "knob";
     el.innerHTML = `
       <svg viewBox="0 0 84 84">
-        <circle cx="42" cy="42" r="27" fill="rgba(0,0,0,0.45)" stroke="rgba(255,255,255,0.12)"></circle>
+        <defs><radialGradient id="kcap" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#5a606a"></stop><stop offset="1" stop-color="#2b2e34"></stop></radialGradient></defs>
+        <circle class="cap" cx="42" cy="42" r="27" fill="rgba(0,0,0,0.45)" stroke="rgba(255,255,255,0.12)"></circle>
         <path class="track" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="7" stroke-linecap="round"></path>
         <path class="fill" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round"></path>
         <line class="pointer" stroke="#eee" stroke-width="3" stroke-linecap="round"></line>
