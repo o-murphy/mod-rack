@@ -26,7 +26,7 @@ export interface AppOptions {
   postTimeoutMs?: number;
 }
 
-const html = (body: string | Buffer, status = 200, extra: Record<string, string> = {}) => new Response(body, { status, headers: { "Content-Type": "text/html; charset=utf-8", ...extra } });
+const html = (body: string | Buffer, status = 200, extra: Record<string, string> = {}) => new Response(body as BodyInit, { status, headers: { "Content-Type": "text/html; charset=utf-8", ...extra } });
 /** Tornado's write_error page (what serve.py answered for an HTTPError), and its default Content-Type */
 const TORNADO_HTML = "text/html; charset=UTF-8";
 const errorPage = (status: number): Response => new Response(`<html><title>${status}: ${STATUS_CODES[status]}</title><body>${status}: ${STATUS_CODES[status]}</body></html>`, { status, headers: { "Content-Type": TORNADO_HTML } });

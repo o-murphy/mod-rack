@@ -24,16 +24,18 @@ export function requestUrl(baseUrl: string, req: RestRequest): string {
 
 /** Client._get_version: MOD answers `/` with a redirect whose Location carries `v=<version>`; "0.0.0" when it cannot be read.
  *  (A browser hides the Location of a redirect, so there it is always "0.0.0"; Node and Deno can read it.) */
-export async function detectVersion(baseUrl: string, fetchImpl: typeof fetch = (...a) => fetch(...a), headers: Record<string, string> = PYTHON_HEADERS): Promise<string> {
+export async function detectVersion(baseUrl: string, fetchImpl: typeof fetch = (input, init) => fetch(input, init), headers: Record<string, string> = PYTHON_HEADERS, log?: ModLog): Promise<string> {
   try {
     const r = await fetchImpl(baseUrl, { headers, redirect: "manual" });
     if (r.status === 301 || r.status === 302) {
       const location = r.headers.get("Location") || "";
       let dec = location;
       try { dec = decodeURIComponent(location); } catch { /* keep it raw */ }       // urllib.parse.unquote does not turn "+" into a space
-      return dec.split("v=").pop() as string;
+      const version = dec.split("v=").pop() as string;
+      log?.("info", "[MOD HTTP] Detected MOD Version: %s", version);
+      return version;
     }
-  } catch { /* "Could not resolve version" */ }
+  } catch (err) { log?.("warning", "[MOD HTTP] Could not resolve version: %s", err); }
   return "0.0.0";
 }
 
@@ -86,7 +88,16 @@ export function fileServerUrl(base: string, filepath: string): string {
   return `${scheme}:${url}:8081/download/file/${filepath}`;
 }
 
+/** The `_log.<level>(fmt, *args)` calls of mod_client.py; the Node CLI routes them to its logger, a browser leaves them out. */
+export type ModLog = (level: "debug" | "info" | "warning" | "error", fmt: string, ...args: unknown[]) => void;
+
 export interface TransportOptions {
+  /** where Client / WsClient / WsConnection log to (the `[MOD WS]` / `[MOD HTTP]` lines) */
+  log?: ModLog;
+  /** `mod_client.truncate`, used to shorten what a `[MOD HTTP] RESP OK` line shows */
+  truncate?: (v: unknown) => string;
+  /** WsConnection._is_recoverable: false stops the reconnecting after this connect error (a browser cannot see why a socket failed, so it has none) */
+  recoverable?: (error: unknown) => boolean;
   baseUrl?: string;
   fetchImpl?: typeof fetch;
   WebSocketImpl?: typeof WebSocket;
@@ -106,9 +117,12 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   const headers = { Accept: "application/json, text/plain, */*", ...opts.headers };
   const wsUrl = wsUrlFromBase(baseUrl);
   const timeoutMs = opts.timeoutMs ?? 0;
+  const log: ModLog = opts.log ?? (() => {}), truncate = opts.truncate ?? ((v) => String(v));
+  log("info", "[MOD WS] %s", wsUrl);
   const auto = opts.autoReconnect !== false, baseDelay = opts.reconnectMs ?? 2000, maxDelay = opts.maxReconnectMs ?? 30000;
 
   const msgCbs = new Set<(t: string) => void>(), openCbs = new Set<() => void>(), closeCbs = new Set<() => void>();
+  let shouldReconnect = true;
   let ws: WebSocket | undefined, open = false, run = false, delay = baseDelay, timer: ReturnType<typeof setTimeout> | undefined;
   const sub = <T>(set: Set<T>, cb: T) => { set.add(cb); return () => { set.delete(cb); }; };
 
@@ -117,12 +131,18 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   async function request(req: RestRequest): Promise<unknown> {
     const init: RequestInit = req.method === "POST" ? { method: "POST", body: req.body, headers: { ...headers, "Content-Type": "text/plain" } } : { headers };
     const ctl = new AbortController(), timer = timeoutMs > 0 ? setTimeout(() => ctl.abort(), timeoutMs) : undefined;
+    if (req.method === "POST") log("debug", "[MOD HTTP] POST: %s, payload=%s", baseUrl + req.path, req.body);
+    else log("debug", "[MOD HTTP] GET: %s, params=%s", baseUrl + req.path, req.params ?? {});
     try {
       const r = await doFetch(url(req), { ...init, signal: ctl.signal });
-      if (r.status >= 400) return null;
+      if (r.status >= 400) { log("error", "[MOD HTTP] RESP: code=%s", r.status); return null; }
       const type = r.headers.get("Content-Type") || "";
       if (type.includes("image/")) return Object.assign(new Uint8Array(await r.arrayBuffer()), { contentType: type });      // the bytes; the type is kept for effect_image_size
-      return interpretResponse(r.status, await r.text());
+      const out = interpretResponse(r.status, await r.text());
+      if (typeof out === "boolean") log("debug", "[MOD HTTP] RESP OK: %s", out ? "True" : "False");
+      else if (out !== null && typeof out !== "string") log("debug", "[MOD HTTP] RESP OK: %r", truncate(out));
+      else log("debug", "[MOD HTTP] RESP OK: %s", truncate(out ?? ""));
+      return out;
     } catch (e) {
       if (ctl.signal.aborted) throw new Error(`${req.path}: no answer in ${timeoutMs} ms`);
       throw e;
@@ -132,15 +152,23 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   function connectNow() {
     if (!run) return;
     let sock: WebSocket;
+    shouldReconnect = true;                                                  // _run_loop resets it before every attempt
     try { sock = new WS(wsUrl); } catch { schedule(); return; }
     ws = sock;
-    sock.onopen = () => { open = true; delay = baseDelay; for (const cb of [...openCbs]) cb(); };
-    sock.onmessage = (e) => { if (typeof e.data === "string") for (const cb of [...msgCbs]) cb(e.data); };
-    sock.onerror = () => { /* the close event follows */ };
+    sock.onopen = () => { open = true; delay = baseDelay; log("info", "[MOD WS] Connected to WebSocket: %s", wsUrl); for (const cb of [...openCbs]) cb(); };
+    sock.onmessage = (e) => { if (typeof e.data === "string") { log("debug", "[MOD WS] << %s", e.data); for (const cb of [...msgCbs]) cb(e.data); } };
+    sock.onerror = (e) => {                                                  // the close event follows
+      if (ws !== sock) return;
+      const err = (e as { error?: unknown }).error ?? e;
+      if (opts.recoverable) shouldReconnect = opts.recoverable(err);
+      log("error", "[MOD WS] Websocket error: %s", (err as { message?: string })?.message ?? err);
+    };
     sock.onclose = () => {
       if (ws !== sock) return;
       open = false;
+      log("info", "[MOD WS] 🔌 WebSocket connection closed");
       for (const cb of [...closeCbs]) cb();                                  // WsConnection._handle_close: every close, also of an attempt that never opened
+      if (run && auto && !shouldReconnect) { run = false; log("error", "[MOD WS] Non-recoverable error, stopping reconnect attempts"); return; }   // the loop ends; connect() can start it again
       schedule();
     };
   }
@@ -153,14 +181,14 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   return {
     baseUrl, wsUrl,
     request,
-    detectVersion: () => detectVersion(baseUrl, doFetch, headers),
+    detectVersion: () => detectVersion(baseUrl, doFetch, headers, log),
     async download(u) {
       const ctl = new AbortController(), timer = timeoutMs > 0 ? setTimeout(() => ctl.abort(), timeoutMs) : undefined;
       try { const r = await doFetch(u, { headers, signal: ctl.signal }); return new Uint8Array(await r.arrayBuffer()); } finally { clearTimeout(timer); }
     },
     send(text) {
       if (!open || !ws) return false;
-      try { ws.send(text); return true; } catch { return false; }
+      try { ws.send(text); log("debug", "[MOD WS] >> %s", text); return true; } catch { return false; }
     },
     get connected() { return open; },
     onMessage: (cb) => sub(msgCbs, cb), onOpen: (cb) => sub(openCbs, cb), onClose: (cb) => sub(closeCbs, cb),

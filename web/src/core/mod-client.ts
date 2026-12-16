@@ -103,7 +103,7 @@ export function createModClient({ transport, version: initialVersion = "0.0.0", 
     effectPresetLoad: (label: string, presetUri: string) => transport.request(rest.effectPresetLoad(label, presetUri)),
     /** WS `plugin_pos` when the socket is open (real-time placement), else the REST fallback */
     async effectPosition(label: string, x: number, y: number): Promise<unknown> {
-      try { if (transport.send(cmd.pluginPos(label, x, y))) return true; } catch (e) { log(`position over WS failed, using REST: ${e}`); }
+      try { if (transport.send(cmd.pluginPos(label, x, y))) return true; } catch (e) { log(`[MOD WS] Position failed, using REST fallback: ${e}`); }
       return transport.request(rest.effectPosition(label, x, y));
     },
     ping: () => transport.request(rest.ping()),

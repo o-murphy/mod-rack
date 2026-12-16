@@ -92,3 +92,12 @@ Deliberate differences:
 - A `%`-escape in a path (`/a/b%20c`): Tornado decodes it before it builds the MOD URL and answers 400; the Node app passes the path through unchanged (MOD gets what the browser sent).
 - A binary WebSocket frame: Tornado forwards it as a text frame (a bug); the relay keeps the frame type. MOD only sends text.
 - No `Range` support for the bundle (Tornado advertises `Accept-Ranges`).
+
+## CLI `mod-rack headless` (web/src/node/cli.ts)
+
+Port of `__main__.py` + `service.py main()`: same flags (`--server/-s`, `--config/-c`, `--rack-ws-port/-p [N]`, `--slave`, `--verbose`; argparse rules: `--opt=v`, `-pN`, unique prefixes, `nargs="?"`, same error texts, exit 2) and the same log lines (`--- Starting MOD Rack in SERVICE (Headless) mode ---`, `Connecting to MOD server at ...`, `Starting Rack WebSocket server on port ...`, `Stopping...`). New (not in Python): `--web-port [N]` serves the web app (what `web/serve.py` did) in the same process.
+
+- Engine log calls carry the Python kind (`_cp.green/blue/red/yellow` print coloured to stdout and log at DEBUG, or `WARNING`/`ERROR`; `_log.debug/warning/error`), mapped to `ColorPrint` and the `mod-rack.mod_rack.rack` / `.plugin` loggers.
+- `core/transport.ts` logs the `[MOD WS]` / `[MOD HTTP]` lines of `mod_client.py` through an optional `log` hook, and stops reconnecting after a non-recoverable error (`recoverable` hook); `node/transport.ts` supplies `isRecoverable` (DNS and TLS error codes, 401/403/404 handshake answers stop; refused and everything else retries) and websocket-client's `Origin` header.
+- Differences: Python's `Process finished with error code` line is not printed (there is no subprocess); an init failure prints `Error: <message>` and exits 1 instead of a traceback; `%`-formatting of the `[MOD HTTP] GET ... params=` dict uses the JS values (`1` vs `1.0`); `[MOD WS] Parse` / `UnknownEvent` lines are not ported.
+- `mod-rack config` (config_gen) is not ported yet.
