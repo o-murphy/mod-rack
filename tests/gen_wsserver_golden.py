@@ -93,9 +93,15 @@ class ServerDriver:
         self.drv.drain()
         await self.settle()
         rec = dict(op)
+        rec["t"] = self.drv.now  # virtual time when the step took effect (for `mod`: after its delay)
         rec["received"] = {c: s.sent[before.get(c, 0) :] for c, s in self.sockets.items() if s.sent[before.get(c, 0) :]}
         rec["commands"] = self.drv.commands[ncmd:]
         closed = [c for c, t in self.tasks.items() if t.done()]
+        if op["op"] == "disconnect":
+            closed = []  # the handler ended because the client left, not because it failed
+            for c in [c for c, t in self.tasks.items() if t.done()]:
+                del self.tasks[c]
+                del self.sockets[c]
         if closed:
             rec["closed"] = closed
             for c in closed:  # a handler that raised has ended its connection
@@ -160,9 +166,9 @@ async def run_scenario(
         server = service.RackWSServer(drv.rack, config_path=Path(config_path) if config_path else None)
         server._loop = asyncio.get_running_loop()
         sd = ServerDriver(drv, server)
+        sd.steps.append({"op": "open", "t": 0.0, "received": {}, "commands": []})
         await script(sd)
-        sd.drv.advance(1.0)
-        await sd.settle()
+        await sd.advance(1.0)  # let every pending timer run
         written = {
             rel: Path(rel).read_text(encoding="utf-8")
             for rel in sorted(str(p) for p in Path(".").rglob("*") if p.is_file())
@@ -188,15 +194,14 @@ CHAIN3 = eg.CHAIN3
 
 
 async def boot(sd: ServerDriver, chain=CHAIN3):
-    drv = sd.drv
-    drv.ws("loading_start")
+    """What MOD sends when the router connects: the hardware ports, the plugins, then loading_end."""
+    await sd.mod("loading_start")
     for m in eg.HW:
-        drv.ws(m)
+        await sd.mod(m)
     for label, uri, x, y in chain:
-        drv.ws(f"add /graph/{label} {uri} {x}.0 {y}.0 0.0")
-    drv.ws("loading_end")
-    drv.advance(0.5)
-    await sd.settle()
+        await sd.mod(f"add /graph/{label} {uri} {x}.0 {y}.0 0.0")
+    await sd.mod("loading_end")
+    await sd.advance(0.5)
 
 
 async def sc_connect(sd):
@@ -318,7 +323,11 @@ def build() -> dict:
     out = []
     for name, script, kw in SCENARIOS:
         out.append(asyncio.run(run_scenario(name, eg.config("hard_bypass"), script, **kw)))
-    return {"scenarios": out}
+    return {
+        "effects": {u: {"data": d, "size": list(sz)} for u, (d, sz) in eg.EFFECTS.items()},
+        "alphabet": eg.ALPHABET,
+        "scenarios": out,
+    }
 
 
 def render(data: dict) -> str:

@@ -1,4 +1,295 @@
 {
+ "effects": {
+  "urn:mono": {
+   "data": {
+    "uri": "urn:mono",
+    "name": "Mono",
+    "ports": {
+     "audio": {
+      "input": [
+       {
+        "index": 0,
+        "name": "in",
+        "symbol": "in"
+       }
+      ],
+      "output": [
+       {
+        "index": 0,
+        "name": "out",
+        "symbol": "out"
+       }
+      ]
+     },
+     "control": {
+      "input": [
+       {
+        "index": 0,
+        "name": "Gain",
+        "symbol": "gain",
+        "properties": [],
+        "ranges": {
+         "minimum": -60.0,
+         "maximum": 12.0,
+         "default": 0.0
+        }
+       },
+       {
+        "index": 1,
+        "name": "Mode",
+        "symbol": "mode",
+        "properties": [
+         "enumeration",
+         "integer"
+        ],
+        "ranges": {
+         "minimum": 0.0,
+         "maximum": 2.0,
+         "default": 1.0
+        }
+       }
+      ],
+      "output": []
+     }
+    }
+   },
+   "size": [
+    300,
+    150
+   ]
+  },
+  "urn:stereo": {
+   "data": {
+    "uri": "urn:stereo",
+    "name": "Stereo",
+    "ports": {
+     "audio": {
+      "input": [
+       {
+        "index": 0,
+        "name": "in_l",
+        "symbol": "in_l"
+       },
+       {
+        "index": 1,
+        "name": "in_r",
+        "symbol": "in_r"
+       }
+      ],
+      "output": [
+       {
+        "index": 0,
+        "name": "out_l",
+        "symbol": "out_l"
+       },
+       {
+        "index": 1,
+        "name": "out_r",
+        "symbol": "out_r"
+       }
+      ]
+     },
+     "control": {
+      "input": [
+       {
+        "index": 0,
+        "name": "Drive",
+        "symbol": "drive",
+        "properties": [],
+        "ranges": {
+         "minimum": 0.0,
+         "maximum": 10.0,
+         "default": 2.0
+        },
+        "rangeSteps": 5
+       },
+       {
+        "index": 1,
+        "name": "Hidden",
+        "symbol": "hidden",
+        "properties": [
+         "notOnGUI"
+        ],
+        "ranges": {
+         "minimum": 0.0,
+         "maximum": 1.0,
+         "default": 0.0
+        }
+       }
+      ],
+      "output": [
+       {
+        "index": 0,
+        "name": "Level",
+        "symbol": "level",
+        "properties": [],
+        "ranges": {
+         "minimum": -90.0,
+         "maximum": 6.0,
+         "default": -90.0
+        }
+       }
+      ]
+     }
+    }
+   },
+   "size": [
+    400,
+    200
+   ]
+  },
+  "urn:synth": {
+   "data": {
+    "uri": "urn:synth",
+    "name": "Synth",
+    "ports": {
+     "audio": {
+      "input": [],
+      "output": [
+       {
+        "index": 0,
+        "name": "out_l",
+        "symbol": "out_l"
+       },
+       {
+        "index": 1,
+        "name": "out_r",
+        "symbol": "out_r"
+       }
+      ]
+     },
+     "midi": {
+      "input": [
+       {
+        "index": 0,
+        "name": "midi_in",
+        "symbol": "midi_in"
+       }
+      ],
+      "output": []
+     }
+    }
+   },
+   "size": [
+    500,
+    250
+   ]
+  },
+  "urn:fx/with-dash#frag": {
+   "data": {
+    "uri": "urn:fx/with-dash#frag",
+    "name": "Dash",
+    "ports": {
+     "audio": {
+      "input": [
+       {
+        "index": 1,
+        "name": "b",
+        "symbol": "b"
+       },
+       {
+        "index": 0,
+        "name": "a",
+        "symbol": "a"
+       }
+      ],
+      "output": [
+       {
+        "index": 0,
+        "name": "o",
+        "symbol": "o"
+       }
+      ]
+     },
+     "midi": {
+      "input": [
+       {
+        "index": 0,
+        "name": "m_in",
+        "symbol": "m_in"
+       }
+      ],
+      "output": [
+       {
+        "index": 0,
+        "name": "m_out",
+        "symbol": "m_out"
+       }
+      ]
+     },
+     "cv": {
+      "input": [
+       {
+        "index": 0,
+        "name": "cv_in",
+        "symbol": "cv_in"
+       }
+      ],
+      "output": [
+       {
+        "index": 0,
+        "name": "cv_out",
+        "symbol": "cv_out"
+       }
+      ]
+     }
+    }
+   },
+   "size": [
+    0,
+    0
+   ]
+  },
+  "urn:bad": {
+   "data": {
+    "uri": "urn:bad",
+    "name": "Bad",
+    "ports": {
+     "audio": {
+      "input": [
+       {
+        "index": 0,
+        "name": "x"
+       }
+      ]
+     }
+    }
+   },
+   "size": [
+    100,
+    100
+   ]
+  },
+  "urn:unlisted": {
+   "data": {
+    "uri": "urn:unlisted",
+    "name": "Unlisted",
+    "ports": {
+     "audio": {
+      "input": [
+       {
+        "index": 0,
+        "name": "in",
+        "symbol": "in"
+       }
+      ],
+      "output": [
+       {
+        "index": 0,
+        "name": "out",
+        "symbol": "out"
+       }
+      ]
+     }
+    }
+   },
+   "size": [
+    100,
+    100
+   ]
+  }
+ },
+ "alphabet": "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
  "scenarios": [
   {
    "name": "connect + broadcast to the rest",
@@ -35,8 +326,15 @@
    "files": {},
    "steps": [
     {
+     "op": "open",
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
      "op": "connect",
      "client": "c1",
+     "t": 0.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -45,8 +343,152 @@
      "commands": []
     },
     {
+     "op": "mod",
+     "ws": "loading_start",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_1 audio 0 Capture_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_2 audio 0 Capture_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_1 audio 1 Playback_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_2 audio 1 Playback_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/b_mono urn:mono 700.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/a_stereo urn:stereo 150.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/c_synth urn:synth 1200.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_end",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 0.5,
+     "t": 0.5,
+     "received": {},
+     "commands": [
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/a_stereo 220.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/b_mono 840.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/c_synth 1360.0 130.0"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_l",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_r",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_l",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_r",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_1",
+       "a_stereo/in_l"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_2",
+       "a_stereo/in_r"
+      ]
+     ]
+    },
+    {
      "op": "connect",
      "client": "c2",
+     "t": 0.5,
      "received": {
       "c2": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -58,6 +500,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_get\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -68,22 +511,27 @@
     {
      "op": "disconnect",
      "client": "c1",
+     "t": 0.5,
      "received": {},
-     "commands": [],
-     "closed": [
-      "c1"
-     ],
-     "error": null
+     "commands": []
     },
     {
      "op": "send",
      "client": "c2",
      "raw": "{\"cmd\": \"config_set\", \"rack\": {\"filter_gui_controls\": false}}",
+     "t": 0.5,
      "received": {
       "c2": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": false}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
       ]
      },
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 1.0,
+     "t": 1.5,
+     "received": {},
      "commands": []
     }
    ],
@@ -124,8 +572,158 @@
    "files": {},
    "steps": [
     {
+     "op": "open",
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_start",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_1 audio 0 Capture_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_2 audio 0 Capture_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_1 audio 1 Playback_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_2 audio 1 Playback_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/b_mono urn:mono 700.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/a_stereo urn:stereo 150.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/c_synth urn:synth 1200.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_end",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 0.5,
+     "t": 0.5,
+     "received": {},
+     "commands": [
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/a_stereo 220.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/b_mono 840.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/c_synth 1360.0 130.0"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_l",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_r",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_l",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_r",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_1",
+       "a_stereo/in_l"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_2",
+       "a_stereo/in_r"
+      ]
+     ]
+    },
+    {
      "op": "connect",
      "client": "c1",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -137,6 +735,7 @@
      "op": "send",
      "client": "c1",
      "raw": "this is not json",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"invalid json\"}"
@@ -148,6 +747,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"nope\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: nope\"}"
@@ -159,6 +759,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: None\"}"
@@ -170,6 +771,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": null}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: None\"}"
@@ -181,6 +783,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": 5}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: 5\"}"
@@ -192,6 +795,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"order\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: order\"}"
@@ -203,6 +807,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"thumb\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: thumb\"}"
@@ -214,6 +819,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"list\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: list\"}"
@@ -225,6 +831,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"param\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: param\"}"
@@ -236,6 +843,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"bypass\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: bypass\"}"
@@ -247,6 +855,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"mv\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"error\": \"unknown cmd: mv\"}"
@@ -257,6 +866,7 @@
     {
      "op": "connect",
      "client": "c2",
+     "t": 0.5,
      "received": {
       "c2": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -268,6 +878,7 @@
      "op": "send",
      "client": "c2",
      "raw": "5",
+     "t": 0.5,
      "received": {},
      "commands": [],
      "closed": [
@@ -278,6 +889,7 @@
     {
      "op": "connect",
      "client": "c3",
+     "t": 0.5,
      "received": {
       "c3": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -289,6 +901,7 @@
      "op": "send",
      "client": "c3",
      "raw": "[1, 2]",
+     "t": 0.5,
      "received": {},
      "commands": [],
      "closed": [
@@ -300,11 +913,19 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_get\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
       ]
      },
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 1.0,
+     "t": 1.5,
+     "received": {},
      "commands": []
     }
    ],
@@ -345,8 +966,158 @@
    "files": {},
    "steps": [
     {
+     "op": "open",
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_start",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_1 audio 0 Capture_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_2 audio 0 Capture_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_1 audio 1 Playback_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_2 audio 1 Playback_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/b_mono urn:mono 700.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/a_stereo urn:stereo 150.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/c_synth urn:synth 1200.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_end",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 0.5,
+     "t": 0.5,
+     "received": {},
+     "commands": [
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/a_stereo 220.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/b_mono 840.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/c_synth 1360.0 130.0"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_l",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_r",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_l",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_r",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_1",
+       "a_stereo/in_l"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_2",
+       "a_stereo/in_r"
+      ]
+     ]
+    },
+    {
      "op": "connect",
      "client": "c1",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -357,6 +1128,7 @@
     {
      "op": "connect",
      "client": "c2",
+     "t": 0.5,
      "received": {
       "c2": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -368,6 +1140,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_get\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -379,6 +1152,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": {\"filter_gui_controls\": false}}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": false}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -393,6 +1167,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": {\"routing_mode\": \"linear\"}}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": false}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -419,6 +1194,7 @@
     {
      "op": "advance",
      "dt": 0.5,
+     "t": 1.0,
      "received": {},
      "commands": []
     },
@@ -426,6 +1202,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": {\"routing_mode\": \"nope\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": false}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config_set: 1 validation error for RackConfig\\nrouting_mode\\n  Input should be 'linear', 'hard_bypass', 'tripple_track' or 'patchbay' [type=enum, input_value='nope', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/enum\"}"
@@ -437,6 +1214,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": {\"routing_mode\": \"tripple_track\", \"filter_gui_controls\": \"maybe\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": false}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config_set: 1 validation error for RackConfig\\nfilter_gui_controls\\n  Input should be a valid boolean, unable to interpret input [type=bool_parsing, input_value='maybe', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/bool_parsing\"}"
@@ -448,6 +1226,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": {\"filter_gui_controls\": \"yes\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -462,6 +1241,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": 5}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config_set: 'int' object is not a mapping\"}"
@@ -473,6 +1253,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": null}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config_set: 'NoneType' object is not a mapping\"}"
@@ -484,6 +1265,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": [1]}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config_set: 'list' object is not a mapping\"}"
@@ -495,6 +1277,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -509,6 +1292,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"hardware\": {\"disable_ports\": [1], \"join_inputs\": 3}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config_set: 2 validation errors for HardwareConfig\\ndisable_ports.0\\n  Input should be a valid string [type=string_type, input_value=1, input_type=int]\\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\\njoin_inputs\\n  Input should be a valid boolean, unable to interpret input [type=bool_parsing, input_value=3, input_type=int]\\n    For further information visit https://errors.pydantic.dev/2.14/v/bool_parsing\"}"
@@ -520,6 +1304,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"hardware\": {\"disable_ports\": \"capture_2\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config_set: 1 validation error for HardwareConfig\\ndisable_ports\\n  Input should be a valid list [type=list_type, input_value='capture_2', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/list_type\"}"
@@ -531,6 +1316,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\"}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -545,6 +1331,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
@@ -559,6 +1346,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
@@ -573,6 +1361,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": {\"name\": \"Min\", \"uri\": \"urn:min\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -587,6 +1376,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": {}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_allow: 2 validation errors for PluginConfig\\nname\\n  Field required [type=missing, input_value={}, input_type=dict]\\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\\nuri\\n  Field required [type=missing, input_value={}, input_type=dict]\\n    For further information visit https://errors.pydantic.dev/2.14/v/missing\"}"
@@ -598,6 +1388,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": {\"name\": 1, \"uri\": \"u\", \"category\": \"x\", \"join_inputs\": \"maybe\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_allow: 3 validation errors for PluginConfig\\nname\\n  Input should be a valid string [type=string_type, input_value=1, input_type=int]\\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\\ncategory\\n  Input should be a valid list [type=list_type, input_value='x', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/list_type\\njoin_inputs\\n  Input should be a valid boolean, unable to interpret input [type=bool_parsing, input_value='maybe', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/bool_parsing\"}"
@@ -609,6 +1400,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": {\"name\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\", \"uri\": \"urn:long\", \"category\": [1, 2]}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_allow: 2 validation errors for PluginConfig\\ncategory.0\\n  Input should be a valid string [type=string_type, input_value=1, input_type=int]\\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\\ncategory.1\\n  Input should be a valid string [type=string_type, input_value=2, input_type=int]\\n    For further information visit https://errors.pydantic.dev/2.14/v/string_type\"}"
@@ -620,6 +1412,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": \"text\"}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_allow: 1 validation error for PluginConfig\\n  Input should be a valid dictionary or instance of PluginConfig [type=model_type, input_value='text', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/model_type\"}"
@@ -631,6 +1424,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": null}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_allow: 1 validation error for PluginConfig\\n  Input should be a valid dictionary or instance of PluginConfig [type=model_type, input_value=None, input_type=NoneType]\\n    For further information visit https://errors.pydantic.dev/2.14/v/model_type\"}"
@@ -642,6 +1436,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": [1]}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_allow: 1 validation error for PluginConfig\\n  Input should be a valid dictionary or instance of PluginConfig [type=model_type, input_value=[1], input_type=list]\\n    For further information visit https://errors.pydantic.dev/2.14/v/model_type\"}"
@@ -653,6 +1448,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\"}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_allow: 'plugin'\"}"
@@ -664,6 +1460,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_set\", \"uri\": \"urn:new\", \"fields\": {\"name\": \"Renamed\", \"uri\": \"urn:ignored\", \"category\": [\"a\", \"b\"]}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -678,6 +1475,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_set\", \"uri\": \"urn:nope\", \"fields\": {\"name\": \"x\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin not in whitelist: urn:nope\"}"
@@ -689,6 +1487,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_set\", \"uri\": \"urn:new\", \"fields\": {\"join_inputs\": \"perhaps\"}}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_set: 1 validation error for PluginConfig\\njoin_inputs\\n  Input should be a valid boolean, unable to interpret input [type=bool_parsing, input_value='perhaps', input_type=str]\\n    For further information visit https://errors.pydantic.dev/2.14/v/bool_parsing\"}"
@@ -700,6 +1499,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_set\", \"uri\": \"urn:new\", \"fields\": 5}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_set: 'int' object is not a mapping\"}"
@@ -711,6 +1511,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_set\", \"uri\": \"urn:new\"}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}, {\"name\": \"Min\", \"uri\": \"urn:min\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"plugin_set: 'fields'\"}"
@@ -722,6 +1523,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_deny\", \"uri\": \"urn:min\"}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
@@ -736,6 +1538,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_deny\", \"uri\": \"urn:min\"}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
@@ -750,6 +1553,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_deny\"}",
+     "t": 1.0,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": \"plugin_deny: 'uri'\"}"
@@ -761,6 +1565,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_save\"}",
+     "t": 1.0,
      "received": {},
      "commands": [],
      "closed": [
@@ -772,11 +1577,19 @@
      "op": "send",
      "client": "c2",
      "raw": "{\"cmd\": \"config_get\"}",
+     "t": 1.0,
      "received": {
       "c2": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": true, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"linear\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [\"capture_2\"], \"join_inputs\": true, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Renamed\", \"uri\": \"urn:new\", \"category\": [\"a\", \"b\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
       ]
      },
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 1.0,
+     "t": 2.0,
+     "received": {},
      "commands": []
     }
    ],
@@ -817,8 +1630,158 @@
    "files": {},
    "steps": [
     {
+     "op": "open",
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_start",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_1 audio 0 Capture_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_2 audio 0 Capture_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_1 audio 1 Playback_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_2 audio 1 Playback_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/b_mono urn:mono 700.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/a_stereo urn:stereo 150.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/c_synth urn:synth 1200.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_end",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 0.5,
+     "t": 0.5,
+     "received": {},
+     "commands": [
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/a_stereo 220.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/b_mono 840.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/c_synth 1360.0 130.0"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_l",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_r",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_l",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_r",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_1",
+       "a_stereo/in_l"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_2",
+       "a_stereo/in_r"
+      ]
+     ]
+    },
+    {
      "op": "connect",
      "client": "c1",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": null, \"can_save\": false, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -830,6 +1793,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_set\", \"rack\": {\"filter_gui_controls\": false}}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": null, \"can_save\": false, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": false}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -841,11 +1805,19 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_save\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": null, \"can_save\": false, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": false}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": \"config path is not set (or is the bundled example); start the router with --config <file>\"}"
       ]
      },
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 1.0,
+     "t": 1.5,
+     "received": {},
      "commands": []
     }
    ],
@@ -888,8 +1860,158 @@
    },
    "steps": [
     {
+     "op": "open",
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_start",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_1 audio 0 Capture_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/capture_2 audio 0 Capture_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_1 audio 1 Playback_1 1",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add_hw_port /graph/playback_2 audio 1 Playback_2 2",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/b_mono urn:mono 700.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/a_stereo urn:stereo 150.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "add /graph/c_synth urn:synth 1200.0 100.0 0.0",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "mod",
+     "ws": "loading_end",
+     "dt": 0.0,
+     "t": 0.0,
+     "received": {},
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 0.5,
+     "t": 0.5,
+     "received": {},
+     "commands": [
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/a_stereo 220.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/b_mono 840.0 130.0"
+      ],
+      [
+       0.1,
+       "ws",
+       "plugin_pos /graph/c_synth 1360.0 130.0"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_l",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "a_stereo/out_r",
+       "b_mono/in"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "b_mono/out",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_l",
+       "playback_1"
+      ],
+      [
+       0.2,
+       "connect",
+       "c_synth/out_r",
+       "playback_2"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_1",
+       "a_stereo/in_l"
+      ],
+      [
+       0.2,
+       "connect",
+       "capture_2",
+       "a_stereo/in_r"
+      ]
+     ]
+    },
+    {
      "op": "connect",
      "client": "c1",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}], \"error\": null}"
@@ -901,6 +2023,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"plugin_allow\", \"plugin\": {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": true, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
@@ -912,6 +2035,7 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_save\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
@@ -923,11 +2047,19 @@
      "op": "send",
      "client": "c1",
      "raw": "{\"cmd\": \"config_get\"}",
+     "t": 0.5,
      "received": {
       "c1": [
        "{\"event\": \"config\", \"path\": \"cfg/config.toml\", \"can_save\": true, \"dirty\": false, \"restart_required\": false, \"mode\": \"MANAGER\", \"routing_modes\": [\"linear\", \"hard_bypass\", \"tripple_track\", \"patchbay\"], \"rack\": {\"routing_mode\": \"hard_bypass\", \"filter_gui_controls\": true}, \"hardware\": {\"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, \"plugins\": [{\"name\": \"Mono\", \"uri\": \"urn:mono\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Stereo\", \"uri\": \"urn:stereo\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Synth\", \"uri\": \"urn:synth\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Dash\", \"uri\": \"urn:fx/with-dash#frag\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"Bad\", \"uri\": \"urn:bad\", \"category\": [], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": false}, {\"name\": \"New\", \"uri\": \"urn:new\", \"category\": [\"x\"], \"disable_ports\": [], \"join_inputs\": false, \"join_outputs\": true}], \"error\": null}"
       ]
      },
+     "commands": []
+    },
+    {
+     "op": "advance",
+     "dt": 1.0,
+     "t": 1.5,
+     "received": {},
      "commands": []
     }
    ],

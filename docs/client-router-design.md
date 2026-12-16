@@ -126,3 +126,11 @@ a manual "be the router" guard is now only a UX question, not a correctness one.
 
 UI notes from the owner (for the Jacks / settings work, not for P1): the footer is already crowded, so the host (IP) field and some of the toggles move to a side dialog;
 the Jacks (Front / Back) toggle goes into the top row next to Rack / MOD UI.
+
+
+## 9. Decisions after the first Node steps
+
+- The end goal is **Node.js + the web app only**: when the port is done the Python client / service / `pyproject.toml` / `uv.lock` go. The golden vectors (`tests/golden/*.json`, written by the real Python code) stay as frozen fixtures; their generators go with Python (the git history keeps them).
+- The router service on Node is one app: static web client, the proxy to MOD that `web/serve.py` is today, `/_rack/config`, the headless router (core/engine). Framework: **Hono** (+ `@hono/node-server`, `ws` for the WebSocket proxy): its handlers are `(Request) => Response`, so the app also runs on Bun / Deno.
+- The thin-client commands of the old router WS (`order`, `thumb`, `list`, `param`, `bypass`, `mv`) and the MicroPython client are gone; the router WS keeps only the configuration (`src/node/config-service.ts`, golden `tests/golden/wsserver.json`). A client with its own router reads MOD directly.
+- `ValidationError` texts of the config commands are pydantic's (`src/core/pydantic.ts`, `src/core/pyjson.ts`, golden `tests/golden/pydantic.json`).
