@@ -1,5 +1,7 @@
 """Golden vectors for the rack WebSocket server (RackWSServer in src/mod_rack/service.py), produced by the REAL Python code.
 
+The server now only serves the router configuration; the thin-client commands (order, thumb, list, param, bypass, mv) were removed.
+
 A real `Rack` (mock MOD, manual timers: see gen_engine_golden.py) with a real `RackWSServer` on top; the clients are in-memory fakes that
 feed `_handle_client` raw text frames. Every scenario is a list of steps (a client connects / sends a frame / disconnects, MOD sends an event, a
 direct call on the rack, time passes); for each step the generator records what every client received and what the rack sent to MOD.
@@ -132,10 +134,6 @@ class ServerDriver:
         await self.step({"op": "call", "call": [method, *args]}, lambda: self.drv.call(method, *args))
 
 
-def _effect_image(uri, filename="screenshot.png"):
-    return b"\x89PNG:" + uri.encode() if uri in eg.EFFECTS else None
-
-
 async def run_scenario(
     name: str, cfg: dict, script, *, config_path: str | None = "cfg/config.toml", files: dict | None = None
 ) -> dict:
@@ -144,7 +142,6 @@ async def run_scenario(
     counter = itertools.count()
     saved = (rack_mod.Client, rack_mod.threading.Timer, secrets.choice, service.threading)
     drv.client = eg.MockClient(drv)
-    drv.client.effect_image = _effect_image  # type: ignore[attr-defined]
     rack_mod.Client = lambda _url=None: drv.client  # type: ignore[assignment]
     rack_mod.threading.Timer = eg.FakeTimer  # type: ignore[misc,assignment]
     secrets.choice = lambda seq: seq[next(counter) % len(seq)]  # type: ignore[assignment]
@@ -206,42 +203,11 @@ async def sc_connect(sd):
     await sd.connect("c1")  # empty rack: order + config
     await boot(sd)
     await sd.connect("c2")
-    await sd.send("c1", {"cmd": "order"})
+    await sd.send("c1", {"cmd": "config_get"})
     await sd.disconnect("c1")
-    await sd.mod("param_set /graph/b_mono gain 3.5")  # only c2 hears it
-
-
-async def sc_queries(sd):
-    await boot(sd)
-    await sd.connect("c1")
-    await sd.send("c1", {"cmd": "list"})
-    await sd.send("c1", {"cmd": "thumb", "uri": "urn:mono"})
-    await sd.send("c1", {"cmd": "thumb", "uri": "urn:unknown"})  # no image: data null
-    await sd.send("c1", {"cmd": "order"})
-
-
-async def sc_param_bypass_mv(sd):
-    await boot(sd)
-    await sd.connect("c1")
-    await sd.connect("c2")
-    await sd.send("c1", {"cmd": "param", "label": "b_mono", "symbol": "gain", "value": 6.5})
-    await sd.send("c1", {"cmd": "param", "label": "b_mono", "symbol": "gain", "value": 100})  # clamped by the setter
-    await sd.send("c1", {"cmd": "param", "label": "b_mono", "symbol": "mode", "value": 1.6})
     await sd.send(
-        "c1", {"cmd": "param", "label": "a_stereo", "symbol": "level", "value": -3.0}
-    )  # an OUTPUT control: refused
-    await sd.send("c1", {"cmd": "param", "label": "a_stereo", "symbol": "hidden", "value": 0.5})  # not a control
-    await sd.send("c1", {"cmd": "param", "label": "nope", "symbol": "gain", "value": 1.0})  # no such plugin
-    await sd.send("c1", {"cmd": "bypass", "label": "b_mono", "bypassed": True})
-    await sd.send("c1", {"cmd": "bypass", "label": "b_mono"})  # bypassed defaults to false
-    await sd.send("c1", {"cmd": "bypass", "label": "nope", "bypassed": True})
-    await sd.mod("param_set /graph/b_mono :bypass 1")  # MOD tells: bypass event to everyone
-    await sd.mod("output_set /graph/a_stereo level -12.5")
-    await sd.send("c2", {"cmd": "mv", "from_idx": 0, "to_idx": 2})
-    await sd.advance(0.5)
-    await sd.send("c2", {"cmd": "mv", "from_idx": 0})  # missing index: warning, the connection stays
-    await sd.send("c2", {"cmd": "mv", "from_idx": 5, "to_idx": 0})  # out of range: ignored by the rack
-    await sd.send("c2", {"cmd": "order"})
+        "c2", {"cmd": "config_set", "rack": {"filter_gui_controls": False}}
+    )  # only c2 is left to hear the broadcast
 
 
 async def sc_protocol_errors(sd):
@@ -252,27 +218,13 @@ async def sc_protocol_errors(sd):
     await sd.send("c1", {})
     await sd.send("c1", {"cmd": None})
     await sd.send("c1", {"cmd": 5})
-    await sd.send("c1", {"cmd": "param", "label": "b_mono", "symbol": "gain", "value": None})  # setter fails on None
+    for gone in ("order", "thumb", "list", "param", "bypass", "mv"):  # the thin-client commands are gone: unknown now
+        await sd.send("c1", {"cmd": gone})
     await sd.connect("c2")
     await sd.send("c2", 5)  # not an object: the handler raises
     await sd.connect("c3")
     await sd.send("c3", [1, 2])
-    await sd.send("c1", {"cmd": "order"})  # c1 still works
-
-
-async def sc_order_changes(sd):
-    await boot(sd)
-    await sd.connect("c1")
-    await sd.connect("c2")
-    await sd.mod("add /graph/z_dash urn:fx/with-dash#frag 2000.0 100.0 0.0", 0.3)
-    await sd.advance(0.5)
-    await sd.mod("plugin_pos /graph/b_mono 100.0 100.0", 0.2)
-    await sd.advance(0.5)
-    await sd.mod("remove /graph/a_stereo", 0.2)
-    await sd.advance(0.5)
-    await sd.disconnect("c2")
-    await sd.mod("remove /graph/z_dash", 0.2)
-    await sd.advance(0.5)
+    await sd.send("c1", {"cmd": "config_get"})  # c1 still works
 
 
 PLUGIN_NEW = {
@@ -355,10 +307,7 @@ async def sc_config_save_existing(sd):
 
 SCENARIOS: list[tuple[str, Any, dict]] = [
     ("connect + broadcast to the rest", sc_connect, {}),
-    ("order, list, thumb", sc_queries, {}),
-    ("param, bypass, mv", sc_param_bypass_mv, {}),
     ("protocol errors", sc_protocol_errors, {}),
-    ("order changes pushed to every client", sc_order_changes, {}),
     ("config commands", sc_config, {}),
     ("config_save without a path", sc_config_save_no_path, {"config_path": None}),
     ("config_save overwrites the file", sc_config_save_existing, {"files": {"cfg/config.toml": "# old\n"}}),

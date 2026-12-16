@@ -1,13 +1,12 @@
 """
-Simple WebSocket server for RackService order monitoring.
+WebSocket server of the router: the router's configuration (whitelist, routing mode, hardware).
 
-Broadcasts order changes to connected clients and handles get_order requests.
+Everything else a client needs (slot order, parameters, bypass, thumbnails, the list of plugins, moving a slot) it takes from MOD itself.
 
 Run with: python -m mod_rack.ws_server
 """
 
 import asyncio
-import base64
 import json
 import logging
 import argparse
@@ -19,16 +18,10 @@ from pathlib import Path
 import websockets
 from websockets.asyncio.server import ServerConnection
 
-from mod_rack.mod_client import (
-    GraphOutputSetEvent,
-    GraphParamSetEvent,
-    GraphParamSetBypassEvent,
-)
 from pydantic import ValidationError
 
 from mod_rack.schema.config import Config, HardwareConfig, PluginConfig, RackConfig, RoutingMode
-from mod_rack.rack import OrchestratorMode, PluginSlot, Rack
-from mod_rack.controls import PortControl
+from mod_rack.rack import OrchestratorMode, Rack
 from mod_rack.mod_client import DEFAULT_SERVER_URL
 from mod_rack.logger import logger
 
@@ -43,44 +36,17 @@ BASE_PATH = Path(__file__).parent
 DEFAULT_CONFIG_PATH = BASE_PATH / "assets" / "config_example.toml"
 
 
-def _serialize_control(ctrl: PortControl) -> dict:
-    """Serialize a ControlPort to dict for JSON."""
-    return {
-        "symbol": ctrl.symbol,
-        "name": ctrl.name,
-        "port_type": ctrl.port_type.name,
-        "direction": ctrl.direction.name,
-        "minimum": ctrl.minimum,
-        "maximum": ctrl.maximum,
-        "default": ctrl.default,
-        "scale_points": [{"value": sp.value, "label": sp.label} for sp in ctrl.scale_points],
-        "properties": ctrl.properties,
-        "units": {"symbol": ctrl.units.symbol, "label": ctrl.units.label} if ctrl.units else None,
-        "range_steps": ctrl.range_steps,
-        "value": ctrl.value,
-    }
-
-
-def _serialize_slot(slot: PluginSlot) -> dict:
-    """Serialize a PluginSlot with its controls to dict for JSON."""
-    return {
-        "label": slot.label,
-        "uri": slot.plugin.uri,
-        "bypassed": slot.plugin.bypassed,
-        "controls": [_serialize_control(ctrl) for ctrl in slot.plugin.controls.values()],
-    }
-
-
 class RackWSServer:
     """
-    WebSocket server that exposes rack order to clients.
+    WebSocket server that exposes the router configuration to clients.
 
     Protocol:
         Client -> Server:
-            {"cmd": "order"}
+            {"cmd": "config_get"}
+            {"cmd": "config_set" | "plugin_allow" | "plugin_deny" | "plugin_set" | "config_save", ...}
 
         Server -> Client:
-            {"event": "order", "slots": [{label, controls: [...]}]}
+            {"event": "config", ...}
     """
 
     def __init__(
@@ -99,14 +65,6 @@ class RackWSServer:
         self._clients: set[ServerConnection] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
         self._server_task: asyncio.Task | None = None
-
-        # Register for order changes
-        rack.on_rack_order_changed(self._on_order_changed)
-
-        # Register for param changes
-        rack.client.ws.on(GraphParamSetEvent, self._on_control_changed)
-        rack.client.ws.on(GraphParamSetBypassEvent, self._on_bypass_changed)
-        rack.client.ws.on(GraphOutputSetEvent, self._on_control_changed)
 
     # ------------------------------------------------------------------
     # Router configuration (whitelist, routing mode, hardware)
@@ -182,109 +140,6 @@ class RackWSServer:
             self._dirty = True
         return None
 
-    def _get_list(self):
-        data = self.rack.installed_plugins
-        return [
-            {
-                "uri": effect.get("uri"),
-                "name": effect.get("name"),
-                "brand": effect.get("brand"),
-                "label": effect.get("label"),
-                "category": effect.get("category"),
-            }
-            for effect in data
-        ]
-
-    def _get_order_data(self) -> list[dict]:
-        """Get current order as list of slot data with controls."""
-        return [_serialize_slot(slot) for slot in self.rack.slots]
-
-    def _move_slot(self, from_idx: int, to_idx: int):
-        return self.rack.request_move_slot(from_idx, to_idx)
-
-    def _set_param(self, label: str, symbol: str, value: float) -> None:
-        """Set a plugin parameter. Only works for INPUT controls."""
-        from mod_rack.mod_client import PortDirection
-
-        _log.debug("[RACK WS] _set_param: %s/%s = %s", label, symbol, value)
-
-        slot = self.rack.get_slot_by_label(label)
-        if not slot:
-            _log.debug("[RACK WS] slot not found: %s", label)
-            return
-
-        plugin = slot.plugin
-        if symbol not in plugin.controls:
-            _log.debug("[RACK WS] symbol not found: %s", symbol)
-            return
-
-        control = plugin.controls[symbol]
-        if control.direction != PortDirection.INPUT:
-            _log.debug("[RACK WS] not INPUT: %s", symbol)
-            return
-
-        plugin.param_set(symbol, value)
-        _log.debug("[RACK WS] param_set done")
-
-        # Manually broadcast since MOD doesn't echo back our own changes
-        message = json.dumps(
-            {
-                "event": "param",
-                "label": label,
-                "symbol": symbol,
-                "value": value,
-            }
-        )
-        if self._loop and self._clients:
-            asyncio.run_coroutine_threadsafe(self._broadcast(message), self._loop)
-
-    def _set_bypass(self, label: str, bypassed: bool) -> None:
-        """Set plugin bypass state."""
-        slot = self.rack.get_slot_by_label(label)
-        if slot:
-            slot.plugin.bypass(bypassed)
-
-    def _on_order_changed(self, slots: list["PluginSlot"]) -> None:
-        """Called when rack order changes - broadcast to all clients."""
-        slots_data = [_serialize_slot(slot) for slot in slots]
-        message = json.dumps({"event": "order", "slots": slots_data})
-
-        if self._loop and self._clients:
-            asyncio.run_coroutine_threadsafe(self._broadcast(message), self._loop)
-
-    def _on_control_changed(self, event: GraphParamSetEvent | GraphOutputSetEvent) -> None:
-        """Called when a plugin parameter changes - broadcast to all clients."""
-        _log.debug(
-            "[RACK WS] param changed: %s/%s = %s",
-            event.label,
-            event.symbol,
-            event.value,
-        )
-        message = json.dumps(
-            {
-                "event": "param",
-                "label": event.label,
-                "symbol": event.symbol,
-                "value": event.value,
-            }
-        )
-
-        if self._loop and self._clients:
-            asyncio.run_coroutine_threadsafe(self._broadcast(message), self._loop)
-
-    def _on_bypass_changed(self, event: GraphParamSetBypassEvent) -> None:
-        """Called when a plugin bypass state changes - broadcast to all clients."""
-        message = json.dumps(
-            {
-                "event": "bypass",
-                "label": event.label,
-                "bypassed": event.bypassed,
-            }
-        )
-
-        if self._loop and self._clients:
-            asyncio.run_coroutine_threadsafe(self._broadcast(message), self._loop)
-
     async def _broadcast(self, message: str) -> None:
         """Send message to all connected clients."""
         if not self._clients:
@@ -304,9 +159,7 @@ class RackWSServer:
         self._clients.add(websocket)
         _log.debug("[RACK WS] Client connected: %s", websocket.remote_address)
 
-        # Send current order on connect
-        slots_data = self._get_order_data()
-        await websocket.send(json.dumps({"event": "order", "slots": slots_data}))
+        # Send the current configuration on connect
         await websocket.send(json.dumps(self._config_payload()))
 
         try:
@@ -315,41 +168,7 @@ class RackWSServer:
                     msg = json.loads(raw)
                     cmd = msg.get("cmd")
 
-                    if cmd == "order":
-                        slots_data = self._get_order_data()
-                        await websocket.send(json.dumps({"event": "order", "slots": slots_data}))
-
-                    elif cmd == "thumb":
-                        uri = msg.get("uri")
-                        # HTTP call to MOD-UI is blocking: run it off the event loop
-                        data = await asyncio.to_thread(self.rack.client.effect_image, uri, "thumbnail.png")
-                        encoded = base64.b64encode(data).decode("ascii") if isinstance(data, bytes) else None
-                        await websocket.send(json.dumps({"event": "thumb", "uri": uri, "data": encoded}))
-
-                    elif cmd == "list":
-                        effects_list = self._get_list()
-                        await websocket.send(json.dumps({"event": "list", "effects": effects_list}))
-
-                    elif cmd == "param":
-                        label = msg.get("label")
-                        symbol = msg.get("symbol")
-                        value = msg.get("value")
-                        self._set_param(label, symbol, value)
-
-                    elif cmd == "bypass":
-                        label = msg.get("label")
-                        bypassed = msg.get("bypassed", False)
-                        self._set_bypass(label, bypassed)
-
-                    elif cmd == "mv":
-                        from_idx = msg.get("from_idx")
-                        to_idx = msg.get("to_idx")
-                        if from_idx is None or to_idx is None:
-                            _log.warning("[RACK WS] mv needs from_idx and to_idx: %s", msg)
-                            continue  # ignore this message, keep the connection (a `return` here closed the handler)
-                        self._move_slot(from_idx, to_idx)
-
-                    elif cmd == "config_get":
+                    if cmd == "config_get":
                         await websocket.send(json.dumps(self._config_payload()))
 
                     elif cmd in ("config_set", "plugin_allow", "plugin_deny", "plugin_set", "config_save"):

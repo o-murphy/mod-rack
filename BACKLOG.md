@@ -306,10 +306,9 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
   (see "MIDI mapping of controls"), so MOD itself handles them and no custom client protocol or event layer is needed.
   Needs: MIDI mapping in the UI (P1), MIDI devices (`/jack/get_midi_devices`, `/jack/set_midi_devices`, see matrix),
   a documented setup (hub power, which USB-MIDI devices to enable).
-- [ ] [P2] Cut the thin-client API from the router WS (`:9000`): `order`, `thumb`, `list`, `param`, `bypass`, `mv` existed
-  for small network clients; the web client only uses `config_get` / `config_set` / `plugin_*` / `config_save`
-  (it reads MOD directly and reorders by writing positions). Keep the router WS for config and status; remove the rest
-  once nothing depends on it (check `service.py`, README API section).
+- [x] [P2] Thin-client API cut from the router WS (`:9000`): `order`, `thumb`, `list`, `param`, `bypass`, `mv` are gone together with the MicroPython client
+  (`micropython/`, `tests/test_service_mv.py`). The WS keeps only the configuration (`config_get` / `config_set` / `plugin_*` / `config_save`); the client reads MOD directly
+  (order from the events, parameters / bypass / thumbnails / plugin list from MOD) and reorders by writing positions.
 - [ ] [P3] Mobile: Flutter shell (WebView / PWA) around the client first; a native engine on Android (Oboe + lilv,
   plugins rebuilt with the NDK, no JACK) is a separate large project (`mod-host` is tied to JACK)
 - [ ] [P3] Flutter / web client on the MOD protocol, able to act as router

@@ -113,7 +113,7 @@ a manual "be the router" guard is now only a UX question, not a correctness one.
 - **P1** `core/config` (+ vectors), `core/graph` (reducer), `ConfigSource` interface with the `server` implementation (what `router-link.ts` did). No behaviour change; DOM / WS comparison stays identical.
 - **P2** `core/engine`: the Orchestrator (events -> state -> debounced reconcile with `planChain`, layout normalisation / `plugin_pos`, whitelist policy), `core/mod-client` (REST + WS commands behind `Transport`), with fake Transport / Clock and event-stream replay tests against Python.
 - **P3** `client` mode in the browser (`/_rack/config` endpoint, mode selector), `serve.py` side of the endpoint.
-- **P4** Node adapter (headless entry on Node 24+, `file` config, the :9000 WS server for the existing clients), live-MOD parity with the Python router in every mode, then decide about `config_gen.py`, `micropython/` and the uv + systemd install, freeze the golden vectors, and remove the Python service.
+- **P4** Node adapter (headless entry on Node 24+, `file` config, the config service: express + `/_rack/config`, no thin-client WS protocol: the MicroPython client and `order` / `thumb` / `list` / `param` / `bypass` / `mv` on :9000 are removed, the client reads MOD directly), live-MOD parity with the Python router in every mode, then decide about `config_gen.py`, `micropython/` and the uv + systemd install, freeze the golden vectors, and remove the Python service.
 - **Then Jacks** (Front / Back view, read-only first), on top of the finished core.
 
 ## 8. Decisions (all taken)

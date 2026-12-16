@@ -43,7 +43,6 @@ include = [
     "pyproject.toml",
     "src/mod_rack/**/*.py",
     "src/mod_rack/**/*.pyi",
-    "micropython/**/*.py",
     "tests/**/*.py",
 ]
 line-length = 120
