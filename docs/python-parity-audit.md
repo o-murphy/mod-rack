@@ -69,3 +69,12 @@ engine's state was considered and rejected, because they answer different questi
 
 What is shared is the wire (`ModClient`, `protocol`) and the pure routing / layout code. In client mode (P3) both models listen to one
 `ModClient`: the engine decides the routing, the UI draws what MOD reports.
+
+
+## Live-MOD verification (MOD 0.14.4)
+
+`web/tests/live/engine.ts` runs one scenario against a live MOD with the TypeScript engine and with the real Python `Rack`, and diffs the final state of MOD after every step
+(links, positions). Result: identical for `hard_bypass`, `tripple_track`, `linear` and `patchbay` (small config) and for the real `config_modep.toml`
+(167 of its plugins installed there). Steps: start on an empty graph, three REST adds, bypass, `request_add_plugin`, `request_move_slot(0, 2)`, `request_remove_plugin`,
+`request_add_plugin_at`, a non-whitelisted plugin (removed after the debounce), `clear`.
+Not covered live: `disable_ports` / `join_*` flags on real plugins, WS reconnect, burst adds (their order depends on timing in Python as well).
