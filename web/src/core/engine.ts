@@ -41,6 +41,8 @@ export interface PluginSlot extends RSlot {
   controls: Map<string, PortControl>;
   /** Plugin._bypassed: the last bypass state MOD reported (not read from the `add` message, as in Python) */
   bypassed: boolean;
+  /** Plugin.thumbnail: the plugin's thumbnail.png, fetched once and cached; null when it cannot be fetched */
+  thumbnail: () => Promise<Uint8Array | null>;
   /** stops the plugin's event listeners (Python drops them when the Plugin is garbage collected) */
   dispose: () => void;
 }
@@ -122,6 +124,7 @@ export function createRack(opts: OrchestratorOptions) {
 
   /** What Orchestrator.__init__ does before subscribing: the config (fetched when missing / without plugins) and the installed plugins. */
   async function init(): Promise<void> {
+    await client.detectVersion();                       // Orchestrator.__init__ creates the Client first (Client.__init__ asks MOD for its version)
     if (!config || !config.plugins.length) {
       const fetched = await fetchConfig();
       if (fetched) config = config === null ? fetched : { hardware: config.hardware, rack: config.rack, plugins: fetched.plugins };
@@ -223,7 +226,14 @@ export function createRack(opts: OrchestratorOptions) {
     }
     const controls = new Map<string, PortControl>();
     for (const c of parseControlPorts(effect as never, { filterGuiControls: cfg().rack.filter_gui_controls }).sort((a, b) => a.index - b.index)) controls.set(c.symbol, c);
-    const slot: PluginSlot = { label, uri, x: 0, y: 0, size, ports, join_in: pc.join_inputs, join_out: pc.join_outputs, effect, controls, bypassed: false, dispose: () => {} };
+    let thumb: Uint8Array | null = null;
+    const slot: PluginSlot = {
+      label, uri, x: 0, y: 0, size, ports, join_in: pc.join_inputs, join_out: pc.join_outputs, effect, controls, bypassed: false, dispose: () => {},
+      async thumbnail() {
+        try { if (thumb === null) { const d = await client.effectImage(uri, "thumbnail.png"); thumb = d instanceof Uint8Array ? d : null; } } catch { /* try / finally: return */ }
+        return thumb;
+      },
+    };
     // Plugin._subscribe: listen to the parameter / output / bypass events of this plugin (the snapshot replays what MOD said before it was loaded)
     const offs = [
       client.on("param", (ev) => {
@@ -248,7 +258,7 @@ export function createRack(opts: OrchestratorOptions) {
       if (!loaded) {
         log(`Can not load plugin: ${ev.label}, ${ev.uri}`);
         // Defer removal - server may not be ready yet
-        clock.setTimeout(() => { client.effectRemove(ev.label).catch((e) => log(`remove failed: ${e}`)); }, debounceDelay * 1000);
+        clock.setTimeout(() => { client.effectRemove(ev.label).catch((e) => log(`remove failed: ${e}`)); }, DEFAULT_DEBOUNCE_DELAY * 1000);   // the constant, not the instance's delay (as in Python)
         return;
       }
       slot = loaded;

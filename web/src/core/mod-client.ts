@@ -14,12 +14,13 @@ type EventOf<T extends WsEvent["type"]> = Extract<WsEvent, { type: T }>;
 
 export interface ModClientOptions {
   transport: Transport;
-  /** MOD's version string, sent with /effect/get (cache busting); "0.0.0" when unknown, as in Python */
+  /** MOD's version string, sent with /effect/get (cache busting); "0.0.0" until `detectVersion()` finds it, as in Python */
   version?: string;
   log?: (msg: string) => void;
 }
 
-export function createModClient({ transport, version = "0.0.0", log = () => {} }: ModClientOptions) {
+export function createModClient({ transport, version: initialVersion = "0.0.0", log = () => {} }: ModClientOptions) {
+  let version = initialVersion;
   const listeners = new Map<string, Set<(ev: never) => void>>();
   const anyListeners = new Set<(ev: WsEvent) => void>();
 
@@ -59,7 +60,9 @@ export function createModClient({ transport, version = "0.0.0", log = () => {} }
   const ok = (v: unknown) => v === true;
 
   return {
-    version,
+    get version() { return version; },
+    /** Client.__init__ does this on construction: ask MOD for its version (the redirect of `/`) */
+    async detectVersion(): Promise<string> { if (transport.detectVersion) version = await transport.detectVersion(); return version; },
     transport,
 
     // ---------- events ----------
@@ -80,14 +83,15 @@ export function createModClient({ transport, version = "0.0.0", log = () => {} }
     async effectList(): Promise<unknown[]> { const d = await transport.request(rest.effectList()); return Array.isArray(d) ? d : []; },
     effectGet: (uri: string) => transport.request(rest.effectGet(uri, version)),
     effectImage: (uri: string, filename = "screenshot.png") => transport.request(rest.effectImage(uri, filename)),
-    /** [width, height] of a PNG, [0, 0] when it cannot be read (never throws, like Python) */
+    /** Client.effect_image_size: [width, height] from bytes 16..24 when the answer is `image/png` and at least 24 bytes; else [0, 0] (never throws) */
     async effectImageSize(uri: string, filename = "screenshot.png"): Promise<[number, number]> {
       try {
-        const d = await transport.request(rest.effectImage(uri, filename));
-        const png = d instanceof Uint8Array && d.length >= 24 && d[0] === 0x89 && d[1] === 0x50 && d[2] === 0x4e && d[3] === 0x47;
-        if (!png) return [0, 0];
-        const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
-        return [v.getUint32(16), v.getUint32(20)];
+        const d = await transport.request(rest.effectImage(uri, filename)) as (Uint8Array & { contentType?: string }) | null;
+        if (d instanceof Uint8Array && (d.contentType || "").includes("image/png") && d.length >= 24) {
+          const v = new DataView(d.buffer, d.byteOffset, d.byteLength);
+          return [v.getUint32(16), v.getUint32(20)];
+        }
+        return [0, 0];
       } catch { return [0, 0]; }
     },
     effectAdd: (label: string, uri: string, x = 200, y = 400) => transport.request(rest.effectAdd(label, uri, x, y)),

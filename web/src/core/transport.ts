@@ -5,6 +5,38 @@ import type { RestRequest } from "./protocol.ts";
 
 export const DEFAULT_SERVER_URL = "http://127.0.0.1:18181";
 
+/** HEADERS of mod_client.py. A browser ignores the User-Agent (it is a forbidden header); the Node adapter sends all three. */
+export const PYTHON_HEADERS = {
+  Accept: "application/json, text/plain, */*",
+  "User-Agent": "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:120.0) Gecko/20100101 Firefox/120.0",
+};
+
+/** urllib.parse.quote_plus: what `requests` puts in a query string (a space is "+", `~` stays, `!'()*` are escaped). */
+export function quotePlus(s: string): string {
+  return encodeURIComponent(s).replace(/%20/g, "+").replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());
+}
+
+/** The URL `requests.get(base + path, params=...)` calls. */
+export function requestUrl(baseUrl: string, req: RestRequest): string {
+  const q = req.params ? Object.entries(req.params).map(([k, v]) => quotePlus(k) + "=" + quotePlus(String(v))).join("&") : "";
+  return baseUrl + req.path + (q ? "?" + q : "");
+}
+
+/** Client._get_version: MOD answers `/` with a redirect whose Location carries `v=<version>`; "0.0.0" when it cannot be read.
+ *  (A browser hides the Location of a redirect, so there it is always "0.0.0"; Node and Deno can read it.) */
+export async function detectVersion(baseUrl: string, fetchImpl: typeof fetch = (...a) => fetch(...a), headers: Record<string, string> = PYTHON_HEADERS): Promise<string> {
+  try {
+    const r = await fetchImpl(baseUrl, { headers, redirect: "manual" });
+    if (r.status === 301 || r.status === 302) {
+      const location = r.headers.get("Location") || "";
+      let dec = location;
+      try { dec = decodeURIComponent(location); } catch { /* keep it raw */ }       // urllib.parse.unquote does not turn "+" into a space
+      return dec.split("v=").pop() as string;
+    }
+  } catch { /* "Could not resolve version" */ }
+  return "0.0.0";
+}
+
 export interface Transport {
   /** One REST call; the body is read like Client._parse_response (see `interpretResponse`). Rejects on a network error. */
   request(req: RestRequest): Promise<unknown>;
@@ -22,6 +54,8 @@ export interface Transport {
   disconnect(): void;
   readonly baseUrl: string;
   readonly wsUrl: string;
+  /** Client._get_version over this transport's fetch and headers ("0.0.0" when the redirect cannot be read) */
+  detectVersion?(): Promise<string>;
 }
 
 /** Client._parse_response for a non-image body: status >= 400 -> null; "true" / "false" -> a boolean; JSON -> its value; else the text, or null when empty. */
@@ -78,10 +112,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   let ws: WebSocket | undefined, open = false, run = false, delay = baseDelay, timer: ReturnType<typeof setTimeout> | undefined;
   const sub = <T>(set: Set<T>, cb: T) => { set.add(cb); return () => { set.delete(cb); }; };
 
-  const url = (req: RestRequest) => {
-    const q = req.params ? new URLSearchParams(Object.entries(req.params).map(([k, v]) => [k, String(v)])).toString() : "";
-    return baseUrl + req.path + (q ? "?" + q : "");
-  };
+  const url = (req: RestRequest) => requestUrl(baseUrl, req);
 
   async function request(req: RestRequest): Promise<unknown> {
     const init: RequestInit = req.method === "POST" ? { method: "POST", body: req.body, headers: { ...headers, "Content-Type": "text/plain" } } : { headers };
@@ -89,7 +120,8 @@ export function createTransport(opts: TransportOptions = {}): Transport {
     try {
       const r = await doFetch(url(req), { ...init, signal: ctl.signal });
       if (r.status >= 400) return null;
-      if ((r.headers.get("Content-Type") || "").includes("image/")) return new Uint8Array(await r.arrayBuffer());
+      const type = r.headers.get("Content-Type") || "";
+      if (type.includes("image/")) return Object.assign(new Uint8Array(await r.arrayBuffer()), { contentType: type });      // the bytes; the type is kept for effect_image_size
       return interpretResponse(r.status, await r.text());
     } catch (e) {
       if (ctl.signal.aborted) throw new Error(`${req.path}: no answer in ${timeoutMs} ms`);
@@ -107,8 +139,8 @@ export function createTransport(opts: TransportOptions = {}): Transport {
     sock.onerror = () => { /* the close event follows */ };
     sock.onclose = () => {
       if (ws !== sock) return;
-      const was = open; open = false;
-      if (was) for (const cb of [...closeCbs]) cb();
+      open = false;
+      for (const cb of [...closeCbs]) cb();                                  // WsConnection._handle_close: every close, also of an attempt that never opened
       schedule();
     };
   }
@@ -121,6 +153,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   return {
     baseUrl, wsUrl,
     request,
+    detectVersion: () => detectVersion(baseUrl, doFetch, headers),
     async download(u) {
       const ctl = new AbortController(), timer = timeoutMs > 0 ? setTimeout(() => ctl.abort(), timeoutMs) : undefined;
       try { const r = await doFetch(u, { headers, signal: ctl.signal }); return new Uint8Array(await r.arrayBuffer()); } finally { clearTimeout(timer); }
@@ -131,12 +164,11 @@ export function createTransport(opts: TransportOptions = {}): Transport {
     },
     get connected() { return open; },
     onMessage: (cb) => sub(msgCbs, cb), onOpen: (cb) => sub(openCbs, cb), onClose: (cb) => sub(closeCbs, cb),
-    connect() { if (run) return; run = true; delay = baseDelay; connectNow(); },
+    connect() { if (run) return; run = true; connectNow(); },                // the backoff is reset by a successful open only, as in WsConnection
     disconnect() {
       run = false; clearTimeout(timer);
-      const was = open; open = false;
+      open = false;                                                          // _connected.clear(); the close callback follows from the socket
       try { ws?.close(); } catch { /* already closed */ }
-      if (was) for (const cb of [...closeCbs]) cb();
     },
   };
 }

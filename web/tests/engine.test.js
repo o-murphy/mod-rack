@@ -33,7 +33,7 @@ function makeClock() {
 }
 
 // a PNG header with the given size: all effectImageSize reads
-const png = ([w, h]) => { const b = new Uint8Array(24); b.set([0x89, 0x50, 0x4e, 0x47], 0); new DataView(b.buffer).setUint32(16, w); new DataView(b.buffer).setUint32(20, h); return b; };
+const png = ([w, h]) => { const b = new Uint8Array(24); new DataView(b.buffer).setUint32(16, w); new DataView(b.buffer).setUint32(20, h); return Object.assign(b, { contentType: "image/png" }); };
 
 async function replay(c) {
   const clock = makeClock();
@@ -51,13 +51,13 @@ async function replay(c) {
     onMessage(cb) { onMsg = cb; return () => {}; }, onOpen(cb) { open.push(cb); return () => {}; }, onClose(cb) { close.push(cb); return () => {}; },
     connect() {}, disconnect() {},
     send(text) { cmd("ws", text); return true; },
-    async download() { throw new Error("no file server"); },
+    async download() { if (!c.fetch || c.fetch.error) throw new Error("no file server"); return new TextEncoder().encode(c.fetch.text); },
     async request(req) {
       const p = req.path;
       if (p === "/effect/list") return Object.keys(golden.effects).map((uri) => ({ uri }));
       if (p === "/effect/get") { const e = golden.effects[req.params.uri]; if (!e) throw new Error("unknown " + req.params.uri); return structuredClone(e.data); }
       if (p.startsWith("/effect/image/")) return png(golden.effects[req.params.uri].size);
-      if (p.startsWith("/effect/add//graph/")) { const label = p.slice("/effect/add//graph/".length); cmd("add", label, req.params.uri, req.params.x, req.params.y); plugins.add(label); return { valid: true }; }
+      if (p.startsWith("/effect/add//graph/")) { const label = p.slice("/effect/add//graph/".length); cmd("add", label, req.params.uri, req.params.x, req.params.y); if (c.add_fails === "invalid") return { valid: false }; if (c.add_fails === "none") return null; plugins.add(label); return { valid: true }; }
       if (p.startsWith("/effect/remove//graph/")) { const label = p.slice("/effect/remove//graph/".length); cmd("remove", label); return !c.fail_remove && plugins.has(label); }
       if (p.startsWith("/effect/connect//graph/") || p.startsWith("/effect/disconnect//graph/")) {
         const dis = p.startsWith("/effect/disconnect"), [a, b] = p.slice(p.indexOf("//") + 1).split(",").map(unGraph);
@@ -78,11 +78,11 @@ async function replay(c) {
     else if (q[0] === "remove" && q.length >= 2) plugins.delete(unGraph(q[1]));
   };
   const rack = createRack({
-    client, config: validateConfig(c.config), mode: c.mode, clock,
+    client, config: c.config === null ? null : validateConfig(c.config), mode: c.mode, clock,
     random: () => (n++ % golden.alphabet.length + 0.5) / golden.alphabet.length,     // secrets.choice -> the next letter
   });
   rack.onRackOrderChanged((slots) => emits.push({ t: clock.now, order: slots.map((s) => s.label) }));
-  await rack.init();
+  try { await rack.init(); } catch (e) { return { initError: e.message }; }
 
   const methods = {
     request_add_plugin: (...a) => rack.requestAddPlugin(...a),
@@ -118,6 +118,7 @@ async function replay(c) {
 for (const c of golden.cases) {
   test(`engine: ${c.name}`, async () => {
     const got = await replay(c);
+    if (c.init_error !== undefined) return assert.equal(got.initError, c.init_error);       // Orchestrator.__init__ raises ValueError
     assert.deepEqual(got.commands, c.commands);
     assert.deepEqual(got.emits, c.emits);
     assert.deepEqual(got.state, c.state);

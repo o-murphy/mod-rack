@@ -251,6 +251,29 @@ def rest_cases() -> list[dict]:
     return out
 
 
+URL_BASE = "http://mod:18181"
+URL_CASES: list[tuple[str, dict]] = [
+    ("/effect/list", {}),
+    ("/effect/get", {"uri": "http://x/Gain", "version": "V1"}),
+    ("/effect/get", {"uri": "http://x/y#z", "version": "0.0.0"}),
+    ("/effect/get", {"uri": "urn:a b/c~d*e'f(g)h!i+j&k=l?m%n\u00e9\u0416 ", "version": "v=1"}),
+    ("/effect/add//graph/gain1", {"uri": "http://x/Gain", "x": 150, "y": 100}),
+    ("/effect/add//graph/gain1", {"uri": "http://x/Gain", "x": 150.5, "y": 100.25}),
+    ("/effect/preset/load//graph/gain1", {"uri": "http://x/p#1"}),
+    ("/effect/connect//graph/capture_1,/graph/gain1/In", {}),
+    ("/effect/image/screenshot.png", {"uri": "http://guitarix.sourceforge.net/plugins/gx_amp#GUITARIX"}),
+]  # fmt: skip
+
+
+def url_cases() -> list[dict]:
+    import requests
+
+    return [
+        {"base": URL_BASE, "path": p, "params": q, "url": requests.Request("GET", URL_BASE + p, params=q).prepare().url}
+        for p, q in URL_CASES
+    ]
+
+
 RESPONSES = [
     (200, "true"),
     (200, "True"),
@@ -342,6 +365,7 @@ def build() -> dict:
         "rest": rest_cases(),
         "response": response_cases(),
         "ws_url": ws_url_cases(),
+        "urls": url_cases(),
         "file_url": file_url_cases(),
     }
 
@@ -349,7 +373,7 @@ def build() -> dict:
 def render(data: dict) -> str:
     """One case per line: small file, line-based diffs."""
     parts = []
-    for key in ("parse", "not_modelled", "ws", "rest", "response", "ws_url", "file_url"):
+    for key in ("parse", "not_modelled", "ws", "rest", "response", "ws_url", "file_url", "urls"):
         lines = ",\n".join(json.dumps(c, ensure_ascii=False, separators=(",", ":")) for c in data[key])
         parts.append(f'"{key}":[\n{lines}\n]')
     return '{"version":' + str(data["version"]) + "," + ",".join(parts) + "}\n"

@@ -88,3 +88,38 @@ test("a REST call without an answer rejects after timeoutMs", async () => {
   const t = createTransport({ fetchImpl, timeoutMs: 20 });
   await assert.rejects(t.request(rest.effectRemove("nope")), /no answer in 20 ms/);
 });
+
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { requestUrl, quotePlus, detectVersion } from "../src/core/transport.ts";
+
+const golden = JSON.parse(readFileSync(process.env.PROTOCOL_GOLDEN || fileURLToPath(new URL("../../tests/golden/protocol.json", import.meta.url)), "utf8"));
+test("the request URL is what `requests` builds (quote_plus: `~` stays, `*` and `'()!` are escaped, a space is +)", () => {
+  for (const c of golden.urls) assert.equal(requestUrl(c.base, { method: "GET", path: c.path, params: c.params }), c.url, c.path + JSON.stringify(c.params));
+  assert.equal(quotePlus("a b~*"), "a+b~%2A");
+});
+
+test("Client._get_version: the version is in the Location of the redirect of /", async () => {
+  const redirect = (status, location) => async () => ({ status, headers: { get: (h) => (h.toLowerCase() === "location" ? location : null) } });
+  assert.equal(await detectVersion("http://mod:18181", redirect(302, "/?v=1.13.2%2Bbuild%207")), "1.13.2+build 7");   // unquoted, as urllib does
+  assert.equal(await detectVersion("http://mod:18181", redirect(301, "/x/?v=abc")), "abc");
+  assert.equal(await detectVersion("http://mod:18181", redirect(200, "")), "0.0.0");
+  assert.equal(await detectVersion("http://mod:18181", redirect(302, "/no-version")), "/no-version");                  // split("v=")[-1] of a Location without v=
+  assert.equal(await detectVersion("http://mod:18181", async () => { throw new Error("down"); }), "0.0.0");
+});
+
+test("WebSocket: the close callback runs for every close, also of an attempt that never opened; connect() keeps the backoff", async () => {
+  FakeWS.all.length = 0;
+  const t = createTransport({ WebSocketImpl: FakeWS, reconnectMs: 10, maxReconnectMs: 80 });
+  let closes = 0; t.onClose(() => closes++);
+  t.connect();
+  FakeWS.all[0].close(); assert.equal(closes, 1);                                   // refused: WsConnection._handle_close still reports it
+  await tick(15); FakeWS.all[1].close(); assert.equal(closes, 2);                   // the next wait is 20 ms
+  t.disconnect(); await tick(5);
+  t.connect();                                                                      // Python does not reset the delay here (only a successful open does)
+  FakeWS.all.at(-1).close();
+  const n = FakeWS.all.length;
+  await tick(25); assert.equal(FakeWS.all.length, n, "still waiting: the delay is 40 ms now, not 10");
+  await tick(30); assert.equal(FakeWS.all.length, n + 1);
+  t.disconnect();
+});

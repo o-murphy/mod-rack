@@ -11,11 +11,11 @@ ported yet**. The Python code is the reference; the TypeScript tests replay vect
 | `rack.GridLayoutManager`, `RoutingManager` (`calculate_chain_connections`, `plan_sync`, `plan_chain`, pairs, join rules) | `routing.ts` | `golden/routing.json` (730 cases) |
 | `schema.config` (`Config`, `parse`, `to_toml`, lookups, lax bool coercion) | `config.ts`, `coerce.ts` | `golden/config.json` (33 cases, incl. the lookups) |
 | `schema.effect` (`Effect` and its parts, validation, defaults) and pydantic's lax int / float / bool / str | `effect.ts`, `coerce.ts` | `golden/schema.json` (every probe value for each type, 40+ effect answers) |
-| `mod_client.WsProtocol.parse`, WS command text, REST request shapes, `_parse_response`, `ws_url`, `download_file` URL | `protocol.ts`, `transport.ts` | `golden/protocol.json` (121 vectors) |
+| `mod_client.WsProtocol.parse`, WS command text, REST request shapes, the exact URL `requests` builds (`quote_plus`), `_parse_response`, `ws_url`, `download_file` URL, `_get_version`, `WsConnection` reconnect / close rules | `protocol.ts`, `transport.ts` | `golden/protocol.json` (incl. 9 URL vectors) + `transport.test.js` |
 | `mod_client.WsClient` (`on` with `StateSnapshot` replay, `pong`, `effect_*` over WS), `Client` calls used by the router | `mod-client.ts` | `golden/engine.json` (the TS test runs over the real `createModClient`) |
 | `controls.PortControl`, `parse_control_ports` | `controls.ts` | `golden/controls.json` (6 effects × probes) |
-| `plugin.Plugin` (ports filter / sort, `disable_ports`, control cache, bypass, `param_set`, `bypass`, `load_supported`) | `engine.ts` | `golden/engine.json` |
-| `rack.PluginSlot`, `HardwareSlot`, `Orchestrator`, `Rack` (all handlers, debounce, normalisation, `reconnect_seamless`, `request_*`, `clear`, OBSERVER / MANAGER, whitelist removal) | `engine.ts` | `golden/engine.json` (25 scenarios: commands with times, WS text, final state, order emissions) |
+| `plugin.Plugin` (ports filter / sort, `disable_ports`, control cache, bypass, `param_set`, `bypass`, `load_supported`, `thumbnail`) | `engine.ts` | `golden/engine.json` |
+| `rack.PluginSlot`, `HardwareSlot`, `Orchestrator`, `Rack` (all handlers, debounce, normalisation, `reconnect_seamless`, `request_*`, `clear`, OBSERVER / MANAGER, whitelist removal) | `engine.ts` | `golden/engine.json` (35 scenarios: commands with times, WS text, final state, order emissions; init from the file server; failed adds; first / last / only slot removal) + `engine-lock.test.js` |
 
 ## 2. Differences that remain
 
@@ -25,7 +25,9 @@ belongs to a later phase.
 | What | Python | TypeScript | Why |
 |---|---|---|---|
 | Float text in commands | `f"{1.0}"` → `1.0`; ints stay `1` | `param_set` values are sent as the float repr (`pyFloatStr`); a REST position of a whole number is `220`, not `220.0` | JS cannot tell `1` from `1.0`. MOD parses both. |
-| No reconnect after a DNS / SSL error | `WsConnection._is_recoverable` | the browser always reconnects | a browser `WebSocket` does not say why it failed. The Node adapter (P4) gets the error cause and will port the rule. |
+| No reconnect after a DNS / SSL error or a 401 / 403 / 404 answer to the upgrade | `WsConnection._is_recoverable` | the browser always reconnects | a browser `WebSocket` does not say why it failed. The Node adapter (P4) gets the error cause and will port the rule. |
+| `User-Agent` header | a Firefox string (`HEADERS`) | the browser ignores it; `PYTHON_HEADERS` is exported for the Node adapter | the header is forbidden in browsers |
+| MOD version (`Client._get_version`) | read from the redirect of `/` | `detectVersion()` does the same, but a browser cannot read a redirect's `Location`, so there it stays `0.0.0` (MOD answers either way) | platform limit; Node / Deno read it |
 | Event listeners | weak references | explicit unsubscribe (`slot.dispose()` when a slot goes) | no GC hook in JS |
 | `onAny` | — | extra listener for the UI, no replay | the UI needs every event |
 | `StateSnapshot` identity of events Python leaves unmodelled | `UnknownEvent`: the whole message | the whole event as JSON | same effect |
@@ -41,11 +43,8 @@ pydantic lax coercion of config values (`coerce.ts`; bool takes `0 / 1 / "yes" /
 
 | Python | Used by | Plan |
 |---|---|---|
-| `Client._get_version` (MOD version from the redirect of `/`, sent as `version=` with `/effect/get`) | `effect_get` | TS defaults to `"0.0.0"`. A browser cannot read a redirect (`opaqueredirect`); the Node adapter (P4) will detect it. MOD answers either way. |
-| `Client.effect_image_size` for non-PNG | `Plugin.size` | TS checks the PNG signature (Python the `Content-Type`); both give `0, 0` for a JPEG |
 | `Client.pedalboard_*`, `snapshot_*`, `banks_*`, `midi_*`, `system_info`, `system_prefs` | nothing in Python (router, service, config_gen) | not needed for parity; the web UI has its own calls where it needs them |
 | `Config.load(path)` (file; missing file → defaults + warning) | service | Node adapter (P4); the browser gets the text from `ConfigSource` |
-| `Plugin.thumbnail` (cached `thumbnail.png`) | `service._serialize_slot` | the UI loads images itself; add with the service port |
 | `service.py` (WS server :9000: `config_get`, `list`, `order`, `param`, `bypass`, `mv`, `config_set`, `plugin_allow/deny/set`, `config_save`; `_set_param` accepts INPUT controls only) | the web UI in `server` mode | P4 (Node adapter) |
 | `config_gen.py` + `assets/plugins.toml` (generate a config from MOD's plugin list) | CLI `mod-rack config` | P4 decision: port or keep as a small script |
 | `__main__.py` CLI, `logger.py` | — | P4 |

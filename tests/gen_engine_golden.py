@@ -171,8 +171,12 @@ class FakeTimer:
 class MockClient:
     """The MOD REST API as the router sees it, plus the events MOD would send back."""
 
-    def __init__(self, drv: Driver, *, fail_remove: bool = False):
+    def __init__(
+        self, drv: Driver, *, fail_remove: bool = False, add_fails: str | None = None, fetch: dict | None = None
+    ):
         self.drv = drv
+        self.add_fails = add_fails
+        self.fetch = fetch
         # the REAL WsClient (StateSnapshot, replay to late listeners, pong), only its socket is replaced by the recorder
         self.ws = WsClient("http://mod:18181")
         self.ws.conn._connected.set()
@@ -198,6 +202,11 @@ class MockClient:
             case ["disconnect", a, b, *_]:
                 self.edges.discard((a.removeprefix(pre), b.removeprefix(pre)))
 
+    def download_file(self, filepath):
+        if self.fetch is None or "error" in self.fetch:
+            raise ConnectionError("no file server")
+        return self.fetch["text"].encode()
+
     def effect_list(self):
         return [{"uri": u} for u in EFFECTS]
 
@@ -209,6 +218,10 @@ class MockClient:
 
     def effect_add(self, label, uri, x=200, y=400):
         self.drv.cmd("add", label, uri, x, y)
+        if self.add_fails == "invalid":
+            return {"valid": False}
+        if self.add_fails == "none":
+            return None
         self.plugins[label] = uri
         self.drv.echo(f"add /graph/{label} {uri} {int(x)}.0 {int(y)}.0 0.0")
         return {"valid": True}
@@ -372,20 +385,32 @@ class InsertionOrderedSet:
         return set(other) - set(self._d)
 
 
-def run(name: str, cfg: dict, script, *, mode: str = "manager", fail_remove: bool = False) -> dict:
+def run(
+    name: str,
+    cfg: dict | None,
+    script,
+    *,
+    mode: str = "manager",
+    fail_remove: bool = False,
+    add_fails: str | None = None,
+    fetch: dict | None = None,
+) -> dict:
     drv = Driver()
     FakeTimer.clock = drv
     counter = itertools.count()
     saved = (rack_mod.Client, threading.Timer, secrets.choice)
-    drv.client = MockClient(drv, fail_remove=fail_remove)
+    drv.client = MockClient(drv, fail_remove=fail_remove, add_fails=add_fails, fetch=fetch)
     rack_mod.Client = lambda _url=None: drv.client  # type: ignore[assignment]
     threading.Timer = FakeTimer  # type: ignore[misc,assignment]
     secrets.choice = lambda seq: seq[next(counter) % len(seq)]  # type: ignore[assignment]
     try:
-        drv.rack = Rack(
-            config=Config.model_validate(cfg),
-            mode=OrchestratorMode.MANAGER if mode == "manager" else OrchestratorMode.OBSERVER,
-        )
+        try:
+            drv.rack = Rack(
+                config=None if cfg is None else Config.model_validate(cfg),
+                mode=OrchestratorMode.MANAGER if mode == "manager" else OrchestratorMode.OBSERVER,
+            )
+        except ValueError as err:  # "No plugins configured..." (Orchestrator.__init__)
+            return {"name": name, "config": cfg, "fetch": fetch, "init_error": str(err)}
         drv.rack._connections = InsertionOrderedSet()  # type: ignore[assignment]
         drv.rack.on_rack_order_changed(drv.emit_hook)
         drv.open()  # the socket opens: the snapshot starts empty
@@ -418,8 +443,10 @@ def run(name: str, cfg: dict, script, *, mode: str = "manager", fail_remove: boo
     return {
         "name": name,
         "config": cfg,
+        "fetch": fetch,
         "mode": mode,
         "fail_remove": fail_remove,
+        "add_fails": add_fails,
         "ops": drv.ops,
         "end": drv.now,
         "commands": drv.commands,
@@ -512,6 +539,25 @@ def s_bad_effect(d):
     d.ws(
         "add /graph/broken urn:bad 400.0 100.0 0.0", 0.2
     )  # whitelisted, but its /effect/get answer is invalid: no slot, and no removal
+    d.advance(0.5)
+
+
+def s_request_edges(d):
+    boot(d, CHAIN3)
+    d.call(
+        "request_remove_plugin", "a_stereo"
+    )  # the first slot: its neighbours are the hardware input and the next slot
+    d.advance(0.5)
+    d.call("request_remove_plugin", "c_synth")  # the last slot: the next neighbour is the hardware output
+    d.advance(0.5)
+    d.call("request_remove_plugin", "b_mono")  # the only one left: hardware to hardware
+    d.advance(0.5)
+
+
+def s_add_fails(d):
+    boot(d, CHAIN3[:1])
+    d.call("request_add_plugin", "urn:mono")  # REST answers {"valid": false} / nothing: no label
+    d.call("request_add_plugin_at", "urn:stereo", 0)
     d.advance(0.5)
 
 
@@ -659,6 +705,26 @@ add("drag: debounce, unknown label, sub-pixel move", config("hard_bypass"), s_dr
 add("cables: cut, extra, resetConnections", config("hard_bypass"), s_user_cuts_cable)
 add("whitelist: not listed is removed, not installed is ignored", config("hard_bypass"), s_unsupported)
 add("invalid /effect/get answer: the plugin is not loaded", config("hard_bypass"), s_bad_effect)
+add("request_remove_plugin: first, last and only slot", config("hard_bypass"), s_request_edges)
+add("request_remove_plugin: tripple_track", config("tripple_track", hw={"join_outputs": True}), s_request_edges)
+add("request_add_plugin: MOD says valid=false", config("hard_bypass"), s_add_fails, add_fails="invalid")
+add("request_add_plugin: MOD answers nothing", config("hard_bypass"), s_add_fails, add_fails="none")
+FETCHED = '[[plugins]]\nname = "Mono"\nuri = "urn:mono"\n[[plugins]]\nname = "Stereo"\nuri = "urn:stereo"\njoin_inputs = true\n'
+add("init: no config, fetched from the file server", None, s_boot, fetch={"text": FETCHED})
+add(
+    "init: config without plugins gets the fetched plugins",
+    config("tripple_track", plugins=[], hw={"join_inputs": True}),
+    s_boot,
+    fetch={"text": FETCHED},
+)
+add("init: no config and no file server", None, s_boot, fetch={"error": True})
+add("init: no config and a broken file", None, s_boot, fetch={"text": "[rack\n"})
+add(
+    "init: config without plugins and a file without plugins",
+    config("hard_bypass", plugins=[]),
+    s_boot,
+    fetch={"text": "[rack]\n"},
+)
 add("requests: add_at / add / move / remove", config("hard_bypass"), s_requests)
 add("requests (patchbay): no pre-connect, no routing", config("patchbay"), s_requests)
 add("requests (observer): no routing, no normalization", config("hard_bypass"), s_requests, mode="observer")

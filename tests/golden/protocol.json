@@ -163,4 +163,14 @@
 {"base":"http://modep.local","path":"rack/config.toml","url":"http://modep.local:8081/download/file/rack/config.toml"},
 {"base":"http://192.168.1.5:80/","path":"a b/c.toml","url":"http://192.168.1.5:8081/download/file/a b/c.toml"},
 {"base":"https://host:443","path":"x","url":"https://host:8081/download/file/x"}
+],"urls":[
+{"base":"http://mod:18181","path":"/effect/list","params":{},"url":"http://mod:18181/effect/list"},
+{"base":"http://mod:18181","path":"/effect/get","params":{"uri":"http://x/Gain","version":"V1"},"url":"http://mod:18181/effect/get?uri=http%3A%2F%2Fx%2FGain&version=V1"},
+{"base":"http://mod:18181","path":"/effect/get","params":{"uri":"http://x/y#z","version":"0.0.0"},"url":"http://mod:18181/effect/get?uri=http%3A%2F%2Fx%2Fy%23z&version=0.0.0"},
+{"base":"http://mod:18181","path":"/effect/get","params":{"uri":"urn:a b/c~d*e'f(g)h!i+j&k=l?m%néЖ ","version":"v=1"},"url":"http://mod:18181/effect/get?uri=urn%3Aa+b%2Fc~d%2Ae%27f%28g%29h%21i%2Bj%26k%3Dl%3Fm%25n%C3%A9%D0%96+&version=v%3D1"},
+{"base":"http://mod:18181","path":"/effect/add//graph/gain1","params":{"uri":"http://x/Gain","x":150,"y":100},"url":"http://mod:18181/effect/add//graph/gain1?uri=http%3A%2F%2Fx%2FGain&x=150&y=100"},
+{"base":"http://mod:18181","path":"/effect/add//graph/gain1","params":{"uri":"http://x/Gain","x":150.5,"y":100.25},"url":"http://mod:18181/effect/add//graph/gain1?uri=http%3A%2F%2Fx%2FGain&x=150.5&y=100.25"},
+{"base":"http://mod:18181","path":"/effect/preset/load//graph/gain1","params":{"uri":"http://x/p#1"},"url":"http://mod:18181/effect/preset/load//graph/gain1?uri=http%3A%2F%2Fx%2Fp%231"},
+{"base":"http://mod:18181","path":"/effect/connect//graph/capture_1,/graph/gain1/In","params":{},"url":"http://mod:18181/effect/connect//graph/capture_1,/graph/gain1/In"},
+{"base":"http://mod:18181","path":"/effect/image/screenshot.png","params":{"uri":"http://guitarix.sourceforge.net/plugins/gx_amp#GUITARIX"},"url":"http://mod:18181/effect/image/screenshot.png?uri=http%3A%2F%2Fguitarix.sourceforge.net%2Fplugins%2Fgx_amp%23GUITARIX"}
 ]}

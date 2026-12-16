@@ -94,7 +94,11 @@ test("ws commands report whether they were sent", () => {
 test("effectImageSize reads a PNG header and never throws", async () => {
   const t = fakeTransport(), c = createModClient({ transport: t });
   const png = new Uint8Array(33); png.set([0x89, 0x50, 0x4e, 0x47]); new DataView(png.buffer).setUint32(16, 320); new DataView(png.buffer).setUint32(20, 240);
-  t.answer = () => png; assert.deepEqual(await c.effectImageSize("urn:x"), [320, 240]);
+  t.answer = () => Object.assign(png, { contentType: "image/png" }); assert.deepEqual(await c.effectImageSize("urn:x"), [320, 240]);
+  t.answer = () => Object.assign(new Uint8Array(33), { contentType: "image/jpeg" }); assert.deepEqual(await c.effectImageSize("urn:x"), [0, 0]);   // only image/png is read
+  const noSig = new Uint8Array(24); new DataView(noSig.buffer).setUint32(16, 7); new DataView(noSig.buffer).setUint32(20, 9);
+  t.answer = () => Object.assign(noSig, { contentType: "image/png; charset=x" }); assert.deepEqual(await c.effectImageSize("urn:x"), [7, 9]);        // no signature check, like struct.unpack
+  t.answer = () => Object.assign(new Uint8Array(23), { contentType: "image/png" }); assert.deepEqual(await c.effectImageSize("urn:x"), [0, 0]);
   t.answer = () => new Uint8Array(5); assert.deepEqual(await c.effectImageSize("urn:x"), [0, 0]);
   t.answer = () => { throw new Error("boom"); }; assert.deepEqual(await c.effectImageSize("urn:x"), [0, 0]);
 });

@@ -9,7 +9,7 @@ import { validateConfig } from "../src/core/config.ts";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const EFFECT = { uri: "urn:n", name: "N", ports: { audio: { input: [{ index: 0, name: "in", symbol: "in" }], output: [{ index: 0, name: "out", symbol: "out" }] } } };
-const png = () => { const b = new Uint8Array(24); b.set([0x89, 0x50, 0x4e, 0x47]); return b; };
+const png = () => Object.assign(new Uint8Array(24), { contentType: "image/png" });
 
 test("a handler waits for the lock held by reconnect_seamless", async () => {
   const log = [];
