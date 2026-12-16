@@ -16,7 +16,8 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": false
+    "verbatimModuleSyntax": false,
+    "types": []
   },
   "include": [
     "src/**/*.js",
@@ -24,6 +25,7 @@
   ],
   "exclude": [
     "node_modules",
-    "public"
+    "public",
+    "src/node"
   ]
 }
