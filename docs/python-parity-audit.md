@@ -78,3 +78,17 @@ What is shared is the wire (`ModClient`, `protocol`) and the pure routing / layo
 (167 of its plugins installed there). Steps: start on an empty graph, three REST adds, bypass, `request_add_plugin`, `request_move_slot(0, 2)`, `request_remove_plugin`,
 `request_add_plugin_at`, a non-whitelisted plugin (removed after the debounce), `clear`.
 Not covered live: `disable_ports` / `join_*` flags on real plugins, WS reconnect, burst adds (their order depends on timing in Python as well).
+
+
+## Web server (web/serve.py -> web/src/node/app.ts)
+
+`web/tests/live/serve-parity.ts` starts the real Tornado `serve.py` and the Node app on one fake MOD and compares 25 requests (status, Content-Type, Location, body, Etag / 304,
+what MOD receives: method, URL, Host, Content-Type, X-Upload-Config, body) and the WebSocket relay (the Host / Origin MOD sees, text frames both ways). Same: the browser's Host goes
+to MOD, only Content-Type / Location come back, GET does not follow redirects and POST follows up to 5 (303, or 301 / 302 of a POST, become a GET), a POST always has a Content-Type
+(urlencoded by default), gzip is asked for and unpacked, a down or slow MOD (20 s, POST 120 s) is a 599, `/_mod/` asks for `/?v=<release>` (read once), Tornado's error pages and default
+`text/html; charset=UTF-8`, `Etag` (sha1 of the body; sha512 for the bundle) with 304 on `If-None-Match`, `Last-Modified` / `If-Modified-Since` and `Expires` of the bundle, HEAD and other methods are 405.
+
+Deliberate differences:
+- A `%`-escape in a path (`/a/b%20c`): Tornado decodes it before it builds the MOD URL and answers 400; the Node app passes the path through unchanged (MOD gets what the browser sent).
+- A binary WebSocket frame: Tornado forwards it as a text frame (a bug); the relay keeps the frame type. MOD only sends text.
+- No `Range` support for the bundle (Tornado advertises `Accept-Ranges`).
