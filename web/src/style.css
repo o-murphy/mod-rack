@@ -318,3 +318,11 @@ body.jacks.rackstyle .chain { gap:46px; padding-top:14px; padding-bottom:14px; }
 .jack.off { opacity:.35; }
 .jack.ghost { border-style:dashed; }
 .slot.popup .jrow { display:none; }
+#jcab { position:absolute; left:0; top:0; z-index:6; pointer-events:none; overflow:visible; }
+#jcab path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+#jcab .casing { stroke:#000; stroke-opacity:.45; stroke-width:9; }
+#jcab .cable { stroke-width:5; }
+#jcab .cable.sel { stroke-width:8; filter:drop-shadow(0 0 6px currentColor); }
+#jcab .cable.dim { opacity:.35; }
+#jcab .hit { stroke:transparent; stroke-width:26; pointer-events:stroke; cursor:pointer; }
+body[data-view="mod"] #jcab { display:none; }

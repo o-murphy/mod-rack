@@ -1,6 +1,7 @@
 // The Jacks view's plates (docs/jacks-plan.md, J2): every plugin card gets its IN jacks above the head and its OUT jacks below, and the two hardware
 // plates ("Audio in" first, "Audio out" last) join the rack. The data is core/jacks-model.ts; this only keeps the DOM in step with it.
-// Cables are drawn by J3. createJacks({ st, getCards, displaySlots }) -> { schedule, sync, hwTop, hwBottom }
+// J3: the cables are one SVG over the rack (#jcab), drawn from the same model. createJacks({ st, getCards, displaySlots }) -> { schedule, sync, hwTop, hwBottom }
+import { sv } from "./svg.ts";
 import { buildJacks, type Jack, type JackKind, type Plate } from "../core/jacks-model.ts";
 
 export const JACK_COLORS = ["#e5484d", "#f5a524", "#3ec46d", "#3b9eff", "#a371f7", "#f472b6", "#2dd4bf", "#facc15"];   // audio: one per source jack
@@ -50,6 +51,75 @@ export function createJacks({ st, getCards, displaySlots }) {
     row.replaceChildren(...items);
   }
 
+  // ---- cables (J3) ----
+  let selCable = "";
+  const ro = new ResizeObserver(() => schedule());
+  type Pt = { x: number; y: number };
+  function pathFor(o: Pt, t: Pt, fromI: number, toI: number, obstacles: { x: number; y: number; r: number }[], lane: number, chainW: number): string {
+    if (toI === fromI + 1) { const dy = Math.max(26, (t.y - o.y) / 2); return `M${o.x} ${o.y} C${o.x} ${o.y + dy} ${t.x} ${t.y - dy} ${t.x} ${t.y}`; }
+    if (t.y > o.y) {
+      const probe = sv("path", {}) as SVGPathElement;
+      const clear = (d: string) => {
+        probe.setAttribute("d", d); const len = probe.getTotalLength();
+        for (let k = 0; k <= 80; k++) { const q = probe.getPointAtLength(len * k / 80); if (obstacles.some((j) => Math.hypot(q.x - j.x, q.y - j.y) < j.r)) return false; }
+        return true;
+      };
+      const dy = (t.y - o.y) / 2;
+      const cands = [
+        `M${o.x} ${o.y} C${o.x} ${o.y + dy} ${t.x} ${t.y - dy} ${t.x} ${t.y}`,
+        `M${o.x} ${o.y} L${o.x} ${t.y - 40} C${o.x} ${t.y - 12} ${t.x} ${t.y - 28} ${t.x} ${t.y}`,
+        `M${o.x} ${o.y} C${o.x} ${o.y + 28} ${t.x} ${o.y + 12} ${t.x} ${o.y + 40} L${t.x} ${t.y}`,
+      ];
+      const ok = cands.find(clear); if (ok) return ok;
+    }
+    let right = Math.max(o.x, t.x); for (const j of obstacles) right = Math.max(right, j.x + j.r);
+    const gx = Math.min(right + 26 + (lane % 4) * 9, chainW - 30), dir = t.y >= o.y ? 1 : -1;
+    return `M${o.x} ${o.y} C${o.x} ${o.y + 24} ${gx} ${o.y + 4} ${gx} ${o.y + 34 * dir} L${gx} ${t.y - 34} C${gx} ${t.y - 4} ${t.x} ${t.y - 24} ${t.x} ${t.y}`;
+  }
+
+  function drawCables(model, colorOf: (c: any) => string) {
+    const wrap = document.getElementById("chainwrap"), chain = document.getElementById("chain");
+    if (!wrap || !chain) return;
+    let cab = document.getElementById("jcab") as unknown as SVGSVGElement | null;
+    if (!cab) { cab = sv("svg", { id: "jcab" }) as SVGSVGElement; wrap.appendChild(cab); }
+    if (st.popup) { cab.style.display = "none"; return; }
+    cab.style.display = "";
+    const wr = wrap.getBoundingClientRect();
+    const jackEl = new Map<string, HTMLElement>(), byPlate = new Map<string, Pt[] & { r?: number }[]>();
+    const plateIndex = new Map<string, number>(model.plates.map((p, i) => [p.id, i]));
+    chain.querySelectorAll<HTMLElement>(".jack[data-path]").forEach((j) => jackEl.set(j.dataset.path!, j));
+    const centre = (j: HTMLElement) => { const r = j.getBoundingClientRect(); return { x: r.left + r.width / 2 - wr.left, y: r.top + r.height / 2 - wr.top, h: r.height, w: r.width }; };
+    const circles = (id: string) => {
+      let l = byPlate.get(id);
+      if (!l) {
+        const p = model.plates.find((q) => q.id === id); l = [];
+        for (const j of p ? [...p.ins, ...p.outs] : []) { const e = jackEl.get(j.path); if (e) { const c = centre(e); l.push({ x: c.x, y: c.y, r: c.w / 2 + 6 } as any); } }
+        byPlate.set(id, l);
+      }
+      return l as { x: number; y: number; r: number }[];
+    };
+    const out: SVGElement[] = []; let lane = 0;
+    const ids = new Set(model.cables.map((c) => c.from + ">" + c.to));
+    if (selCable && !ids.has(selCable)) selCable = "";
+    for (const c of model.cables) {
+      const a = jackEl.get(c.from), b = jackEl.get(c.to); if (!a || !b) continue;
+      const ca = centre(a), cb = centre(b);
+      const o = { x: ca.x, y: ca.y + ca.h / 2 }, t = { x: cb.x, y: cb.y - cb.h / 2 };
+      const fi = plateIndex.get(c.fromPlate) ?? 0, ti = plateIndex.get(c.toPlate) ?? 0;
+      const obs: { x: number; y: number; r: number }[] = [];
+      for (let p = Math.min(fi, ti) + (ti > fi ? 1 : 0); p <= Math.max(fi, ti) - (ti > fi ? 1 : 0); p++) obs.push(...circles(model.plates[p].id));
+      const d = pathFor(o, t, fi, ti, obs, ti === fi + 1 ? 0 : lane++, chain.offsetWidth);
+      const key = c.from + ">" + c.to;
+      out.push(sv("path", { d, class: "casing" }),
+        sv("path", { d, class: "cable" + (selCable === key ? " sel" : selCable ? " dim" : ""), stroke: colorOf(c) }));
+      const h = sv("path", { d, class: "hit" });
+      h.addEventListener("click", (e) => { e.stopPropagation(); selCable = selCable === key ? "" : key; schedule(); });
+      out.push(h);
+    }
+    cab.setAttribute("width", String(wrap.clientWidth)); cab.setAttribute("height", String(chain.offsetHeight));
+    cab.replaceChildren(...out);
+  }
+
   function disabledFrom(config) {
     if (!config) return null;
     return { hardware: config.hardware.disable_ports, plugins: Object.fromEntries(config.plugins.map((p) => [p.uri, p.disable_ports])) };
@@ -59,6 +129,7 @@ export function createJacks({ st, getCards, displaySlots }) {
     if (!st.jacks) {
       hwTop.remove(); hwBottom.remove();
       document.querySelectorAll("#chain .jrow").forEach((r) => r.remove());
+      document.getElementById("jcab")?.remove(); selCable = "";
       return;
     }
     const labels = displaySlots().list.map((s) => s.label);
@@ -80,7 +151,10 @@ export function createJacks({ st, getCards, displaySlots }) {
       fill(rin, "IN", p.ins, colors); fill(rout, "OUT", p.outs, colors);
       if (el.firstElementChild !== rin) el.insertBefore(rin, el.firstChild);          // IN above the head, OUT at the very bottom (below the parameter panel, if any)
       if (el.lastElementChild !== rout) el.appendChild(rout);
+      ro.observe(el);
     }
+    ro.observe(document.getElementById("chain")!);
+    drawCables(model, (c) => jackColor(c.kind, plateIndex.get(c.fromPlate) ?? 0, outIndex.get(c.from) ?? 0));
   }
   return { schedule, sync, hwTop, hwBottom };
 }
