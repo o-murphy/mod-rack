@@ -12,6 +12,9 @@ export interface OptionSpec {
   default?: unknown;
   help?: string;
   metavar?: string;
+  /** the option strings are declared short first (`"-s", "--server"`): it shows in usage and in error labels */
+  shortFirst?: boolean;
+  choices?: string[];
 }
 
 export class UsageError extends Error {
@@ -23,22 +26,58 @@ export class UsageError extends Error {
 }
 
 const dest = (o: OptionSpec) => o.long.slice(2).replace(/-/g, "_");
-const label = (o: OptionSpec) => (o.short ? `${o.long}/${o.short}` : o.long);
+const strings = (o: OptionSpec) => (o.short ? (o.shortFirst ? [o.short, o.long] : [o.long, o.short]) : [o.long]);
+const label = (o: OptionSpec) => strings(o).join("/");
+const metavarOf = (o: OptionSpec) => o.metavar ?? (o.choices ? `{${o.choices.join(",")}}` : dest(o).toUpperCase());
 
 function convert(o: OptionSpec, v: string, fail: (m: string) => never): unknown {
+  if (o.choices && !o.choices.includes(v)) fail(`argument ${label(o)}: invalid choice: ${pyQuote(v)} (choose from ${o.choices.map(pyQuote).join(", ")})`);
   if (o.type !== "int") return v;
   if (!/^\s*[+-]?\d+(_\d+)*\s*$/.test(v)) fail(`argument ${label(o)}: invalid int value: ${pyQuote(v)}`);
   return Number(v.replace(/_/g, ""));
 }
 const pyQuote = (s: string) => (s.includes("'") && !s.includes('"') ? `"${s}"` : `'${s.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`);
 
-export function usageOf(prog: string, specs: OptionSpec[]): string {
-  const parts = specs.map((o) => {
-    const flag = o.short ?? o.long;
-    const mv = o.metavar ?? dest(o).toUpperCase();
-    return `[${flag}${o.kind === "value" ? ` ${mv}` : o.kind === "optional" ? ` [${mv}]` : ""}]`;
+const argsOf = (o: OptionSpec) => (o.kind === "value" ? ` ${metavarOf(o)}` : o.kind === "optional" ? ` [${metavarOf(o)}]` : "");
+
+/** argparse's usage line, wrapped at `width` columns (the terminal's, minus 2) like HelpFormatter._format_usage */
+export function usageOf(prog: string, specs: OptionSpec[], columns = Number(process.env.COLUMNS) || 80): string {
+  const prefix = "usage: ";
+  const parts = ["[-h]", ...specs.map((o) => `[${strings(o)[0]}${argsOf(o)}]`)];
+  const textWidth = Math.max(columns - 2, 11);
+  const flat = `${prog} ${parts.join(" ")}`;
+  if (prefix.length + flat.length <= textWidth) return prefix + flat;
+  const indent = " ".repeat(prefix.length + prog.length + 1);
+  const lines: string[] = [];
+  let line: string[] = [], len = prefix.length - 1;
+  for (const part of [prog, ...parts]) {
+    if (len + 1 + part.length > textWidth && line.length) { lines.push(line.join(" ")); line = []; len = indent.length - 1; }
+    line.push(part); len += part.length + 1;
+  }
+  if (line.length) lines.push(line.join(" "));
+  return prefix + lines.map((l, i) => (i ? indent : "") + l).join("\n");
+}
+
+/** argparse's `-h` text: usage, the description, and the options with their help at column 24 */
+export function helpOf(prog: string, specs: OptionSpec[], description = "", columns = Number(process.env.COLUMNS) || 80): string {
+  const width = Math.max(columns - 2, 11);
+  const rows = [{ names: "-h, --help", help: "show this help message and exit" },
+    ...specs.map((o) => ({ names: strings(o).map((n) => n + argsOf(o)).join(", "), help: o.help ?? "" }))];
+  const helpPos = Math.min(Math.max(...rows.map((r) => r.names.length + 2)) + 2, 24);
+  const helpWidth = Math.max(width - helpPos, 11);
+  const wrap = (text: string) => {
+    const out: string[] = []; let cur = "";
+    for (const w of text.split(/\s+/).filter(Boolean)) { if (cur && cur.length + 1 + w.length > helpWidth) { out.push(cur); cur = w; } else cur = cur ? `${cur} ${w}` : w; }
+    if (cur) out.push(cur);
+    return out;
+  };
+  const body = rows.map((r) => {
+    const help = wrap(r.help), head = `  ${r.names}`;
+    if (!help.length) return head;
+    const first = head.length <= helpPos - 2 ? head.padEnd(helpPos) + help[0] : `${head}\n${" ".repeat(helpPos)}${help[0]}`;
+    return [first, ...help.slice(1).map((l) => " ".repeat(helpPos) + l)].join("\n");
   });
-  return `usage: ${prog} [-h] ${parts.join(" ")}`;
+  return `${usageOf(prog, specs, columns)}\n\n${description ? description + "\n\n" : ""}options:\n${body.join("\n")}\n`;
 }
 
 /** argparse's parse_known_args over `specs`: `[namespace, unrecognized arguments]`. `-h` / `--help` yields `help: true`. */

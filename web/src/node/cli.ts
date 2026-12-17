@@ -7,10 +7,11 @@ import { createNodeTransport } from "./transport.ts";
 import { createModClient } from "../core/mod-client.ts";
 import { createRack, type LogKind, type Rack } from "../core/engine.ts";
 import { DEFAULT_SERVER_URL } from "../core/transport.ts";
+import { configGen } from "./config-gen.ts";
 import { createConfigHub } from "./config-hub.ts";
 import { startConfigWsServer, type ConfigWsServer } from "./config-ws-server.ts";
 import { startServer, type Listening } from "./app.ts";
-import { parseKnownArgs, parseArgs, usageOf, UsageError, type OptionSpec } from "./argparse.ts";
+import { parseKnownArgs, parseArgs, helpOf, UsageError, type OptionSpec } from "./argparse.ts";
 
 export const DEFAULT_CONFIG_PATH = new URL("../../assets/config_example.toml", import.meta.url).pathname;
 export const DEFAULT_WEB_PORT = 8080;
@@ -30,16 +31,7 @@ export function parseHeadlessArgs(argv: string[]): HeadlessArgs {
   return parseArgs("mod-rack headless", HEADLESS_OPTIONS, argv) as unknown as HeadlessArgs;
 }
 
-export function helpText(): string {
-  const rows = HEADLESS_OPTIONS.map((o) => {
-    const mv = o.metavar ?? o.long.slice(2).replace(/-/g, "_").toUpperCase();
-    const val = o.kind === "value" ? ` ${mv}` : o.kind === "optional" ? ` [${mv}]` : "";
-    const names = (o.short ? `${o.short}${val}, ` : "") + o.long + val;
-    const head = `  ${names}`;
-    return head.length > 22 ? `${head}\n${" ".repeat(24)}${o.help ?? ""}` : head.padEnd(24) + (o.help ?? "");     // argparse wraps the help under a long name
-  });
-  return `${usageOf("mod-rack headless", HEADLESS_OPTIONS)}\n\nMOD Rack WebSocket Server\n\noptions:\n  ${"-h, --help".padEnd(22)}show this help message and exit\n${rows.join("\n")}\n`;
-}
+export const helpText = (): string => helpOf("mod-rack headless", HEADLESS_OPTIONS, "MOD Rack WebSocket Server");
 
 /** rack.py's `_cp` (coloured stdout + log at DEBUG) and `_log`, as the engine's `log` option */
 export function createRackLog(): (msg: string, kind?: LogKind, level?: "warning" | "error") => void {
@@ -91,7 +83,7 @@ export async function main(argv: string[], io: MainIO = process, signals: Pick<N
   const [first, ...rest] = argv;
   if (first === undefined || first === "-h" || first === "--help") { io.stdout.write(`usage: mod-rack [-h] {config,headless} ...\n\npositional arguments:\n  {config,headless}\n    config    Generate config\n    headless  Run headless service\n`); return first === undefined ? 2 : 0; }
   if (first !== "headless" && first !== "config") { io.stderr.write(`usage: mod-rack [-h] {config,headless} ...\nmod-rack: error: argument command: invalid choice: '${first}' (choose from 'config', 'headless')\n`); return 2; }
-  if (first === "config") { io.stderr.write("mod-rack: the config command is not ported yet\n"); return 1; }
+  if (first === "config") { logger.info("--- Starting MOD Rack in %s mode ---", "CONFIG GEN"); return configGen(rest, io); }
 
   let ns: HeadlessArgs;
   try {

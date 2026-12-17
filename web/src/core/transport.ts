@@ -118,7 +118,8 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   const wsUrl = wsUrlFromBase(baseUrl);
   const timeoutMs = opts.timeoutMs ?? 0;
   const log: ModLog = opts.log ?? (() => {}), truncate = opts.truncate ?? ((v) => String(v));
-  log("info", "[MOD WS] %s", wsUrl);
+  let wsLogged = false;
+  const logWsUrl = () => { if (!wsLogged) { wsLogged = true; log("info", "[MOD WS] %s", wsUrl); } };   // Client.__init__ asks for the version first, then WsClient names its URL
   const auto = opts.autoReconnect !== false, baseDelay = opts.reconnectMs ?? 2000, maxDelay = opts.maxReconnectMs ?? 30000;
 
   const msgCbs = new Set<(t: string) => void>(), openCbs = new Set<() => void>(), closeCbs = new Set<() => void>();
@@ -181,7 +182,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   return {
     baseUrl, wsUrl,
     request,
-    detectVersion: () => detectVersion(baseUrl, doFetch, headers, log),
+    detectVersion: async () => { try { return await detectVersion(baseUrl, doFetch, headers, log); } finally { logWsUrl(); } },
     async download(u) {
       const ctl = new AbortController(), timer = timeoutMs > 0 ? setTimeout(() => ctl.abort(), timeoutMs) : undefined;
       try { const r = await doFetch(u, { headers, signal: ctl.signal }); return new Uint8Array(await r.arrayBuffer()); } finally { clearTimeout(timer); }
@@ -192,7 +193,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
     },
     get connected() { return open; },
     onMessage: (cb) => sub(msgCbs, cb), onOpen: (cb) => sub(openCbs, cb), onClose: (cb) => sub(closeCbs, cb),
-    connect() { if (run) return; run = true; connectNow(); },                // the backoff is reset by a successful open only, as in WsConnection
+    connect() { if (run) return; run = true; logWsUrl(); connectNow(); },                // the backoff is reset by a successful open only, as in WsConnection
     disconnect() {
       run = false; clearTimeout(timer);
       open = false;                                                          // _connected.clear(); the close callback follows from the socket

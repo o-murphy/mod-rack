@@ -1,0 +1,880 @@
+{
+ "python": "3.11.18",
+ "cases": [
+  {
+   "argv": [],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--allow-all"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Unknown\"\nbrand = \"Nobody\"\nuri = \"http://example.com/unknown\"\ncategory = ['Delay', 'Reverb']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--allow-all",
+    "--no-fix"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Unknown\"\nbrand = \"Nobody\"\nuri = \"http://example.com/unknown\"\ncategory = ['Delay', 'Reverb']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"mod name\"\nbrand = \"mod brand\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Other']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--no-fix"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"mod name\"\nbrand = \"mod brand\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Other']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--routing-mode",
+    "linear"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"linear\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--routing-mode=patchbay"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"patchbay\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--routing-mode",
+    "bogus"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: argument --routing-mode: invalid choice: 'bogus' (choose from 'hard_bypass', 'linear', 'tripple_track', 'patchbay')\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "--routing"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: argument --routing-mode: expected one argument\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "-s",
+    "http://10.0.0.5:18181",
+    "-o",
+    "custom.toml"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'custom.toml'\n",
+   "files": {
+    "custom.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://10.0.0.5:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--server",
+    "http://modpi.local:18181/"
+   ],
+   "plugins": [],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://modpi.local:18181/\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n"
+   }
+  },
+  {
+   "argv": [
+    "-o",
+    "out.txt",
+    "--allow-all"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'out.toml'\n",
+   "files": {
+    "out.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Unknown\"\nbrand = \"Nobody\"\nuri = \"http://example.com/unknown\"\ncategory = ['Delay', 'Reverb']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "-o",
+    "noext",
+    "--allow-all"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'noext.toml'\n",
+   "files": {
+    "noext.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Unknown\"\nbrand = \"Nobody\"\nuri = \"http://example.com/unknown\"\ncategory = ['Delay', 'Reverb']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "-o",
+    "sub"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "mkdir": [
+    "sub"
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'sub/config.toml'\n",
+   "files": {
+    "sub/config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "-o",
+    "missing/dir/config.toml"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: [Errno 2] No such file or directory: 'missing/dir/config.toml'\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "-o",
+    "a.b.c"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'a.b.toml'\n",
+   "files": {
+    "a.b.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "-o",
+    ""
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "-o",
+    "."
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Auto-wah\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/autowah\"\ncategory = ['Filter']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n[[plugins]]\nname = \"Triple chorus\"\nbrand = \"FOMP\"\nuri = \"http://drobilla.net/plugins/fomp/triple_chorus\"\ncategory = ['Modulator', 'Chorus']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = true\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--allow-all"
+   ],
+   "plugins": [
+    {
+     "uri": "http://example.com/q",
+     "name": "Say \"hi\"",
+     "brand": "O'Neil",
+     "category": [
+      "It's",
+      "A\"b",
+      "Ünï"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"Say \"hi\"\"\nbrand = \"O'Neil\"\nuri = \"http://example.com/q\"\ncategory = [\"It's\", 'A\"b', 'Ünï']\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--allow-all"
+   ],
+   "plugins": [
+    {
+     "uri": "http://example.com/x",
+     "name": "n",
+     "category": []
+    }
+   ],
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: 'brand'\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "--allow-all"
+   ],
+   "plugins": [
+    {
+     "uri": "http://example.com/c",
+     "name": "N",
+     "brand": "B",
+     "category": null
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"N\"\nbrand = \"B\"\nuri = \"http://example.com/c\"\ncategory = None\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n"
+   }
+  },
+  {
+   "argv": [
+    "--allow-all"
+   ],
+   "plugins": [
+    {
+     "uri": "http://example.com/c",
+     "name": "N",
+     "brand": "B",
+     "category": [
+      "x",
+      1,
+      null,
+      2.5
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n[[plugins]]\nname = \"N\"\nbrand = \"B\"\nuri = \"http://example.com/c\"\ncategory = ['x', 1, None, 2.5]\ndisable_ports = []\njoin_inputs = false\njoin_outputs = false\n\n"
+   }
+  },
+  {
+   "argv": [],
+   "plugins": [],
+   "code": 0,
+   "stdout": "",
+   "stderr": "Config saved to 'config.toml'\n",
+   "files": {
+    "config.toml": "###########################\n# --- MOD RACK CONFIG --- #\n###########################\n\n[server]\nurl = \"http://127.0.0.1:18181\"\n\n[hardware]\n# disable_ports = [\"capture_1\"] #, \"capture_2\"]\n# All-to-all routing: connect all hardware inputs to all first plugin inputs\n# join_inputs = true\n# All-to-all routing: connect all last plugin outputs to all hardware outputs\n# join_outputs = true\n\n[rack]\nrouting_mode = \"hard_bypass\"  # one of [hard_bypass, linear, tripple_track], default=hard_bypass\nfilter_gui_controls = true\n\n###################\n# --- Plugins --- #\n###################\n\n"
+   }
+  },
+  {
+   "argv": [],
+   "error": "boom",
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: boom\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "--nope"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: unrecognized arguments: --nope\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "extra"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: unrecognized arguments: extra\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "-o"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 2,
+   "stdout": "",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: argument -o/--output: expected one argument\n",
+   "files": {}
+  },
+  {
+   "argv": [
+    "-h"
+   ],
+   "plugins": [
+    {
+     "uri": "http://drobilla.net/plugins/fomp/autowah",
+     "name": "Auto-wah",
+     "brand": "FOMP",
+     "category": [
+      "Filter"
+     ]
+    },
+    {
+     "uri": "http://example.com/unknown",
+     "name": "Unknown",
+     "brand": "Nobody",
+     "category": [
+      "Delay",
+      "Reverb"
+     ]
+    },
+    {
+     "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+     "name": "mod name",
+     "brand": "mod brand",
+     "category": [
+      "Other"
+     ]
+    }
+   ],
+   "code": 0,
+   "stdout": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\n\noptions:\n  -h, --help            show this help message and exit\n  -s URL, --server URL  Server url\n  -o PATH, --output PATH\n                        Output path\n  --routing-mode {hard_bypass,linear,tripple_track,patchbay}\n                        Routing mode\n  --no-fix              Do not apply known fixes\n  --allow-all           Allow untested or unsupported plugins\n",
+   "stderr": "",
+   "files": {}
+  }
+ ]
+}
