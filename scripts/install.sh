@@ -147,7 +147,7 @@ if [ -f "$CONFIG" ]; then
 else
   mkdir -p "$(dirname "$CONFIG")"
   say "writing $CONFIG from the plugins of $SERVER"
-  if ! "$BIN_DIR/mod-rack" config -s "$SERVER" -o "$CONFIG" --routing-mode "$ROUTING_MODE"; then
+  if ! timeout 120 "$BIN_DIR/mod-rack" config -s "$SERVER" -o "$CONFIG" --routing-mode "$ROUTING_MODE"; then      # a MOD-UI that accepts but never answers must not hang the install
     echo "install.sh: could not read the plugins from $SERVER; using the example config (change it, or run 'mod-rack config' when MOD is up)" >&2
     cp "$PREFIX/assets/config_example.toml" "$CONFIG"
   fi
