@@ -203,6 +203,11 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [x] [P2] Jacks view: plan in `docs/jacks-plan.md`, J0 model, J1 shell, J2 plates, J3 cables, J4 checks (Chromium + Firefox, 360-430 px, routing modes live), J5 editing (off / patchbay only) are done. Left: J6 review (the entry above)
 - [ ] [P3] Patchbay view: jacks (outputs on top, inputs below) joined by hanging cables (rope physics, plugs, LEDs). Draft: `web/experiments/patchbay.html`
   (standalone, not wired to the app; the user liked the look). Idea: an alternative to the graph for editing links.
+- [ ] [P2] **MODEP differences** (read from `BlokasLabs/modep-debs` and its mod-ui fork 1.13, Jan 2025; not yet checked against a running MODEP):
+  - plugins can be downloaded from Patchstorage inside the UI (`PATCHSTORAGE_*` settings, `Patchstorage-Item` / `Patchstorage-Item-Version` headers, `/package/uninstall`, `/sdk/install`); a freshly installed plugin is outside the router whitelist, so the router removes it:
+    one-tap "add to whitelist" for such a plugin (part of the router settings panel) and a hint in the picker
+  - banks (`/banks/`, `/banks/save/`) are not supported by mod-rack: decide whether the rack should show / switch banks
+  - MODEP serves MOD-UI on port 80 (not 18181) and its units are `modep-*.service`; check the `/effect/*` and WS events on a real Patchbox OS (the installer detects the port, the API is expected to match)
 - [ ] [P2] Pedalboard save / load and snapshots
 - [x] Meters: generic output-port meters (tuner included); open: input / output level in the footer, pin a tuner
 - [ ] [P2] Show router state: mode (manager / observer), per-slot "ignored by router" badge
