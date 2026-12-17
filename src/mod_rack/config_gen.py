@@ -112,7 +112,7 @@ def main():
 
         plugins_list = client.effect_list()
 
-        logger.info("Fetched plugins:", len(plugins_list))
+        logger.info("Fetched plugins: %s", len(plugins_list))
 
         parts = [header_fmt.format(url=client.base_url, routing_mode=ns.routing_mode)]
         parsed_count = 0
@@ -141,7 +141,7 @@ def main():
         out = ns.output / "config.toml" if ns.output.is_dir() else ns.output
         out = out.with_suffix(".toml")
 
-        logger.info("Parsed plugins:", parsed_count)
+        logger.info("Parsed plugins: %s", parsed_count)
         with open(out, "w") as fp:
             fp.writelines(parts)
 

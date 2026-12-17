@@ -726,10 +726,10 @@
   },
   {
    "argv": [],
-   "error": "boom",
+   "mod_error": true,
    "code": 2,
    "stdout": "",
-   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: boom\n",
+   "stderr": "usage: mod-rack config [-h] [-s URL] [-o PATH]\n                       [--routing-mode {hard_bypass,linear,tripple_track,patchbay}]\n                       [--no-fix] [--allow-all]\nmod-rack config: error: object of type 'NoneType' has no len()\n",
    "files": {}
   },
   {

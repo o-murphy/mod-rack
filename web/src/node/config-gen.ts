@@ -107,8 +107,8 @@ export async function configGen(argv: string[], io: ConfigGenIO = process): Prom
     const baseUrl = ((ns.server as string | null) || DEFAULT_SERVER_URL);
     const transport = createNodeTransport({ baseUrl });
     await transport.detectVersion!();                                 // Client.__init__
-    const listed = await transport.request(rest.effectList());       // effect_list returns None for an error answer: iterating it fails
-    if (listed === null) throw new Error("'NoneType' object is not iterable");
+    const listed = await transport.request(rest.effectList());       // effect_list returns None for an error answer: len() of it fails
+    if (listed === null) throw new Error("object of type 'NoneType' has no len()");
     const list = listed as Info[];
     logger.info("Fetched plugins: %s", list.length);
 

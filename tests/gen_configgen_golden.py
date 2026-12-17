@@ -3,8 +3,7 @@
 The MOD client is replaced by a fake that answers `effect_list` with the case's plugins (or raises); everything else is real:
 argparse, the known-plugins fixes (assets/plugins.toml), the text templates, the output path rules. Each case records the
 exit code, stdout, stderr and every file written (relative to a temporary working directory). The TypeScript port
-(web/src/node/config-gen.ts) replays them in web/tests/node-config-gen.test.js. Python's two `logger.info("...:", n)` calls are
-broken (a logging error on stderr), so the logger is silenced here and the port logs sensible lines instead.
+(web/src/node/config-gen.ts) replays them in web/tests/node-config-gen.test.js.
 
 Usage:
     uv run python tests/gen_configgen_golden.py            # (re)write tests/golden/configgen.json
@@ -74,7 +73,7 @@ CASES: list[dict] = [
     {"argv": ["--allow-all"], "plugins": [plug("http://example.com/c", category=None)]},
     {"argv": ["--allow-all"], "plugins": [plug("http://example.com/c", category=["x", 1, None, 2.5])]},
     {"argv": [], "plugins": []},
-    {"argv": [], "error": "boom"},
+    {"argv": [], "mod_error": True},  # MOD answers with an error status: Client.effect_list() returns None
     {"argv": ["--nope"], "plugins": MIXED},
     {"argv": ["extra"], "plugins": MIXED},
     {"argv": ["-o"], "plugins": MIXED},
@@ -88,8 +87,8 @@ def run_case(case: dict) -> dict:
             self.base_url = base_url or DEFAULT_SERVER_URL
 
         def effect_list(self):
-            if "error" in case:
-                raise RuntimeError(case["error"])
+            if case.get("mod_error"):
+                return None
             return json.loads(json.dumps(case["plugins"]))
 
     out, err = io.StringIO(), io.StringIO()

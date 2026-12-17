@@ -35,9 +35,8 @@ function walk(dir, base = dir, out = {}) {
 }
 
 golden.cases.forEach((c, i) => {
-  test(`config case ${i}: ${JSON.stringify(c.argv)}${c.error ? " (MOD error)" : ""}`, async () => {
-    if (c.error) return;                                            // Python raised inside a fake client; a failing MOD is covered below
-    const mod = await fakeMod(c.plugins);
+  test(`config case ${i}: ${JSON.stringify(c.argv)}${c.mod_error ? " (MOD error)" : ""}`, async () => {
+    const mod = await fakeMod(c.plugins ?? [], c.mod_error);
     const cwd = process.cwd(), dir = mkdtempSync(join(tmpdir(), "modrack-cfg-"));
     const o = { out: "", err: "" };
     // the case's server URLs point at the fake MOD; the default one is added when the case has none
@@ -54,19 +53,6 @@ golden.cases.forEach((c, i) => {
       assert.deepEqual(Object.fromEntries(Object.entries(walk(dir)).map(([k, v]) => [k, back(v)])), c.files);
     } finally { process.chdir(cwd); await mod.close(); }
   });
-});
-
-test("a MOD that cannot list its plugins is an error, nothing is written", async () => {
-  const mod = await fakeMod([], true);
-  const cwd = process.cwd(), dir = mkdtempSync(join(tmpdir(), "modrack-cfg-"));
-  const o = { err: "" };
-  try {
-    process.chdir(dir);
-    const code = await configGen(["-s", mod.url], { stdout: { write() {} }, stderr: { write: (s) => { o.err += s; } } });
-    assert.equal(code, 2);
-    assert.match(o.err, /mod-rack config: error: 'NoneType' object is not iterable\n$/);
-    assert.deepEqual(walk(dir), {});
-  } finally { process.chdir(cwd); await mod.close(); }
 });
 
 test("with_suffix", () => {
