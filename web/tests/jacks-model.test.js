@@ -122,3 +122,19 @@ test("parity with the Graph: the same plate-to-plate links per kind (J4)", () =>
   const fromGraph = new Set(buildGraph(st, fx.labels).edges.map(([a, b, k]) => `${a}>${b}>${k}`));
   assert.deepEqual([...fromJacks].sort(), [...fromGraph].sort());
 });
+
+test("patchbay-style edges: fan-out and a mix agree with the Graph; a feedback link is still a cable (the Graph's levels give up on loops)", () => {
+  const hw = (id, kind) => (id === "hw_in" ? (kind === "midi" ? "MIDI IN" : "IN") : id === "hw_out" ? (kind === "midi" ? "MIDI OUT" : "OUT") : id);
+  const pairs = (m) => new Set(m.cables.map((c) => `${hw(c.fromPlate, c.kind)}>${hw(c.toPlate, c.kind)}>${c.kind}`));
+  const f1 = { ...fx, edges: [...fx.edges, "capture_1 chorus/in", "wah/out mverb/lv2_audio_in_1"] };
+  const m1 = buildJacks(stOf(f1), f1.labels);
+  const g1 = new Set(buildGraph(stOf(f1), f1.labels).edges.map(([a, b, k]) => `${a}>${b}>${k}`));
+  assert.deepEqual([...pairs(m1)].sort(), [...g1].sort());
+  assert.ok(pairs(m1).has("IN>chorus>audio") && pairs(m1).has("wah>mverb>audio"));
+  assert.equal(m1.cables.length, fx.edges.length + 2);
+  const f2 = { ...f1, edges: [...f1.edges, "mverb/lv2_audio_out_1 wah/in"] };
+  const m2 = buildJacks(stOf(f2), f2.labels);
+  assert.ok(pairs(m2).has("mverb>wah>audio"));
+  assert.equal(m2.cables.length, fx.edges.length + 3);
+  assert.deepEqual(m2.dangling, []);
+});
