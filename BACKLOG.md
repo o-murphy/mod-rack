@@ -127,7 +127,7 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   - routing mode, `filter_gui_controls`, hardware join / disable ports
   - whitelist editor: list, remove, add from the MOD catalog (name / uri / category taken from `/effect/list`)
   - "dirty" indicator and Save button; show "restart required" for hardware settings
-  - router connection chip in the header (WS to `:9000`, with reconnect)
+  - the router chip already exists (footer, `Router: server | client | off`); the panel talks to the host's `/_rack/config` (WS for reading, `PUT` for writing)
 - [x] Picker: plugins outside the router whitelist are greyed out (router WS `config_get`).
   Still open: a "hide / show all" toggle and showing the reason; and the router **removes** non-whitelisted plugins from
   MOD right after they are added (seen with Record Mini), so the list must stay in sync with the whitelist.
@@ -176,7 +176,7 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   wiring pattern is `createX({ st, ... })` like `picker.ts` / `sheets.ts`). Keep the DOM/CSS unchanged: compare the rendered rack before/after
   (collapsed, expanded, Rack style, bypass, drag, popup). (All of the planned steps are done, see above.)
   Constraints: never touch `main`; commit/push only when the user asks, without a `Co-Authored-By` trailer; UI text in English.
-- [ ] [P3] Router in TypeScript (Node / Bun / Deno instead of the Python service, one runtime for the web client and the router).
+- [x] [P3] Router in TypeScript (done: `web/src/core/engine.ts`, Node service `web/src/node/`, client mode in the browser; the Python service was removed, see `docs/client-router-design.md`). The notes below are the original plan.
   Why it is plausible: the router only sends REST / WS commands to MOD, the routing core already exists as `web/src/js/routing.ts` (`planChain`,
   `planSync`, layout, normalize) with golden vectors from the Python reference, and the client is already strict-ish TS that Node runs directly.
   To port: `service.py` (WS server on :9000, config, observers), `mod_client.py` (REST + WS), `reconnect_seamless` glue, config / whitelist loading.
@@ -215,15 +215,15 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [ ] [P3] Graph: click a link to see its ports; show router vs MOD differences
 - [ ] [P3] PWA manifest, wake lock, landscape layout
 
-## Router (`src/mod_rack`)
+## Router (`web/src/core`, `web/src/node`)
 
 - [x] WS config commands: `config_get`, `config_set`, `plugin_allow`, `plugin_deny`, `plugin_set`, `config_save`
   (not yet exercised against a running router)
-- [ ] **[P1] Test the config commands** (round-trip `Config.to_toml()` ↔ `Config.parse()`, apply, save, routing-mode switch)
-- [ ] [P1] Apply hardware config live (today `HardwareSlot` copies it at startup, so a restart is needed)
+- [x] **[P1] Test the config commands**: ported to the TS config hub / service (`web/tests/node-config-service.test.js`, `config.test.js`, goldens from the Python reference)
+- [ ] [P1] Apply hardware config live (check `engine.applyConfig`: `join_inputs` / `join_outputs` are read from the config; `disable_ports` and port lists may still need a restart)
 - [ ] [P2] Whitelist from MOD catalog: scan installed plugins and generate / extend `config_modep.toml`
   (category strings vs lists: `config_modep.toml` uses strings, the schema requires lists)
-- [ ] [P2] Extract a pure `plan(snapshot)` from `reconnect_seamless` (prerequisite for any later port of the routing core).
+- [x] [P2] Extract a pure `plan(snapshot)` from `reconnect_seamless` (done: `planChain` / `planSync` in `web/src/core/routing.ts`; the Python original is gone).
   Done so far: golden vectors from the real Python (`tests/gen_routing_golden.py` -> `tests/golden/routing.json`, checked by
   `tests/test_routing_golden.py`: order, normalize, move_slot, insertion coords, connection pairs, every routing mode), the TypeScript
   port `web/src/js/routing.ts` (`web/tests/routing.test.js` replays all vectors; `tests/routing_diff.py` replays random ones) and the
@@ -249,7 +249,7 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [ ] [P2] Only one manager at a time: detect a second manager and fall back to observer
 - [ ] [P3] Replace plugin keeping its position (also in `todo.md`)
 - [ ] [P3] Output parameters (also in `todo.md`)
-- [ ] [P3] Formatting debt: `ruff format --check` lists files outside `src/mod_rack/` that would be reformatted
+- [x] [P3] Formatting debt (`ruff`): obsolete, the Python code was removed
 
 ## MOD web UI parity matrix
 
@@ -298,7 +298,7 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 ## Devices and distribution
 
 - [x] [P2] Installer: `scripts/install.sh` (Node.js, `/opt/mod-rack`, config from the MOD plugins, `mod-rack` command, systemd unit); tested with a fake MOD and a stub systemctl, not yet on a real Pi
-- [ ] [P2] Split a PyPI package (router / client) from the web client
+- [x] [P2] Split a PyPI package: obsolete (no Python; the Node app is one package)
 - [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
 - [ ] [P2] **Reference hardware setup** (replaces the earlier MCU-client / encoder-layer plans): a Raspberry Pi Zero 2 W or
   better running MODEP + the router, a USB hub, and a **USB-MIDI controller** (bought, or built on RP2040 / ESP32-S3 as a
@@ -317,8 +317,8 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 
 ## Security
 
-- [ ] [P2] `web/serve.py` listens on `0.0.0.0` without auth: bind to localhost by default, add a token for LAN use
-- [ ] [P2] Router WS (`:9000`) is unauthenticated and accepts any origin: same treatment, and it now exposes config writes
+- [ ] [P2] The Node service listens on `0.0.0.0` without auth (`web/src/node/app.ts`, `--host`): bind to localhost by default, add a token for LAN use
+- [ ] [P2] `/_rack/ws` and `PUT /_rack/config` are unauthenticated and accept any origin: same treatment, they expose config writes
 
 ## Notes
 
