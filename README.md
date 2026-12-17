@@ -38,6 +38,22 @@ This enables:
 
 ## Installation
 
+### Node.js service (router + web app)
+
+On the MODEP / MOD-UI host, from a checkout of this repository:
+
+```bash
+sudo scripts/install.sh
+```
+
+It uses Node.js >= 22.18 (downloads the official build into `/opt/mod-rack/node` when the system has none), installs the program into
+`/opt/mod-rack`, writes `/etc/mod-rack/config.toml` from the plugins of the MOD server (kept on re-runs), adds the `mod-rack` command and the
+`mod-rack.service` systemd unit (router, config WebSocket on :9000, web app on :8080). Options: `--server`, `--web-port`, `--rack-ws-port`,
+`--routing-mode`, `--user`, `--prefix`, `--config`, `--no-systemd`; `sudo scripts/install.sh --uninstall` removes it (the config stays).
+Without the installer: `cd web && npm ci && node src/node/main.ts headless --web-port` (`mod-rack config` writes a config from the MOD plugins).
+
+### Python client (legacy)
+
 ```bash
 pip install -e .
 ```

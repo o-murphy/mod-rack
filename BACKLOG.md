@@ -296,7 +296,7 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 
 ## Devices and distribution
 
-- [ ] [P2] Installer: `uv` + short shell script + systemd unit on a stock MODEP Pi image
+- [x] [P2] Installer: `scripts/install.sh` (Node.js, `/opt/mod-rack`, config from the MOD plugins, `mod-rack` command, systemd unit); tested with a fake MOD and a stub systemctl, not yet on a real Pi
 - [ ] [P2] Split a PyPI package (router / client) from the web client
 - [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
 - [ ] [P2] **Reference hardware setup** (replaces the earlier MCU-client / encoder-layer plans): a Raspberry Pi Zero 2 W or
