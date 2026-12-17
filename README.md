@@ -82,7 +82,7 @@ web app and the config only, so that a browser links the plugins itself (`client
 
 The footer chip `Router: server | client | off` shows who links the plugins. It is decided once at start: `server` when a router runs on the host,
 `client` when the host serves a config but runs no router (this browser runs the engine), `off` when you chose it or there is no config. Click the chip to
-choose auto / client / off; it applies after a reload.
+choose auto / client / off; it applies after a reload. With `routing_mode = "patchbay"` the chip reads `Router: server · patchbay`: the router still runs (it enforces the plugin whitelist) but leaves the cables to you, so the Jacks view is editable. `Router: off` means no router at all: nothing is removed or linked.
 
 ### Jacks view
 

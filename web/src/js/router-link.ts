@@ -34,12 +34,15 @@ export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave,
   if (!PREFS.includes(pref)) pref = "auto";
   let mode: RouterMode | null = null, reason = "";
 
-  const show = (pending = false) => {
+  let pendingReload = false;
+  const show = (pending = pendingReload) => {
+    pendingReload = pending;
     if (mode === null) { chip.hidden = true; return; }
     chip.hidden = false;
-    chip.textContent = `Router: ${mode}${pending ? " (reload)" : ""}`;
+    const pb = mode !== "off" && st.routerConfig?.rack?.routing_mode === "patchbay";     // the router runs but leaves the cables to you
+    chip.textContent = `Router: ${mode}${pb ? " · patchbay" : ""}${pending ? " (reload)" : ""}`;
     chip.dataset.state = mode;
-    chip.title = `${reason}. Click to choose: auto → client → off (applies after a reload). Now: ${pref}`;
+    chip.title = `${reason}${pb ? ". Routing mode patchbay: the router only enforces the whitelist, the cables are yours" : ""}. Click to choose: auto → client → off (applies after a reload). Now: ${pref}`;
   };
   chip.addEventListener("click", () => {
     pref = PREFS[(PREFS.indexOf(pref) + 1) % PREFS.length];
@@ -55,6 +58,7 @@ export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave,
     st.allowed = allowed;
     st.routerConfig = config;
     scheduleJacks();
+    show();
     refreshPicker();                                                         // the whitelist changed: redraw the list if it is open
   };
 
