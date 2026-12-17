@@ -8,11 +8,25 @@ export function startDemo({ st, applyEvent, scheduleRender }) {
     const URI = "http://gareus.org/oss/lv2/tuna#mod", LABEL = "Tuner_demo";
     const STRINGS = [82.41, 110.0, 146.83, 196.0, 246.94, 329.63];            // E A D G B E
     const t0 = performance.now();
+    // virtual hardware and wiring (capture -> tuner -> playback) so the Jacks view has jacks and cables without a MOD; a real tuner's metadata wins if it was fetched
+    const audio = (symbol, name, index) => ({ valid: true, index, name, symbol, shortName: name });
+    const seedPorts = () => {
+      if (!st.slots.has(LABEL)) return;
+      let changed = false;
+      for (const [path, dir] of [["capture_1", 0], ["capture_2", 0], ["playback_1", 1], ["playback_2", 1]] as const) {
+        if (!st.hw.has(path)) { st.hw.set(path, { kind: "audio", dir }); changed = true; }
+      }
+      if (!st.meta.has(URI)) { st.meta.set(URI, { ports: { audio: { input: [audio("in", "In", 0)], output: [audio("out", "Out", 0)] } } }); changed = true; }
+      const meta = st.meta.get(URI), ins = meta?.ports?.audio?.input?.[0]?.symbol, outs = meta?.ports?.audio?.output?.[0]?.symbol;
+      for (const e of [ins && `capture_1 ${LABEL}/${ins}`, outs && `${LABEL}/${outs} playback_1`]) if (e && !st.edges.has(e)) { st.edges.add(e); changed = true; }
+      if (changed) scheduleRender();
+    };
     setInterval(() => {
       if (!st.slots.has(LABEL)) {
         applyEvent({ type: "add", label: LABEL, uri: URI, x: 99999, y: 99999, bypassed: false });
         const sl = st.slots.get(LABEL); if (sl) { sl.demo = true; st.open.add(LABEL); scheduleRender(); }
       }
+      seedPorts();
       const t = (performance.now() - t0) / 1000, cycle = 5, i = Math.floor(t / cycle), ph = (t % cycle) / cycle;
       const target = STRINGS[i % STRINGS.length];
       const emit = (symbol, value) => applyEvent({ type: "output", label: LABEL, symbol, value });
