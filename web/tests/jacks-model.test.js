@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildJacks, hwShort, jackShort } from "../src/core/jacks-model.ts";
+import { buildGraph } from "../src/core/graph-model.ts";
 
 const fx = JSON.parse(readFileSync(new URL("./fixtures/jacks-live.json", import.meta.url), "utf8"));
 const stOf = (f = fx) => ({
@@ -112,4 +113,12 @@ test("short labels: the port's own short name when it is short, else its number,
   assert.equal(jackShort("Audio Input 2", 2, 4, "audio"), "2");
   assert.equal(jackShort("", 1, 1, "midi"), "M");
   assert.equal(jackShort(" ", 3, 5, "cv"), "3");
+});
+
+test("parity with the Graph: the same plate-to-plate links per kind (J4)", () => {
+  const st = stOf();
+  const hw = (id, kind) => (id === "hw_in" ? (kind === "midi" ? "MIDI IN" : "IN") : id === "hw_out" ? (kind === "midi" ? "MIDI OUT" : "OUT") : id);
+  const fromJacks = new Set(buildJacks(st, fx.labels).cables.map((c) => `${hw(c.fromPlate, c.kind)}>${hw(c.toPlate, c.kind)}>${c.kind}`));
+  const fromGraph = new Set(buildGraph(st, fx.labels).edges.map(([a, b, k]) => `${a}>${b}>${k}`));
+  assert.deepEqual([...fromJacks].sort(), [...fromGraph].sort());
 });
