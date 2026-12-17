@@ -22,6 +22,7 @@ export function createRail({ st, $, getCards, orderedLabels, hasSignalPorts }) {
       const rack = document.body.classList.contains("rackstyle");
       for (const c of getCards().values()) c.el.style.marginRight = !rack && gap > 0 && hasSignalPorts(c.slot) ? gap + "px" : "";
     };
+    if (st.jacks) { svg.replaceChildren(); svg.style.display = "none"; setPad("", "", ""); return; }     // the Jacks view draws its own cables
     if (st.popup) { svg.style.display = "none"; return; }                                  // the dialog covers the rack
     if (!st.rail || !edges.length) { svg.replaceChildren(); svg.style.display = "none"; setPad("", "", ""); return; }
     svg.style.display = "";

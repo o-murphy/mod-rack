@@ -148,6 +148,8 @@ export interface State {
   sliders?: boolean;
   rail?: boolean;
   rackStyle?: boolean;
+  /** the Jacks view (plates spread apart, IN / OUT jacks, cables): the rack look is forced on and the plates stay collapsed */
+  jacks?: boolean;
   transport?: Transport;
   pickTarget?: { label: string; where: string } | null;
   manualClose?: boolean;

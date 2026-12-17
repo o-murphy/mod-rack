@@ -177,6 +177,7 @@ export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, e
         updateCard(c, slot, c.idxNum);   // only this button changes
         return;
       }
+      if (st.jacks) return;                                        // Jacks keeps every plate collapsed
       if (st.popups) { if (st.popup === slot.label) closePopup(); else openPopup(slot); return; }     // popups: a full-screen dialog instead of expanding
       if (st.open.has(slot.label)) { st.open.delete(slot.label); saveOpen(); }
       else {
@@ -215,7 +216,7 @@ export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, e
 
   function updateCard(c, slot, idx) {
     c.idxNum = idx;
-    const isOpen = st.open.has(slot.label);
+    const isOpen = st.open.has(slot.label) && !st.jacks;
     const wasOpen = c.wasOpen; c.wasOpen = isOpen;              // undefined on the first render: a card that appears already open does not animate
     c.el.className = "slot" + (isOpen ? " open" : "") + (st.popup === slot.label ? " popup" : "") + (c.el.classList.contains("dragging") ? " dragging" : "");
     c.idx.textContent = idx >= 0 ? idx + 1 : "";

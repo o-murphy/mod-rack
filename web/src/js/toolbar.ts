@@ -32,9 +32,18 @@ export function createToolbar({ st, $, prefLoad, prefSave, scheduleRail, renderG
     scheduleRender();
   });
   st.rackStyle = prefLoad("style", [false])[0] === true;                              // plain cards or studio rack faceplates; remembered
-  const showStyleBtn = () => { document.body.classList.toggle("rackstyle", st.rackStyle); $("stylebtn").textContent = st.rackStyle ? "Rack" : "Cards"; $("stylebtn").dataset.state = st.rackStyle ? "rack" : "cards"; };
+  const showStyleBtn = () => { document.body.classList.toggle("rackstyle", st.rackStyle || !!st.jacks); $("stylebtn").textContent = st.rackStyle ? "Rack" : "Cards"; $("stylebtn").dataset.state = st.rackStyle ? "rack" : "cards"; };
   showStyleBtn();
   $("stylebtn").addEventListener("click", () => { st.rackStyle = !st.rackStyle; prefSave("style", [st.rackStyle]); showStyleBtn(); scheduleRail(); });
+  // Jacks: the rack look is forced on while it is active (the Cards / Rack choice is kept and comes back), a popup is closed, the plates stay collapsed (rack.ts)
+  st.jacks = prefLoad("jacks", [false])[0] === true;
+  const showJacksBtn = () => { document.body.classList.toggle("jacks", st.jacks); $("jacksbtn").classList.toggle("on", st.jacks); showStyleBtn(); };
+  showJacksBtn();
+  $("jacksbtn").addEventListener("click", () => {
+    st.jacks = !st.jacks; prefSave("jacks", [st.jacks]);
+    if (st.jacks) closePopup();
+    showJacksBtn(); scheduleRender(); scheduleRail();
+  });
   const showSlBtn = () => { $("slbtn").textContent = st.sliders ? "Sliders" : "Knobs"; $("slbtn").dataset.state = st.sliders ? "sliders" : "knobs"; };   // the label names the current mode
   showSlBtn();
   $("slbtn").addEventListener("click", () => { st.sliders = !st.sliders; prefSave("sliders", [st.sliders]); showSlBtn(); scheduleRender(); });

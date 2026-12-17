@@ -15,6 +15,8 @@
   #slbtn[data-state=knobs] { background:#4fc3f7; color:#03202e; } #slbtn[data-state=sliders] { background:#ffd54f; color:#2a2000; }
   #railbtn.on { background:var(--accent); color:#1a1200; }
   .tabs button.on { background:var(--accent); color:#1a1200; border-color:transparent; }
+  .tabs button.toggle { flex:0 0 auto; padding:9px 14px; }
+  body[data-view="mod"] #jacksbtn { display:none; }                  /* Jacks is a way to look at the rack, not a view of its own */
   #view-mod { display:none; }
   /* the official UI is drawn smaller: the frame is made 1/z larger and scaled down by z (--modzoom: from the window width, or ?modzoom=) */
   #view-mod { --z:var(--modzoom, 0.7); overflow:hidden; height:calc(100dvh - var(--hdr, 120px) - var(--ftr, 0px)); }
