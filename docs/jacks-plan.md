@@ -16,7 +16,7 @@ Same data as Rack and Graph (MOD events), a different picture: the first view wh
 
 ## Steps
 
-**J0. Model** (`core/jacks-model.ts`, DOM-free, unit tests): from the state build `plates[] = {id, label, hw, ins[], outs[]}` (ports grouped by kind: audio, MIDI, CV; each port `{path, name, short, kind, disabled}`) and `cables[] = {from: port path, to: port path, kind}`. Order of plates = the router's slot order (`orderedLabels`), hardware first / last. Tests: fixtures from a live MOD event dump (a mixed chain: stereo, mono, join, MIDI, CV) and the demo slots.
+**J0. Model (done: `core/jacks-model.ts`, `buildJacks(st, labels, {disabled})`; test `jacks-model.test.js` on `web/tests/fixtures/jacks-live.json`, a chain recorded from a live MOD by `web/tests/live/jacks-fixture.ts`: mono, 1 to 3, stereo, MIDI, CV, a mix into one input; ghost jacks for ports missing from the metadata, dangling connections reported, `mixed` cables, cable groups for stereo pairs)** (`core/jacks-model.ts`, DOM-free, unit tests): from the state build `plates[] = {id, label, hw, ins[], outs[]}` (ports grouped by kind: audio, MIDI, CV; each port `{path, name, short, kind, disabled}`) and `cables[] = {from: port path, to: port path, kind}`. Order of plates = the router's slot order (`orderedLabels`), hardware first / last. Tests: fixtures from a live MOD event dump (a mixed chain: stereo, mono, join, MIDI, CV) and the demo slots.
 
 **J1. Shell.** `body.jacks` class, a toggle in the header (`#tabs` row), remembered in prefs, available in the Rack view only (MOD UI view unaffected). Jacks forces the rack look and collapsed plates (as in the prerender); the open modes (auto-collapse / keep open / popups) apply again when you switch back to Rack.
 

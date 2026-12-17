@@ -1,0 +1,1690 @@
+{
+ "labels": [
+  "wah",
+  "chorus",
+  "mverb",
+  "dup",
+  "synth",
+  "lfo",
+  "vcf"
+ ],
+ "slots": [
+  {
+   "label": "wah",
+   "uri": "http://drobilla.net/plugins/fomp/autowah",
+   "name": "wah"
+  },
+  {
+   "label": "chorus",
+   "uri": "http://drobilla.net/plugins/fomp/triple_chorus",
+   "name": "chorus"
+  },
+  {
+   "label": "mverb",
+   "uri": "http://distrho.sf.net/plugins/MVerb",
+   "name": "mverb"
+  },
+  {
+   "label": "dup",
+   "uri": "http://gareus.org/oss/lv2/midifilter#mididup",
+   "name": "dup"
+  },
+  {
+   "label": "synth",
+   "uri": "http://gareus.org/oss/lv2/b_synth",
+   "name": "synth"
+  },
+  {
+   "label": "lfo",
+   "uri": "http://github.com/blablack/ams-lv2/lfo2_freq",
+   "name": "lfo"
+  },
+  {
+   "label": "vcf",
+   "uri": "http://github.com/blablack/ams-lv2/vcf",
+   "name": "vcf"
+  }
+ ],
+ "meta": {
+  "http://drobilla.net/plugins/fomp/autowah": {
+   "ports": {
+    "audio": {
+     "input": [
+      {
+       "valid": true,
+       "index": 0,
+       "name": "Input",
+       "symbol": "in",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Input"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 1,
+       "name": "Output",
+       "symbol": "out",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Output"
+      }
+     ]
+    },
+    "control": {
+     "input": [
+      {
+       "valid": true,
+       "index": 2,
+       "name": "Drive",
+       "symbol": "drive",
+       "ranges": {
+        "minimum": -20,
+        "maximum": 20,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Drive"
+      },
+      {
+       "valid": true,
+       "index": 3,
+       "name": "Decay",
+       "symbol": "decay",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Decay"
+      },
+      {
+       "valid": true,
+       "index": 4,
+       "name": "Range",
+       "symbol": "range",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0.5
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Range"
+      },
+      {
+       "valid": true,
+       "index": 5,
+       "name": "Freq",
+       "symbol": "freq",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0.25
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Freq"
+      },
+      {
+       "valid": true,
+       "index": 6,
+       "name": "Mix",
+       "symbol": "mix",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0.75
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Mix"
+      }
+     ],
+     "output": []
+    },
+    "cv": {
+     "input": [],
+     "output": []
+    },
+    "midi": {
+     "input": [],
+     "output": []
+    }
+   }
+  },
+  "http://drobilla.net/plugins/fomp/triple_chorus": {
+   "ports": {
+    "audio": {
+     "input": [
+      {
+       "valid": true,
+       "index": 0,
+       "name": "Input",
+       "symbol": "in",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Input"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 1,
+       "name": "Output1",
+       "symbol": "out1",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Output1"
+      },
+      {
+       "valid": true,
+       "index": 2,
+       "name": "Output2",
+       "symbol": "out2",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Output2"
+      },
+      {
+       "valid": true,
+       "index": 3,
+       "name": "Output3",
+       "symbol": "out3",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Output3"
+      }
+     ]
+    },
+    "control": {
+     "input": [
+      {
+       "valid": true,
+       "index": 4,
+       "name": "Delay",
+       "symbol": "delay",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 30,
+        "default": 22.5
+       },
+       "units": {
+        "label": "milliseconds",
+        "render": "%f ms",
+        "symbol": "ms",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Delay"
+      },
+      {
+       "valid": true,
+       "index": 5,
+       "name": "Mod Frequency 1",
+       "symbol": "mod_freq_1",
+       "ranges": {
+        "minimum": 0.003000000026077032,
+        "maximum": 10,
+        "default": 0.10000000149011612
+       },
+       "units": {
+        "label": "hertz",
+        "render": "%f Hz",
+        "symbol": "Hz",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "logarithmic",
+        "tapTempo",
+        "tempoRelatedDynamicScalePoints"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Rate 1"
+      },
+      {
+       "valid": true,
+       "index": 6,
+       "name": "Mod Amplitude 1",
+       "symbol": "mod_amp_1",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 10,
+        "default": 5
+       },
+       "units": {
+        "label": "milliseconds",
+        "render": "%f ms",
+        "symbol": "ms",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Depth 1"
+      },
+      {
+       "valid": true,
+       "index": 7,
+       "name": "Mod Frequency 2",
+       "symbol": "mod_freq_2",
+       "ranges": {
+        "minimum": 0.009999999776482582,
+        "maximum": 30,
+        "default": 0.550000011920929
+       },
+       "units": {
+        "label": "hertz",
+        "render": "%f Hz",
+        "symbol": "Hz",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "logarithmic",
+        "tapTempo",
+        "tempoRelatedDynamicScalePoints"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Rate 2"
+      },
+      {
+       "valid": true,
+       "index": 8,
+       "name": "Mod Amplitude 2",
+       "symbol": "mod_amp_2",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 3,
+        "default": 1.5
+       },
+       "units": {
+        "label": "milliseconds",
+        "render": "%f ms",
+        "symbol": "ms",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Depth 2"
+      }
+     ],
+     "output": []
+    },
+    "cv": {
+     "input": [],
+     "output": []
+    },
+    "midi": {
+     "input": [],
+     "output": []
+    }
+   }
+  },
+  "http://distrho.sf.net/plugins/MVerb": {
+   "ports": {
+    "audio": {
+     "input": [
+      {
+       "valid": true,
+       "index": 0,
+       "name": "Audio Input 1",
+       "symbol": "lv2_audio_in_1",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Audio Input 1"
+      },
+      {
+       "valid": true,
+       "index": 1,
+       "name": "Audio Input 2",
+       "symbol": "lv2_audio_in_2",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Audio Input 2"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 2,
+       "name": "Audio Output 1",
+       "symbol": "lv2_audio_out_1",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Audio Output 1"
+      },
+      {
+       "valid": true,
+       "index": 3,
+       "name": "Audio Output 2",
+       "symbol": "lv2_audio_out_2",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Audio Output 2"
+      }
+     ]
+    },
+    "control": {
+     "input": [
+      {
+       "valid": true,
+       "index": 4,
+       "name": "Damping",
+       "symbol": "damping",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 50
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Damping"
+      },
+      {
+       "valid": true,
+       "index": 5,
+       "name": "Density",
+       "symbol": "density",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 50
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Density"
+      },
+      {
+       "valid": true,
+       "index": 6,
+       "name": "Bandwidth",
+       "symbol": "bandwidth",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 50
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Bandwidth"
+      },
+      {
+       "valid": true,
+       "index": 7,
+       "name": "Decay",
+       "symbol": "decay",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 50
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Decay"
+      },
+      {
+       "valid": true,
+       "index": 8,
+       "name": "Predelay",
+       "symbol": "predelay",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 50
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Predelay"
+      },
+      {
+       "valid": true,
+       "index": 9,
+       "name": "Size",
+       "symbol": "size",
+       "ranges": {
+        "minimum": 5,
+        "maximum": 100,
+        "default": 75
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Size"
+      },
+      {
+       "valid": true,
+       "index": 10,
+       "name": "Gain",
+       "symbol": "gain",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 100
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Level"
+      },
+      {
+       "valid": true,
+       "index": 11,
+       "name": "Mix",
+       "symbol": "mix",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 50
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Mix"
+      },
+      {
+       "valid": true,
+       "index": 12,
+       "name": "Early/Late Mix",
+       "symbol": "earlymix",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 100,
+        "default": 50
+       },
+       "units": {
+        "label": "percent",
+        "render": "%f%%",
+        "symbol": "%",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Reflections"
+      }
+     ],
+     "output": []
+    },
+    "cv": {
+     "input": [],
+     "output": []
+    },
+    "midi": {
+     "input": [],
+     "output": []
+    }
+   }
+  },
+  "http://gareus.org/oss/lv2/midifilter#mididup": {
+   "ports": {
+    "audio": {
+     "input": [],
+     "output": []
+    },
+    "control": {
+     "input": [
+      {
+       "valid": true,
+       "index": 3,
+       "name": "Source Channel",
+       "symbol": "chs",
+       "ranges": {
+        "minimum": 1,
+        "maximum": 16,
+        "default": 1
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "integer"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Source Channel"
+      },
+      {
+       "valid": true,
+       "index": 4,
+       "name": "Duplicate to Channel",
+       "symbol": "chd",
+       "ranges": {
+        "minimum": 1,
+        "maximum": 16,
+        "default": 2
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "integer"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Duplicate to Cha"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 2,
+       "name": "latency",
+       "symbol": "latency",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 192000,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "notOnGUI",
+        "integer",
+        "reportsLatency"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "latency"
+      }
+     ]
+    },
+    "cv": {
+     "input": [],
+     "output": []
+    },
+    "midi": {
+     "input": [
+      {
+       "valid": true,
+       "index": 0,
+       "name": "MIDI In",
+       "symbol": "midiin",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "MIDI In"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 1,
+       "name": "MIDI Out",
+       "symbol": "midiout",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "MIDI Out"
+      }
+     ]
+    }
+   }
+  },
+  "http://gareus.org/oss/lv2/b_synth": {
+   "ports": {
+    "audio": {
+     "input": [],
+     "output": [
+      {
+       "valid": true,
+       "index": 2,
+       "name": "Left Output",
+       "symbol": "outL",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "http://lv2plug.in/ns/ext/port-groups#left",
+       "group": "http://lv2plug.in/ns/ext/port-groups#StereoGroup",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Left Output"
+      },
+      {
+       "valid": true,
+       "index": 3,
+       "name": "Right Output",
+       "symbol": "outR",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "http://lv2plug.in/ns/ext/port-groups#right",
+       "group": "http://lv2plug.in/ns/ext/port-groups#StereoGroup",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Right Output"
+      }
+     ]
+    },
+    "control": {
+     "input": [],
+     "output": []
+    },
+    "cv": {
+     "input": [],
+     "output": []
+    },
+    "midi": {
+     "input": [
+      {
+       "valid": true,
+       "index": 0,
+       "name": "MIDI In",
+       "symbol": "control",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "http://lv2plug.in/ns/lv2core#control",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "MIDI In"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 1,
+       "name": "MIDI Out",
+       "symbol": "notify",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "http://lv2plug.in/ns/lv2core#control",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "MIDI Out"
+      }
+     ]
+    }
+   }
+  },
+  "http://github.com/blablack/ams-lv2/lfo2_freq": {
+   "ports": {
+    "audio": {
+     "input": [],
+     "output": []
+    },
+    "control": {
+     "input": [
+      {
+       "valid": true,
+       "index": 1,
+       "name": "Wave Form",
+       "symbol": "waveForm",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 5,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "enumeration"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [
+        {
+         "valid": true,
+         "value": 0,
+         "label": "Sine"
+        },
+        {
+         "valid": true,
+         "value": 1,
+         "label": "Triangle"
+        },
+        {
+         "valid": true,
+         "value": 2,
+         "label": "Sawtooth Up"
+        },
+        {
+         "valid": true,
+         "value": 3,
+         "label": "Sawtooth Down"
+        },
+        {
+         "valid": true,
+         "value": 4,
+         "label": "Rectangle"
+        },
+        {
+         "valid": true,
+         "value": 5,
+         "label": "S & H"
+        }
+       ],
+       "shortName": "Wave Form"
+      },
+      {
+       "valid": true,
+       "index": 2,
+       "name": "Freq",
+       "symbol": "freq",
+       "ranges": {
+        "minimum": 0.00009999999747378752,
+        "maximum": 100,
+        "default": 5
+       },
+       "units": {
+        "label": "hertz",
+        "render": "%f Hz",
+        "symbol": "Hz",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "tempoRelatedDynamicScalePoints"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Freq"
+      },
+      {
+       "valid": true,
+       "index": 3,
+       "name": "Phi0",
+       "symbol": "phi0",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 6.28000020980835,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Phi0"
+      }
+     ],
+     "output": []
+    },
+    "cv": {
+     "input": [
+      {
+       "valid": true,
+       "index": 0,
+       "name": "Reset",
+       "symbol": "reset",
+       "ranges": {
+        "minimum": -5,
+        "maximum": 5,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Reset"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 4,
+       "name": "Output",
+       "symbol": "output",
+       "ranges": {
+        "minimum": -5,
+        "maximum": 5,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Output"
+      }
+     ]
+    },
+    "midi": {
+     "input": [],
+     "output": []
+    }
+   }
+  },
+  "http://github.com/blablack/ams-lv2/vcf": {
+   "ports": {
+    "audio": {
+     "input": [
+      {
+       "valid": true,
+       "index": 0,
+       "name": "In",
+       "symbol": "in",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "In"
+      }
+     ],
+     "output": [
+      {
+       "valid": true,
+       "index": 12,
+       "name": "Out",
+       "symbol": "out",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 0,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Out"
+      }
+     ]
+    },
+    "control": {
+     "input": [
+      {
+       "valid": true,
+       "index": 5,
+       "name": "VCF Type",
+       "symbol": "vcfType",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 7,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [
+        "enumeration"
+       ],
+       "rangeSteps": 0,
+       "scalePoints": [
+        {
+         "valid": true,
+         "value": 0,
+         "label": "Resonant Lowpass"
+        },
+        {
+         "valid": true,
+         "value": 1,
+         "label": "Lowpass"
+        },
+        {
+         "valid": true,
+         "value": 2,
+         "label": "Highpass"
+        },
+        {
+         "valid": true,
+         "value": 3,
+         "label": "Bandpass I"
+        },
+        {
+         "valid": true,
+         "value": 4,
+         "label": "Bandpass II"
+        },
+        {
+         "valid": true,
+         "value": 5,
+         "label": "Notch"
+        },
+        {
+         "valid": true,
+         "value": 6,
+         "label": "24 dB Lowpass I"
+        },
+        {
+         "valid": true,
+         "value": 7,
+         "label": "24 dB Lowpass II"
+        }
+       ],
+       "shortName": "VCF Type"
+      },
+      {
+       "valid": true,
+       "index": 6,
+       "name": "Input Gain",
+       "symbol": "inputGain",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 10,
+        "default": 1
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Input Gain"
+      },
+      {
+       "valid": true,
+       "index": 7,
+       "name": "Frequency",
+       "symbol": "freq",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 10,
+        "default": 5
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Frequency"
+      },
+      {
+       "valid": true,
+       "index": 8,
+       "name": "Exp. FM Gain",
+       "symbol": "expFMGain",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 10,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Exp. FM Gain"
+      },
+      {
+       "valid": true,
+       "index": 9,
+       "name": "Lin. FM Gain",
+       "symbol": "linFMGain",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 10,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Lin. FM Gain"
+      },
+      {
+       "valid": true,
+       "index": 10,
+       "name": "Resonance",
+       "symbol": "resonance",
+       "ranges": {
+        "minimum": 0.009999999776482582,
+        "maximum": 1,
+        "default": 0.800000011920929
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Resonance"
+      },
+      {
+       "valid": true,
+       "index": 11,
+       "name": "Resonance Gain",
+       "symbol": "resonanceGain",
+       "ranges": {
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Resonance Gain"
+      }
+     ],
+     "output": []
+    },
+    "cv": {
+     "input": [
+      {
+       "valid": true,
+       "index": 1,
+       "name": "Frequency Mod",
+       "symbol": "freqPort",
+       "ranges": {
+        "minimum": -5,
+        "maximum": 5,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Frequency Mod"
+      },
+      {
+       "valid": true,
+       "index": 2,
+       "name": "Exp FM",
+       "symbol": "expFM",
+       "ranges": {
+        "minimum": -5,
+        "maximum": 5,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Exp FM"
+      },
+      {
+       "valid": true,
+       "index": 3,
+       "name": "Lin FM",
+       "symbol": "linFM",
+       "ranges": {
+        "minimum": -5,
+        "maximum": 5,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Lin FM"
+      },
+      {
+       "valid": true,
+       "index": 4,
+       "name": "Resonance Mod",
+       "symbol": "resonancePort",
+       "ranges": {
+        "minimum": -5,
+        "maximum": 5,
+        "default": 0
+       },
+       "units": {
+        "label": "",
+        "render": "",
+        "symbol": "",
+        "_custom": false
+       },
+       "comment": "",
+       "designation": "",
+       "group": "",
+       "properties": [],
+       "rangeSteps": 0,
+       "scalePoints": [],
+       "shortName": "Resonance Mod"
+      }
+     ],
+     "output": []
+    },
+    "midi": {
+     "input": [],
+     "output": []
+    }
+   }
+  }
+ },
+ "hw": {
+  "capture_1": {
+   "kind": "audio",
+   "dir": 0
+  },
+  "capture_2": {
+   "kind": "audio",
+   "dir": 0
+  },
+  "playback_1": {
+   "kind": "audio",
+   "dir": 1
+  },
+  "playback_2": {
+   "kind": "audio",
+   "dir": 1
+  },
+  "midi_merger_out": {
+   "kind": "midi",
+   "dir": 0
+  },
+  "midi_broadcaster_in": {
+   "kind": "midi",
+   "dir": 1
+  }
+ },
+ "edges": [
+  "capture_1 wah/in",
+  "wah/out chorus/in",
+  "chorus/out1 mverb/lv2_audio_in_1",
+  "chorus/out2 mverb/lv2_audio_in_2",
+  "chorus/out3 mverb/lv2_audio_in_1",
+  "mverb/lv2_audio_out_1 playback_1",
+  "mverb/lv2_audio_out_2 playback_2",
+  "midi_merger_out dup/midiin",
+  "dup/midiout synth/control",
+  "synth/outL playback_1",
+  "lfo/output vcf/freqPort"
+ ]
+}
