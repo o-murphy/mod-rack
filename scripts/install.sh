@@ -12,7 +12,7 @@ set -euo pipefail
 
 PREFIX=/opt/mod-rack
 CONFIG=/etc/mod-rack/config.toml
-SERVER=http://127.0.0.1:18181
+SERVER=
 WEB_PORT=8080
 WS_PORT=9000
 ROUTING_MODE=hard_bypass
@@ -29,7 +29,7 @@ usage() {
 Usage: install.sh [options]
   --prefix DIR          where the program goes (default $PREFIX)
   --config PATH         the router config (default $CONFIG; made from the MOD plugins when missing)
-  --server URL          the MOD server (default $SERVER)
+  --server URL          the MOD server (default: the first of http://127.0.0.1:80 (MODEP), :18181 (mod-desktop) that answers)
   --web-port N          the web app port (default $WEB_PORT)
   --rack-ws-port N      the router config WebSocket port (default $WS_PORT)
   --routing-mode MODE   routing mode of a new config: hard_bypass, linear, tripple_track, patchbay (default $ROUTING_MODE)
@@ -117,6 +117,16 @@ if [ -z "$NODE" ]; then
 fi
 NODE_DIR=$(dirname "$NODE")
 
+# ---------------------------------------------------------------- MOD server
+# MODEP serves MOD-UI on port 80, mod-desktop on 18181: take the first one that answers unless --server says otherwise
+if [ -z "$SERVER" ]; then
+  for cand in http://127.0.0.1:80 http://127.0.0.1:18181; do
+    if [ "$(curl -s -o /dev/null -m 3 -w '%{http_code}' "$cand/" 2>/dev/null || true)" != "000" ] && curl -s -o /dev/null -m 3 "$cand/" 2>/dev/null; then SERVER=$cand; break; fi
+  done
+  if [ -z "$SERVER" ]; then SERVER=http://127.0.0.1:80; echo "install.sh: no MOD server answered on :80 or :18181; assuming $SERVER (use --server)" >&2; fi
+  say "MOD server: $SERVER"
+fi
+
 # ---------------------------------------------------------------- program
 say "installing the program into $PREFIX"
 mkdir -p "$PREFIX"
@@ -154,8 +164,8 @@ if [ "$SYSTEMD" = 1 ]; then
   cat > "$UNIT" <<EOF
 [Unit]
 Description=MOD Rack router and web app
-After=network.target mod-ui.service
-Wants=mod-ui.service
+After=network.target modep-mod-ui.service mod-ui.service
+Wants=modep-mod-ui.service mod-ui.service
 
 [Service]
 Type=simple

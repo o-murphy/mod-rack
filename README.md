@@ -49,7 +49,7 @@ The router started as a Python package (`mod_rack`); it was ported line by line 
 
 ## Installation
 
-On the MODEP / MOD-UI host, from a checkout of this repository:
+On the MODEP / MOD-UI host (Patchbox OS with the MODEP module, or any host with MOD-UI), from a checkout of this repository. MODEP serves MOD-UI on port 80 and mod-desktop on 18181: the installer takes the first one that answers unless you pass `--server`:
 
 ```bash
 sudo scripts/install.sh
