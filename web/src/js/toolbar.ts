@@ -4,7 +4,7 @@
 //   -> { log, setLog, setGraph, refreshGraph, closePanels }
 import type { ViewMode } from "../core/types.ts";
 
-export function createToolbar({ st, $, prefLoad, prefSave, scheduleRail, renderGraph, scheduleRender, closePopup, saveOpen }) {
+export function createToolbar({ st, $, prefLoad, prefSave, scheduleRail, renderGraph, scheduleRender, closePopup, saveOpen, scheduleJacks }) {
   const $log = $("log");
   function log(msg) {
     $log.textContent = `${new Date().toLocaleTimeString()}  ${msg}\n` + $log.textContent;
@@ -13,7 +13,7 @@ export function createToolbar({ st, $, prefLoad, prefSave, scheduleRail, renderG
   const setLog = (open) => { document.body.classList.toggle("log-open", open); if (open) setGraph(false); };
   // ---------- graph: the chain as a snake (left->right, then right->left, ...) ----------
   const setGraph = (open) => { document.body.classList.toggle("graph-open", open); if (open) { document.body.classList.remove("log-open"); refreshGraph(); } };
-  function refreshGraph() { scheduleRail(); renderGraph(); }
+  function refreshGraph() { scheduleRail(); renderGraph(); scheduleJacks(); }
 
   st.rail = prefLoad("rail", [false])[0] === true;                                       // the links rail is optional; the choice is remembered
   $("railbtn").classList.toggle("on", st.rail);
@@ -42,7 +42,7 @@ export function createToolbar({ st, $, prefLoad, prefSave, scheduleRail, renderG
   $("jacksbtn").addEventListener("click", () => {
     st.jacks = !st.jacks; prefSave("jacks", [st.jacks]);
     if (st.jacks) closePopup();
-    showJacksBtn(); scheduleRender(); scheduleRail();
+    showJacksBtn(); scheduleRender(); scheduleRail(); scheduleJacks();
   });
   const showSlBtn = () => { $("slbtn").textContent = st.sliders ? "Sliders" : "Knobs"; $("slbtn").dataset.state = st.sliders ? "sliders" : "knobs"; };   // the label names the current mode
   showSlBtn();

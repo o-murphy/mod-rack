@@ -27,7 +27,7 @@ function firstConfig(source: ConfigSource, ms: number): Promise<Config | null> {
   });
 }
 
-export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave }) {
+export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave, scheduleJacks = () => {} }) {
   const chip = $("routerbtn") as HTMLButtonElement;
   let source: ConfigSource | null = null, stopEngine = () => {};
   let pref: ModePref = prefLoad("routerMode", ["auto"])[0];
@@ -53,6 +53,8 @@ export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave 
     const allowed = config ? new Set<string>(config.plugins.map((p) => p.uri)) : null;   // null = no router: nothing is greyed out
     if (!allowed && !st.allowed) return;
     st.allowed = allowed;
+    st.routerConfig = config;
+    scheduleJacks();
     refreshPicker();                                                         // the whitelist changed: redraw the list if it is open
   };
 

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { buildJacks, hwShort } from "../src/core/jacks-model.ts";
+import { buildJacks, hwShort, jackShort } from "../src/core/jacks-model.ts";
 
 const fx = JSON.parse(readFileSync(new URL("./fixtures/jacks-live.json", import.meta.url), "utf8"));
 const stOf = (f = fx) => ({
@@ -63,7 +63,7 @@ test("jacks are in port order, audio then MIDI then CV, and carry the port's sho
   st.slots.set("p", { label: "p", uri: "u", name: "Plug" });
   const m = buildJacks(st, ["p"]);
   const p = m.plates.find((x) => x.id === "p");
-  assert.deepEqual(jacks(p, "ins"), ["audio:L", "audio:R", "audio:Extra", "midi:MIDI in", "cv:Cutoff"]);
+  assert.deepEqual(jacks(p, "ins"), ["audio:L", "audio:R", "audio:3", "midi:M", "cv:CV"]);
   assert.deepEqual(p.outs, []);                                                    // an invalid port is skipped
   assert.equal(p.label, "Plug");
   assert.equal(p.ins[0].name, "Left");
@@ -103,7 +103,13 @@ test("an empty rack: the two hardware plates only; labels without a slot are ski
   assert.deepEqual(m.cables, []);
 });
 
-test("hwShort", () => {
+test("short labels: the port's own short name when it is short, else its number, else the kind's tag", () => {
   assert.equal(hwShort("capture_12"), "12");
-  assert.equal(hwShort("midi_merger_out"), "midi_merger_out");
+  assert.equal(hwShort("midi_merger_out", "midi"), "M");
+  assert.equal(hwShort("cv_in", "cv"), "CV");
+  assert.equal(jackShort("In", 1, 1, "audio"), "In");
+  assert.equal(jackShort("Input", 1, 1, "audio"), "");               // a lone audio port: the colour says it
+  assert.equal(jackShort("Audio Input 2", 2, 4, "audio"), "2");
+  assert.equal(jackShort("", 1, 1, "midi"), "M");
+  assert.equal(jackShort(" ", 3, 5, "cv"), "3");
 });

@@ -207,7 +207,7 @@ body.rackstyle .chain {
     #0d0e10;
 }
 body.rackstyle .chain { gap:2px; padding-left:22px; padding-right:22px; }
-body.rackstyle .slot {
+body.rackstyle .slot, body.rackstyle .jplate {
   position:relative; border-radius:2px; border:1px solid #050506; text-shadow:none;
   background:
     radial-gradient(circle at 11px 13px, #aab0b9 0 1.5px, #666b73 2px 4.5px, #17181a 5px 5.5px, transparent 6px),
@@ -220,12 +220,13 @@ body.rackstyle .slot::before {                                    /* the plugin'
   background:hsl(var(--h, 0) calc(var(--s, 0) * 1%) 46%);
 }
 body.rackstyle .slot.popup { position:fixed; }
-body.rackstyle .slot .head { padding:6px 26px 6px 22px; gap:8px; }
+body.rackstyle .slot .head, body.rackstyle .jplate .head { padding:6px 26px 6px 22px; gap:8px; }
 body.rackstyle .idx {
   min-width:20px; margin:0; padding:4px 3px; font:700 11px/1 ui-monospace, Menlo, Consolas, monospace; color:#c4c8ce;
   background:#141518; border:1px solid #000; border-radius:2px; box-shadow:inset 0 1px 2px #000;
 }
 body.rackstyle .slot .thumb { box-sizing:content-box; padding:2px; background:#0d0e10; border:1px solid #000; border-radius:2px; width:30px; height:30px; flex-basis:30px; }
+body.rackstyle .jplate .head { display:flex; align-items:center; }
 body.rackstyle .name .lbl { text-transform:uppercase; letter-spacing:.07em; font-weight:700; font-size:14px; color:#eceef1; }
 body.rackstyle .name .sub { text-transform:uppercase; letter-spacing:.1em; font-size:10px; color:#9ca2ab; }
 body.rackstyle .bypass {
@@ -295,3 +296,25 @@ body.rackstyle .enums .ctl { align-items:stretch; } body.rackstyle .enums .ctl .
 body.rackstyle .params:not(.skin-box) { display:flex; flex-wrap:wrap; align-items:flex-start; --g:6px; gap:10px var(--g); padding-top:12px; }
 body.rackstyle .params:not(.skin-box) > :not(.knobs) { flex:0 0 100%; }
 body.rackstyle .params:not(.skin-box) > .knobs { display:contents; }
+
+/* ---- Jacks view: the IN / OUT jack rows on the plates and the two hardware plates (js/jacks.ts); the cables are drawn over them ---- */
+body.jacks.rackstyle .chain { gap:46px; padding-top:14px; padding-bottom:14px; }
+.jplate::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; pointer-events:none; background:#5b6270; }
+.jplate .name .lbl { color:#eceef1; }
+.jrow { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding:8px 26px 8px 22px; --jack:40px; }
+.jrow[hidden] { display:none; }
+.jrow.ins { padding-bottom:0; }
+.jrow.outs { flex-direction:row; padding-top:0; }          /* (a plain .outs is a column elsewhere) */
+.jrow .tag { width:28px; font:700 10px system-ui, sans-serif; letter-spacing:.18em; color:#8a93a0; text-shadow:none; }
+.jack { position:relative; width:var(--jack); height:var(--jack); flex:0 0 var(--jack); box-sizing:border-box; border-radius:50%; display:grid; place-items:center;
+  background:radial-gradient(circle at 40% 35%, #d8dce2, #7d838c 60%, #4b5058); border:1px solid #000a; text-shadow:none; }
+.jack::after { content:""; position:absolute; inset:11px; border-radius:50%; background:#050607; }
+.jack.used::after { background:var(--c, #b388ff); }
+.jack span { position:relative; z-index:1; font:700 12px system-ui, sans-serif; color:#aab2bd; pointer-events:none; }
+.jack.used span { color:#0b0c0e; }
+.jack[data-kind=midi] { border:2px solid #4fc3f7; }
+.jack[data-kind=cv] { border:2px solid #ffd54f; }
+.jack span.long { font-size:9px; letter-spacing:-.02em; }
+.jack.off { opacity:.35; }
+.jack.ghost { border-style:dashed; }
+.slot.popup .jrow { display:none; }

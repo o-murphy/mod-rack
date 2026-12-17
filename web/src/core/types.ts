@@ -150,6 +150,8 @@ export interface State {
   rackStyle?: boolean;
   /** the Jacks view (plates spread apart, IN / OUT jacks, cables): the rack look is forced on and the plates stay collapsed */
   jacks?: boolean;
+  /** the router config as the host / router gave it (null: none): the Jacks view dims the ports it switches off */
+  routerConfig?: import("./config.ts").Config | null;
   transport?: Transport;
   pickTarget?: { label: string; where: string } | null;
   manualClose?: boolean;

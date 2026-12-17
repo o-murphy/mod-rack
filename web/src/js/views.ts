@@ -7,7 +7,7 @@ import type { Dom } from "./ui-types.ts";
 export function createViews({ $ }: { $: Dom }) {
   function setView(v) {
     document.body.dataset.view = v;
-    document.querySelectorAll("#tabs button").forEach((b: HTMLElement) => b.classList.toggle("on", b.dataset.view === v));
+    document.querySelectorAll("#tabs button[data-view]").forEach((b: HTMLElement) => b.classList.toggle("on", b.dataset.view === v));
     document.documentElement.style.setProperty("--hdr", document.querySelector("header").offsetHeight + "px");
     document.documentElement.style.setProperty("--ftr", document.querySelector("footer").offsetHeight + "px");
     const fr = $<HTMLIFrameElement>("mod-frame");

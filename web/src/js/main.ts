@@ -14,6 +14,7 @@ import { createSlotList } from "./slots.ts";
 import { createEvents } from "./events.ts";
 import { createConnection } from "./connection.ts";
 import { createViews } from "./views.ts";
+import { createJacks } from "./jacks.ts";
 import { startDemo } from "./demo.ts";
 import { startRouterLink } from "./router-link.ts";
 import { createState } from "../core/model.ts";
@@ -38,8 +39,9 @@ import { createState } from "../core/model.ts";
   // The modules are wired in dependency order; a callback that points at a module created later is a lambda.
   const { log, setLog, setGraph, refreshGraph } = createToolbar({
     st, $, prefLoad, prefSave, scheduleRail: () => scheduleRail(), renderGraph: () => graph.render(),
-    scheduleRender: () => scheduleRender(), closePopup: () => closePopup(), saveOpen: () => saveOpen() });
+    scheduleRender: () => scheduleRender(), closePopup: () => closePopup(), saveOpen: () => saveOpen(), scheduleJacks: () => jacks.schedule() });
   const { hasSignalPorts, orderedSlots, orderedLabels, displaySlots } = createSlotList({ st });
+  const jacks = createJacks({ st, getCards: () => cards, displaySlots });
 
   const isDemo = (label) => { const sl = st.slots.get(label); return !!(sl && sl.demo); };   // synthetic slots stay local
   const { apiGet, effectList, effectGet, effectImageUrl, effectAdd, presetCall, effectRemove,
@@ -65,7 +67,7 @@ import { createState } from "../core/model.ts";
   const { cards, scheduleRender, saveOpen, removeSlot, clearAll, closePopup, touchCard, orderChanged, reorderSlots } = createRack({
     st, $, log, prefSave, effectRemove, effectBypass, effectPosition, effectImageUrl, railRO, scheduleRail, refreshGraph,
     openSlotMenu: (s) => openSlotMenu(s), hasSignalPorts: (s) => hasSignalPorts(s), wantsModSkin: (s) => wantsModSkin(s), buildSkin: (s) => buildSkin(s),
-    buildParams: (s) => buildParams(s), postSkin: (s, msg) => postSkin(s, msg), skinMaxH: () => skinMaxH(), displaySlots: () => displaySlots() });
+    buildParams: (s) => buildParams(s), postSkin: (s, msg) => postSkin(s, msg), skinMaxH: () => skinMaxH(), displaySlots: () => displaySlots(), jacks });
 
   // ---------- MOD GUI skins (modgui.ts) ----------
   const { hasModgui, wantsModSkin, postSkin, skinMaxH, buildSkin } = createModgui({ $, st, log, prefSave, effectBypass, effectParamSet, wsSend, touchCard });
@@ -79,7 +81,7 @@ import { createState } from "../core/model.ts";
 
   // ---------- demo and router link (demo.ts, router-link.ts) ----------
   startDemo({ st, applyEvent, scheduleRender });
-  startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave });
+  startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave, scheduleJacks: () => jacks.schedule() });
 
   startConnection();
   views.restore();

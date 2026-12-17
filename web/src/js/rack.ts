@@ -7,7 +7,7 @@
 import type { Card } from "./ui-types.ts";
 
 export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, effectPosition, effectImageUrl, railRO, scheduleRail,
-                             refreshGraph, openSlotMenu, hasSignalPorts, wantsModSkin, buildSkin, buildParams, postSkin, skinMaxH, displaySlots }) {
+                             refreshGraph, openSlotMenu, hasSignalPorts, wantsModSkin, buildSkin, buildParams, postSkin, skinMaxH, displaySlots, jacks }) {
   // ---------- render ----------
   function scheduleRender() {
     if (st.renderQueued) return;
@@ -302,6 +302,8 @@ export function createRack({ st, $, log, prefSave, effectRemove, effectBypass, e
       want.push(c.el);
     });
     if (nSig >= list.length) chain.querySelectorAll(":scope > .chain-sep").forEach((n) => n.remove());
+    jacks.schedule();
+    if (st.jacks) { want.unshift(jacks.hwTop); want.push(jacks.hwBottom); }          // the hardware plates frame the chain in the Jacks view
     want.forEach((el, i) => { if (chain.children[i] !== el) chain.insertBefore(el, chain.children[i] || null); });   // reorder only if needed
   }
 

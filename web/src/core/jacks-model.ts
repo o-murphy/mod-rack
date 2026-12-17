@@ -13,7 +13,8 @@ export interface Jack {
   path: string;
   /** full name (the plugin's port name; "Capture_1" style for hardware, as the hardware port path reads) */
   name: string;
-  /** what fits on a jack: the port's shortName, or its name / symbol; hardware: the number */
+  /** what fits on a jack (3 characters at most): the port's own short name when it has one that short ("L", "R", "In"), else its number among the ports of that kind and
+   *  side when there are several, else the kind's tag (MIDI "M", CV "CV"; a lone audio port has none: the colour says it). Hardware: the port number. */
   short: string;
   kind: JackKind;
   dir: "in" | "out";
@@ -65,10 +66,19 @@ export interface JacksOptions {
 
 const KIND_ORDER = new Map<string, number>(JACK_KINDS.map((k, i) => [k, i]));
 
-/** "capture_2" -> "2"; names without a number stay as they are ("midi_merger_out") */
-export function hwShort(path: string): string {
+export const KIND_TAG: Record<JackKind, string> = { audio: "", midi: "M", cv: "CV" };
+
+/** "capture_2" -> "2"; a name without a number gets the kind's tag ("midi_merger_out" -> "M") */
+export function hwShort(path: string, kind: JackKind = "audio"): string {
   const m = /(\d+)$/.exec(path);
-  return m ? m[1] : path;
+  return m ? m[1] : KIND_TAG[kind];
+}
+
+/** the label of one jack, see `Jack.short` */
+export function jackShort(candidate: string, ordinal: number, count: number, kind: JackKind): string {
+  const c = candidate.trim();
+  if (c && c.length <= 3) return c;
+  return count > 1 ? String(ordinal) : KIND_TAG[kind];
 }
 
 const natural = (a: string, b: string) => a.localeCompare(b, "en", { numeric: true });
@@ -93,8 +103,8 @@ export function buildJacks(st: any, labels: string[], opts: JacksOptions = {}): 
   const hwOut: Plate = { id: "hw_out", label: "Audio out", uri: null, hw: true, ins: [], outs: [] };
   const hwPorts = [...(st.hw as Map<string, { kind: JackKind; dir: number }>)].sort((a, b) => (KIND_ORDER.get(a[1].kind) ?? 9) - (KIND_ORDER.get(b[1].kind) ?? 9) || natural(a[0], b[0]));
   for (const [path, { kind, dir }] of hwPorts) {
-    if (dir === 0) add(hwIn, jackOf(path, path, hwShort(path), kind, "out", hwOff.has(path)));
-    else add(hwOut, jackOf(path, path, hwShort(path), kind, "in", hwOff.has(path)));
+    if (dir === 0) add(hwIn, jackOf(path, path, hwShort(path, kind), kind, "out", hwOff.has(path)));
+    else add(hwOut, jackOf(path, path, hwShort(path, kind), kind, "in", hwOff.has(path)));
   }
 
   const plates: Plate[] = [hwIn];
@@ -106,10 +116,10 @@ export function buildJacks(st: any, labels: string[], opts: JacksOptions = {}): 
     const off = symbolsOf(opts.disabled?.plugins, slot.uri);
     for (const kind of JACK_KINDS) for (const [dir, side] of [["input", "in"], ["output", "out"]] as const) {
       const list = [...((ports[kind] || {})[dir] || [])].sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0));
-      for (const p of list) {
-        if (p.valid === false) continue;
-        add(plate, jackOf(`${label}/${p.symbol}`, p.name || p.symbol, p.shortName || p.name || p.symbol, kind, side, off.has(p.symbol)));
-      }
+      const valid = list.filter((p: any) => p.valid !== false);
+      valid.forEach((p: any, n: number) => {
+        add(plate, jackOf(`${label}/${p.symbol}`, p.name || p.symbol, jackShort(p.shortName || "", n + 1, valid.length, kind), kind, side, off.has(p.symbol)));
+      });
     }
     plates.push(plate);
   }
