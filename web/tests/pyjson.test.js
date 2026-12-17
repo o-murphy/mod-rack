@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parsePyJson, pyRepr, pyTypeName, PyJsonError } from "../src/core/pyjson.ts";
 
-const golden = JSON.parse(readFileSync(new URL("../../tests/golden/pydantic.json", import.meta.url), "utf8"));
+const golden = JSON.parse(readFileSync(new URL("./golden/pydantic.json", import.meta.url), "utf8"));
 
 test("json.loads + repr match Python", () => {
   for (const r of golden.reads) {

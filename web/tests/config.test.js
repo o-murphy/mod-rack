@@ -1,13 +1,11 @@
-// Replays tests/golden/config.json (written by the real Python schema: tests/gen_config_golden.py).
+// Replays tests/golden/config.json (written by the real Python code, frozen: see golden/README.md).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { parseConfig, dumpConfig, validateConfig, ConfigError, getPluginByUri, getPluginByName, isSupported, getPluginsByCategory, listCategories } from "../src/core/config.ts";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const golden = JSON.parse(readFileSync(process.env.CONFIG_GOLDEN || root + "tests/golden/config.json", "utf8"));
-const textOf = (c) => (c.file ? readFileSync(root + c.file, "utf8") : c.text);
+const golden = JSON.parse(readFileSync(process.env.CONFIG_GOLDEN || new URL("./golden/", import.meta.url).pathname + "config.json", "utf8"));
+const textOf = (c) => (c.file ? readFileSync(new URL("./golden/", import.meta.url).pathname + c.file, "utf8") : c.text);
 
 for (const c of golden.cases) {
   test(`config: ${c.name}`, () => {

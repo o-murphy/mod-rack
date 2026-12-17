@@ -1,2 +1,0 @@
-include src/mod_rack/py.typed
-recursive-include src/mod_rack/assets *

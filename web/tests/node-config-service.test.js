@@ -5,12 +5,10 @@ import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, readdirSync, statSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
 import { createHarness } from "./engine-harness.js";
 import { createConfigService, ProtocolCrash } from "../src/node/config-service.ts";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const golden = JSON.parse(readFileSync(root + "tests/golden/wsserver.json", "utf8"));
+const golden = JSON.parse(readFileSync(new URL("./golden/", import.meta.url).pathname + "wsserver.json", "utf8"));
 
 function files(dir, base = dir) {
   const out = {};

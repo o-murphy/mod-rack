@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { logger, sink, truncate, ColorPrint, INFO, DEBUG, NOTSET } from "../src/node/logger.ts";
 
-const golden = JSON.parse(readFileSync(new URL("../../tests/golden/logger.json", import.meta.url), "utf8"));
+const golden = JSON.parse(readFileSync(new URL("./golden/logger.json", import.meta.url), "utf8"));
 const LEVEL = { DEBUG: 10, INFO: 20, WARNING: 30, ERROR: 40, CRITICAL: 50 };
 
 function capture(fn) {

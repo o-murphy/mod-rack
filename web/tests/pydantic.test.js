@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { parsePyJson } from "../src/core/pyjson.ts";
 import { MODELS, validateModel, ValidationError } from "../src/core/pydantic.ts";
 
-const golden = JSON.parse(readFileSync(new URL("../../tests/golden/pydantic.json", import.meta.url), "utf8"));
+const golden = JSON.parse(readFileSync(new URL("./golden/pydantic.json", import.meta.url), "utf8"));
 
 test("every model / input: the same result or the same error text as pydantic", () => {
   let bad = 0;

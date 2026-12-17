@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { configGen, withTomlSuffix } from "../src/node/config-gen.ts";
 import { sink } from "../src/node/logger.ts";
 
-const golden = JSON.parse(readFileSync(new URL("../../tests/golden/configgen.json", import.meta.url), "utf8"));
+const golden = JSON.parse(readFileSync(new URL("./golden/configgen.json", import.meta.url), "utf8"));
 const realWrite = sink.write;
 sink.write = () => {};
 test.after(() => { sink.write = realWrite; });

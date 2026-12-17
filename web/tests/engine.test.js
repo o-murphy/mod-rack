@@ -1,14 +1,12 @@
-// Replays tests/golden/engine.json (written by the real Python Rack: tests/gen_engine_golden.py) through the TypeScript engine.
+// Replays tests/golden/engine.json (written by the real Python code, frozen: see golden/README.md) through the TypeScript engine.
 // The recorded stream (MOD messages, Rack calls, with virtual times) goes in; the commands the engine sends, its final state and
 // every order-changed emission must be exactly what Python did.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { createHarness } from "./engine-harness.js";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const golden = JSON.parse(readFileSync(process.env.ENGINE_GOLDEN || root + "tests/golden/engine.json", "utf8"));
+const golden = JSON.parse(readFileSync(process.env.ENGINE_GOLDEN || new URL("./golden/", import.meta.url).pathname + "engine.json", "utf8"));
 
 async function replay(c) {
   const h = createHarness(c, golden);

@@ -12,7 +12,7 @@ export function createConnection({ st, $, log, applyEvent }: { st: State; $: Dom
 
   function connect() {
     // "host:port" as typed; a bare host means the MOD port. By default we use the
-    // page's own origin (served through serve.py), which is same-origin with MOD.
+    // page's own origin (served by the Node app), which is same-origin with MOD.
     const typed = $<HTMLInputElement>("host").value.trim() || location.host || `127.0.0.1:${PORT}`;
     const hostPort = typed.includes(":") ? typed : `${typed}:${PORT}`;
     st.base = `http://${hostPort}`;

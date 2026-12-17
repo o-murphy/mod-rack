@@ -2,12 +2,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { coerceBool, coerceInt, coerceFloat, coerceStr, SchemaError } from "../src/core/coerce.ts";
 import { validateEffect } from "../src/core/effect.ts";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const golden = JSON.parse(readFileSync(process.env.SCHEMA_GOLDEN || root + "tests/golden/schema.json", "utf8"));
+const golden = JSON.parse(readFileSync(process.env.SCHEMA_GOLDEN || new URL("./golden/", import.meta.url).pathname + "schema.json", "utf8"));
 const fns = { bool: coerceBool, int: coerceInt, float: coerceFloat, str: coerceStr };
 
 for (const [type, rows] of Object.entries(golden.primitives)) {

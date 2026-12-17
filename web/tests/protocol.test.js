@@ -1,12 +1,10 @@
-// Replays tests/golden/protocol.json (written by the real Python client code: tests/gen_protocol_golden.py).
+// Replays tests/golden/protocol.json (written by the real Python code, frozen: see golden/README.md).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { parseWs, cmd, rest, isBypassOn, pyFloat, pyInt, pyFloatStr } from "../src/core/protocol.ts";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const golden = JSON.parse(readFileSync(process.env.PROTOCOL_GOLDEN || root + "tests/golden/protocol.json", "utf8"));
+const golden = JSON.parse(readFileSync(process.env.PROTOCOL_GOLDEN || new URL("./golden/", import.meta.url).pathname + "protocol.json", "utf8"));
 
 // the TypeScript event in the vocabulary of the Python vectors: shared fields only
 function shared(ev) {

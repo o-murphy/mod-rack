@@ -7,20 +7,22 @@ on:
   workflow_dispatch:
 
 jobs:
-  hooks:
+  web:
     runs-on: ubuntu-latest
-
+    defaults:
+      run:
+        working-directory: web
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 0 # required for hatch-vcs
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@08807647e7069bb48b6ef5acd8ec9567f424441b
-        with:
-          python-version: "3.11"
-          github-token: ${{ github.token }}
-
-      - name: Run Hooks
-        run: uv run pre-commit run -a
-        shell: bash
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: public/ is up to date
+        run: git diff --exit-code -- public

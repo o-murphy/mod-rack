@@ -93,7 +93,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { requestUrl, quotePlus, detectVersion } from "../src/core/transport.ts";
 
-const golden = JSON.parse(readFileSync(process.env.PROTOCOL_GOLDEN || fileURLToPath(new URL("../../tests/golden/protocol.json", import.meta.url)), "utf8"));
+const golden = JSON.parse(readFileSync(process.env.PROTOCOL_GOLDEN || fileURLToPath(new URL("./golden/protocol.json", import.meta.url)), "utf8"));
 test("the request URL is what `requests` builds (quote_plus: `~` stays, `*` and `'()!` are escaped, a space is +)", () => {
   for (const c of golden.urls) assert.equal(requestUrl(c.base, { method: "GET", path: c.path, params: c.params }), c.url, c.path + JSON.stringify(c.params));
   assert.equal(quotePlus("a b~*"), "a+b~%2A");

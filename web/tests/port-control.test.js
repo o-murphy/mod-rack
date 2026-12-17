@@ -1,12 +1,10 @@
-// Replays tests/golden/controls.json (written by the real Python PortControl: tests/gen_controls_golden.py).
+// Replays tests/golden/controls.json (written by the real Python code, frozen: see golden/README.md).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import { parseControlPorts, createPortControl, pyRound, pyFixed2 } from "../src/core/controls.ts";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const golden = JSON.parse(readFileSync(process.env.CONTROLS_GOLDEN || root + "tests/golden/controls.json", "utf8"));
+const golden = JSON.parse(readFileSync(process.env.CONTROLS_GOLDEN || new URL("./golden/", import.meta.url).pathname + "controls.json", "utf8"));
 
 // math.log can differ from Math.log in the last bit; everything else must be identical
 const same = (got, exp, what) => {

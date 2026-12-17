@@ -1,7 +1,7 @@
 {
   "name": "mod-rack-web",
   "private": true,
-  "description": "mod-rack web client: sources in src/, bundled into public/ (served by serve.py)",
+  "description": "mod-rack web client: sources in src/, bundled into public/ (served by the Node app, src/node)",
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",

@@ -143,3 +143,9 @@ the Jacks (Front / Back) toggle goes into the top row next to Rack / MOD UI.
 - `client`: the page runs `createRack` (the engine of `core/engine.ts`) over its own `createTransport` (same-origin REST, WS `/websocket` through the `wsUrl` option) in `manager` mode with the host config; a config changed elsewhere is adopted by `rack.applyConfig` (whitelist now, routing mode with a seamless re-route; hardware settings still need a restart, as in Python).
 - Not done: editing the config from the UI (the PUT endpoint and `config_set` commands exist), a `file server :8081` source.
 - Checked live (MOD 0.14.4, headless Chromium): with `--no-router` the page shows `Router: client` and links a plugin added through MOD's REST (capture -> plugin -> playback, position normalised to 220/130 like the Python router); with the router running it shows `Router: server` and does not start the engine.
+
+## 11. Python removed
+
+The port is finished and the Python code is gone: `src/mod_rack/`, `web/serve.py`, `pyproject.toml`, `uv.lock`, the Python tests and golden generators, the pre-commit hooks (uv / mypy / ruff) and `scripts/`.
+Last commit that has them: **`a567d07`**. The golden vectors moved to `web/tests/golden/` (frozen, see its README); CI now runs `typecheck`, `lint`, `test`, `build` in `web/`.
+The live differential tools against the real Python Rack and Tornado (`web/tests/live/engine.ts`, `pydrv.py`, `serve-parity.ts`) went with it; their results are in `docs/python-parity-audit.md`.

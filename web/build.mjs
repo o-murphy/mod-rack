@@ -1,4 +1,4 @@
-// Bundles src/ into public/ (what serve.py serves): public/app.js, public/app.css, public/index.html
+// Bundles src/ into public/ (what the Node app serves): public/app.js, public/app.css, public/index.html
 //   node build.mjs            production: minified, transpiled for older browsers (see TARGET)
 //   node build.mjs --dev      readable output + source maps
 //   node build.mjs --watch    --dev and rebuild on every change

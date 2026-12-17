@@ -1,15 +1,15 @@
 # mod-rack
 
-Python client for MODEP/MOD-UI audio plugin host.
+A router and a mobile web UI for MODEP / MOD-UI (an LV2 plugin host, e.g. on a Raspberry Pi). Written in TypeScript; runs in the browser and on Node.js
+(>= 22.18; Bun / Deno should work).
 
 ## Features
 
-- REST API client for MOD-UI
-- WebSocket client for real-time parameter feedback
-- Reactive architecture (Server-as-Source-of-Truth)
-- Automatic audio and MIDI routing with smart channel pairing
-- Multiple routing modes (linear, hard_bypass, tripple_track, patchbay)
-- Plugin whitelist with port override support
+- Mobile web UI: the rack as cards (knobs / sliders, MOD GUI skins), plugin picker, links rail and graph, snapshots of the MOD state
+- Router (`web/src/core/engine.ts`): reactive, MOD is the source of truth; automatic audio, MIDI and CV routing with smart channel pairing
+- Routing modes: `linear`, `hard_bypass`, `tripple_track`, `patchbay`; plugin whitelist with per-plugin port overrides
+- The router runs where you choose: on the host as a service (`server` mode) or in the browser (`client` mode), never both
+- Node service: static web app, same-origin proxy to MOD, router configuration endpoint (`/_rack/config`), headless router
 
 ## Architecture
 
@@ -17,28 +17,36 @@ The rack uses a **reactive architecture** where the server is the source of trut
 
 ```
 Client wants to add plugin:
-  orchestrator.request_add_plugin(uri) → REST request
+  rack.requestAddPlugin(uri) → REST request
     ├─ OK: do nothing, wait for WS feedback
     └─ ERROR: signal error to UI
   ...
-  WS: "add /graph/label ..." → _on_graph_plugin_add() → PluginSlot created, connected
+  WS: "add /graph/label ..." → PluginSlot created, connected
 
 Client wants to remove plugin:
-  orchestrator.request_remove_plugin(label) → REST request
+  rack.requestRemovePlugin(label) → REST request
     ├─ OK: do nothing, wait for WS feedback
     └─ ERROR: signal error to UI
   ...
-  WS: "remove /graph/label" → _on_graph_plugin_remove() → PluginSlot removed
+  WS: "remove /graph/label" → PluginSlot removed
 ```
 
-This enables:
-- Synchronization with MOD-UI browser interface
-- Multi-client support (future)
-- External changes reflected automatically
+This enables synchronization with the MOD-UI browser interface, multi-client use and external changes reflected automatically.
+
+Layout of `web/`:
+
+| path | what |
+|---|---|
+| `src/core/` | DOM-free core: MOD client (`mod-client`, `transport`, `protocol`), router (`engine`, `routing`, `graph-model`), config (`config`, `pydantic`, `pyjson`), client modes (`mode`, `config-source`) |
+| `src/node/` | Node adapter: CLI (`cli`, `argparse`, `config-gen`), web server (`app`, `ws-proxy`), config service (`config-hub`, `config-service`), `logger`, `transport` |
+| `src/js/` | the browser UI |
+| `public/` | the built UI (committed; `npm run build`) |
+| `tests/` | unit tests; `tests/golden/` = frozen vectors written by the original Python implementation (see its README); `tests/live/` = checks against a running MOD |
+
+The router started as a Python package (`mod_rack`); it was ported line by line and the Python code was then removed. The comments that say
+"mirrors src/mod_rack/x.py" refer to commit `a567d07`, the last one that has it. Notes: `docs/client-router-design.md`, `docs/python-parity-audit.md`.
 
 ## Installation
-
-### Node.js service (router + web app)
 
 On the MODEP / MOD-UI host, from a checkout of this repository:
 
@@ -50,13 +58,30 @@ It uses Node.js >= 22.18 (downloads the official build into `/opt/mod-rack/node`
 `/opt/mod-rack`, writes `/etc/mod-rack/config.toml` from the plugins of the MOD server (kept on re-runs), adds the `mod-rack` command and the
 `mod-rack.service` systemd unit (router, config WebSocket on :9000, web app on :8080). Options: `--server`, `--web-port`, `--rack-ws-port`,
 `--routing-mode`, `--user`, `--prefix`, `--config`, `--no-systemd`; `sudo scripts/install.sh --uninstall` removes it (the config stays).
-Without the installer: `cd web && npm ci && node src/node/main.ts headless --web-port` (`mod-rack config` writes a config from the MOD plugins).
 
-### Python client (legacy)
+Without the installer:
 
 ```bash
-pip install -e .
+cd web && npm ci
+node src/node/main.ts config -s http://127.0.0.1:18181 -o config.toml        # a config from the plugins MOD has
+node src/node/main.ts headless -c config.toml --web-port                      # router + web app on :8080
 ```
+
+### Command line
+
+```
+mod-rack headless [--server URL] [--config PATH] [--rack-ws-port [N]] [--web-port [N]] [--no-router] [--slave] [--verbose]
+mod-rack config   [-s URL] [-o PATH] [--routing-mode MODE] [--no-fix] [--allow-all]
+```
+
+`--rack-ws-port` (default 9000) serves the router configuration over a WebSocket; `--web-port` (default 8080) serves the web app; `--no-router` serves the
+web app and the config only, so that a browser links the plugins itself (`client` mode); `--slave` only watches. Run `mod-rack headless -h` for the rest.
+
+### Router mode in the web UI
+
+The footer chip `Router: server | client | off` shows who links the plugins. It is decided once at start: `server` when a router runs on the host,
+`client` when the host serves a config but runs no router (this browser runs the engine), `off` when you chose it or there is no config. Click the chip to
+choose auto / client / off; it applies after a reload.
 
 ### Avoiding xruns
 
@@ -151,7 +176,7 @@ Between two connected slots the ports of one kind are paired like this (`get_con
 | 2 -> 4 | `out0 -> in0, in1; out1 -> in2, in3` |
 
 The router then compares the wanted connections with the existing ones and only connects / disconnects the difference (`RoutingManager.plan_chain`,
-pure and covered by golden tests shared with the web client: `tests/golden/routing.json`).
+pure and covered by golden tests shared with the web client: `web/tests/golden/routing.json`).
 
 ### Join Mode (All-to-All Routing)
 
@@ -195,72 +220,32 @@ This is useful for:
 - Summing stereo input to mono plugin
 - Duplicating mono output to stereo hardware outputs
 
-## Usage
+## Usage (library)
 
-```python
-from mod_rack import Config, Orchestrator
+```ts
+import { createRack } from "./src/core/engine.ts";
+import { createModClient } from "./src/core/mod-client.ts";
+import { createNodeTransport } from "./src/node/transport.ts";   // in a browser: createTransport from core/transport.ts
+import { loadConfig } from "./src/node/config-file.ts";
 
-config = Config.load("config.toml")
-orch = Orchestrator("http://127.0.0.1:18181", config)
+const client = createModClient({ transport: createNodeTransport({ baseUrl: "http://127.0.0.1:18181" }) });
+const rack = createRack({ client, config: loadConfig("config.toml"), mode: "manager" });
+await rack.run();                                              // init, then the WebSocket (MOD replays the graph)
 
-# Request to add plugin (async - waits for WS feedback)
-label = orch.request_add_plugin("http://moddevices.com/plugins/mod-devel/DS1")
-
-# Request to remove plugin
-orch.request_remove_plugin(label)
-
-# Access plugin controls (after slot is created via WS feedback)
-slot = orch.get_slot_by_label(label)
-if slot:
-    plugin = slot.plugin
-    plugin.param_set("gain", 0.5)
-    plugin.bypass(True)
-
-# Reorder slots
-orch.move_slot(from_idx=0, to_idx=2)
-
-# Clear all plugins
-orch.clear()
-
-# Access installed plugins (cached from server)
-installed = orch.list_installed_plugins()
-plugin_info = orch.lookup_installed("http://moddevices.com/plugins/mod-devel/DS1")
-orch.refresh_installed_plugins()  # refresh cache
+const label = await rack.requestAddPlugin("http://moddevices.com/plugins/mod-devel/DS1");   // REST only, then wait for WS feedback
+await rack.requestRemovePlugin(label);
+await rack.paramSet(label, "gain", 0.5);
+await rack.requestMoveSlot(0, 2);
+await rack.clear();
+rack.stop();
 ```
 
-## API
+## Development
 
-### Config
+```bash
+cd web
+npm ci
+npm run typecheck && npm run lint && npm test && npm run build
+```
 
-- `Config.load(path)` - Load config from TOML file
-- `Config.parse(data)` - Parse config from TOML string
-- `config.is_supported(uri)` - Check if plugin URI is in whitelist
-- `config.get_plugin_by_uri(uri)` - Get PluginConfig by URI
-- `config.get_plugin_by_name(name)` - Get PluginConfig by name
-- `config.get_plugins_by_category(category)` - List plugins by category
-
-### Orchestrator
-
-- `Orchestrator(server_url, config=None)` - Create orchestrator with server URL and optional config
-- `orch.request_add_plugin(uri)` - Request to add plugin (returns label or None)
-- `orch.request_remove_plugin(label)` - Request to remove plugin (returns bool)
-- `orch.move_slot(from_idx, to_idx)` - Reorder slots in chain
-- `orch.get_slot_by_label(label)` - Find slot by label
-- `orch.clear()` - Request removal of all plugins
-- `orch.list_installed_plugins()` - List plugins installed on server (cached)
-- `orch.lookup_installed(uri)` - Find installed plugin by URI in cache
-- `orch.refresh_installed_plugins()` - Refresh installed plugins cache
-
-### PluginSlot
-
-- `slot.label` - Plugin label (unique identifier)
-- `slot.plugin` - The Plugin instance
-- `slot.audio_inputs` / `slot.audio_outputs` - Audio port paths
-- `slot.midi_inputs` / `slot.midi_outputs` - MIDI port paths
-
-### Plugin
-
-- `plugin.param_set(symbol, value)` - Set parameter value
-- `plugin.bypass(state)` - Toggle bypass
-- `plugin.bypassed` - Bypass state
-- `plugin.controls` - Dict of ControlPort instances
+`public/` is committed: rebuild it before committing UI changes. Live checks against a running MOD are in `web/tests/live/` (recipe in `BACKLOG.md`).
