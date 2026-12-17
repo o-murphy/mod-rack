@@ -6,6 +6,7 @@ A router and a mobile web UI for MODEP / MOD-UI (an LV2 plugin host, e.g. on a R
 ## Features
 
 - Mobile web UI: the rack as cards (knobs / sliders, MOD GUI skins), plugin picker, links rail and graph, snapshots of the MOD state
+- Jacks view (top row `Jacks` button): the rack as faceplates with IN / OUT jacks and the cables between them, hardware plates first and last; read-only when a router links the plugins, editable otherwise (see below)
 - Router (`web/src/core/engine.ts`): reactive, MOD is the source of truth; automatic audio, MIDI and CV routing with smart channel pairing
 - Routing modes: `linear`, `hard_bypass`, `tripple_track`, `patchbay`; plugin whitelist with per-plugin port overrides
 - The router runs where you choose: on the host as a service (`server` mode) or in the browser (`client` mode), never both
@@ -82,6 +83,16 @@ web app and the config only, so that a browser links the plugins itself (`client
 The footer chip `Router: server | client | off` shows who links the plugins. It is decided once at start: `server` when a router runs on the host,
 `client` when the host serves a config but runs no router (this browser runs the engine), `off` when you chose it or there is no config. Click the chip to
 choose auto / client / off; it applies after a reload.
+
+### Jacks view
+
+The `Jacks` button next to `Rack` / `MOD UI` turns the rack into faceplates: every plugin has its IN jacks above the head and OUT jacks below, with
+`Audio in` / `Audio out` hardware plates at the ends. Cables are drawn between jacks (audio per source output, MIDI blue, CV yellow; a stereo pair is two
+cables); tap a cable to highlight it. Ports the router config switches off are dimmed.
+
+Editing is allowed only when nobody else links: router mode `off`, or `routing_mode = "patchbay"`. Tap an output (valid inputs of the same kind get a green
+ring), then an input to connect; tap a cable, then its `x` to disconnect. With a router linking the plugins (`server` / `client`, other routing modes) the
+view is read-only ("Read-only: the router owns the cables"). The view follows MOD's own connect events. Plan and status: `docs/jacks-plan.md`.
 
 ### Avoiding xruns
 
