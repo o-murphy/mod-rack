@@ -59,6 +59,7 @@ It uses Node.js >= 22.18 (downloads the official build into `/opt/mod-rack/node`
 `/opt/mod-rack`, writes `/etc/mod-rack/config.toml` from the plugins of the MOD server (kept on re-runs), adds the `mod-rack` command and the
 `mod-rack.service` systemd unit (router, config WebSocket on :9000, web app on :8080). Options: `--server`, `--web-port`, `--rack-ws-port`,
 `--routing-mode`, `--user`, `--prefix`, `--config`, `--no-systemd`; `sudo scripts/install.sh --uninstall` removes it (the config stays).
+The unit starts after `modep-mod-ui.service` (or `mod-ui.service`) and restarts itself on failure; if the MOD server does not answer while the config is made, the example config is used (run `mod-rack config` later). Checked in Docker (Debian 12, real systemd) against mod-desktop and against the MODEP packages built from `BlokasLabs/modep-debs` for x86_64; a real Patchbox OS / Raspberry Pi (arm64 / armv7l Node build) is still to be tried. MODEP differences to keep in mind (Patchstorage downloads, banks): `BACKLOG.md`.
 
 Without the installer:
 
