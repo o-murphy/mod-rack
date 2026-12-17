@@ -92,6 +92,8 @@ export function fileServerUrl(base: string, filepath: string): string {
 export type ModLog = (level: "debug" | "info" | "warning" | "error", fmt: string, ...args: unknown[]) => void;
 
 export interface TransportOptions {
+  /** the WebSocket address when it is not `wsUrlFromBase(baseUrl)` (a page served by the Node app reaches MOD's socket on its own origin, /websocket) */
+  wsUrl?: string;
   /** where Client / WsClient / WsConnection log to (the `[MOD WS]` / `[MOD HTTP]` lines) */
   log?: ModLog;
   /** `mod_client.truncate`, used to shorten what a `[MOD HTTP] RESP OK` line shows */
@@ -115,7 +117,7 @@ export function createTransport(opts: TransportOptions = {}): Transport {
   const doFetch = opts.fetchImpl || ((...a: Parameters<typeof fetch>) => fetch(...a));
   const WS = opts.WebSocketImpl || WebSocket;
   const headers = { Accept: "application/json, text/plain, */*", ...opts.headers };
-  const wsUrl = wsUrlFromBase(baseUrl);
+  const wsUrl = opts.wsUrl ?? wsUrlFromBase(baseUrl);
   const timeoutMs = opts.timeoutMs ?? 0;
   const log: ModLog = opts.log ?? (() => {}), truncate = opts.truncate ?? ((v) => String(v));
   let wsLogged = false;

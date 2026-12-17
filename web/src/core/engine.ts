@@ -548,6 +548,14 @@ export function createRack(opts: OrchestratorOptions) {
   return {
     // state (read-only for callers)
     get config() { return cfg(); },
+    /** A config that changed elsewhere (another client saved it): what the router's `config_set` does with it. The routing mode is applied at once (the graph is re-routed);
+     *  the hardware settings are read once at start, so a change of them waits for a restart; the whitelist is used from now on. */
+    applyConfig(next: Config): void {
+      const cur = cfg();
+      const modeChanged = next.rack.routing_mode !== cur.rack.routing_mode;
+      cur.rack = next.rack; cur.plugins = next.plugins;
+      if (modeChanged) void reconnectSeamless().catch((e) => log(`[RACK WS] reconnect_seamless failed: ${e}`, "error"));
+    },
     mode,
     client,
     get slots() { return slots; },

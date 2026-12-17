@@ -26,10 +26,12 @@ export interface RouterSourceOptions {
   retryMs?: number;
   /** tests inject a fake; defaults to the global WebSocket */
   WebSocketImpl?: typeof WebSocket;
+  /** what `kind` says (default "router": the Python router's :9000; "host": the Node app's /_rack/ws) */
+  kind?: string;
 }
 
 /** The Python router's config over its WebSocket: `{cmd:"config_get"}` -> `{event:"config", hardware, rack, plugins, ...}`. Reconnects by itself. */
-export function createRouterConfigSource({ url, retryMs = 5000, WebSocketImpl }: RouterSourceOptions): ConfigSource {
+export function createRouterConfigSource({ url, retryMs = 5000, WebSocketImpl, kind = "router" }: RouterSourceOptions): ConfigSource {
   const WS = WebSocketImpl || WebSocket;
   const subs = new Set<(s: ConfigState) => void>();
   let state: ConfigState = { config: null };
@@ -54,9 +56,24 @@ export function createRouterConfigSource({ url, retryMs = 5000, WebSocketImpl }:
   open();
 
   return {
-    kind: "router",
+    kind,
     current: () => state,
     subscribe(cb) { subs.add(cb); cb(state); return () => { subs.delete(cb); }; },
     close() { closed = true; clearTimeout(timer); try { ws?.close(); } catch { /* ignore */ } },
   };
+}
+
+/** What the Node app says about itself at /_rack/info: does a router run there? `null` = no such endpoint (a plain MOD, or the old serve.py): there is no host config. */
+export async function fetchRackInfo(baseUrl = "", fetchImpl: typeof fetch = (input, init) => fetch(input, init)): Promise<{ router: boolean } | null> {
+  try {
+    const r = await fetchImpl(`${baseUrl}/_rack/info`);
+    if (!r.ok) return null;
+    const j = await r.json() as { router?: unknown };
+    return typeof j.router === "boolean" ? { router: j.router } : null;
+  } catch { return null; }
+}
+
+/** The config the Node app keeps (one file for every client): its frames over `/_rack/ws`, the same as the router's. `origin` is "ws://host:port" (the page's own by default). */
+export function createHostConfigSource(opts: { origin: string; retryMs?: number; WebSocketImpl?: typeof WebSocket }): ConfigSource {
+  return createRouterConfigSource({ url: `${opts.origin}/_rack/ws`, retryMs: opts.retryMs, WebSocketImpl: opts.WebSocketImpl, kind: "host" });
 }

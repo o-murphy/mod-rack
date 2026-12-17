@@ -14,7 +14,7 @@ sink.write = (l) => { lines.push(l.replace(/\x1b\[\d+m/g, "")); };
 test.after(() => { sink.write = realWrite; });
 
 test("headless arguments follow argparse", () => {
-  assert.deepEqual(parseHeadlessArgs([]), { server: "http://127.0.0.1:18181", config: DEFAULT_CONFIG_PATH, rack_ws_port: null, web_port: null, slave: false, verbose: false });
+  assert.deepEqual(parseHeadlessArgs([]), { server: "http://127.0.0.1:18181", config: DEFAULT_CONFIG_PATH, rack_ws_port: null, web_port: null, slave: false, verbose: false, no_router: false });
   assert.equal(parseHeadlessArgs(["-p"]).rack_ws_port, 9000);
   assert.equal(parseHeadlessArgs(["-p", "9100"]).rack_ws_port, 9100);
   assert.equal(parseHeadlessArgs(["--rack-ws-port=9200", "--slave"]).rack_ws_port, 9200);
@@ -102,7 +102,7 @@ test("the transport can be started again after it gave up", async () => {
 test("headless runs the rack against MOD and serves the config WS and the web app", async () => {
   lines.length = 0;
   const mod = await fakeMod();
-  const run = await runHeadless({ server: `http://127.0.0.1:${mod.port}`, config: DEFAULT_CONFIG_PATH, rack_ws_port: 0, web_port: 0, slave: false, verbose: false });
+  const run = await runHeadless({ server: `http://127.0.0.1:${mod.port}`, config: DEFAULT_CONFIG_PATH, rack_ws_port: 0, web_port: 0, slave: false, verbose: false, no_router: false });
   try {
     assert.equal(mod.seen[0], "GET /");
     assert.ok(mod.seen.some((r) => r.startsWith("GET /effect/list")));
@@ -129,10 +129,10 @@ test("headless runs the rack against MOD and serves the config WS and the web ap
 test("headless without the flag says the WebSocket server is off, and a rack that cannot start rejects", async () => {
   lines.length = 0;
   const mod = await fakeMod();
-  const run = await runHeadless({ server: `http://127.0.0.1:${mod.port}`, config: DEFAULT_CONFIG_PATH, rack_ws_port: null, web_port: null, slave: true, verbose: false });
+  const run = await runHeadless({ server: `http://127.0.0.1:${mod.port}`, config: DEFAULT_CONFIG_PATH, rack_ws_port: null, web_port: null, slave: true, verbose: false, no_router: false });
   await run.stop(); await mod.close();
   assert.ok(lines.includes("INFO:mod-rack:Rack WebSocket server disabled (no rack-ws-port flag provided)."));
-  await assert.rejects(runHeadless({ server: "http://127.0.0.1:1", config: DEFAULT_CONFIG_PATH, rack_ws_port: null, web_port: null, slave: false, verbose: false }));
+  await assert.rejects(runHeadless({ server: "http://127.0.0.1:1", config: DEFAULT_CONFIG_PATH, rack_ws_port: null, web_port: null, slave: false, verbose: false, no_router: false }));
 });
 
 test("main: exit codes and messages", async () => {
@@ -188,4 +188,18 @@ test("the engine's log kinds reach the logger like rack.py's _cp and _log", () =
     "WARNING:mod-rack.mod_rack.plugin:[PLUGIN] Plugin not in whitelist, ignoring: u",
     "DEBUG:mod-rack.mod_rack.rack:+ Plugin: a",
   ]);
+});
+
+test("--no-router serves the web app and the config without touching MOD, and says so in /_rack/info", async () => {
+  lines.length = 0;
+  assert.throws(() => parseHeadlessArgs(["--no-router"]), (e) => e instanceof UsageError && e.message === "argument --no-router: needs --web-port");
+  const run = await runHeadless({ server: "http://127.0.0.1:1", config: DEFAULT_CONFIG_PATH, rack_ws_port: null, web_port: 0, slave: false, verbose: false, no_router: true });
+  try {
+    assert.equal(run.rack, null);
+    assert.deepEqual(await (await fetch(`http://127.0.0.1:${run.web.port}/_rack/info`)).json(), { router: false });
+    const cfg = await (await fetch(`http://127.0.0.1:${run.web.port}/_rack/config`)).json();
+    assert.equal(cfg.event, "config");
+    assert.ok(cfg.plugins.length > 0);
+    assert.ok(lines.includes("INFO:mod-rack:Router disabled (--no-router): serving the web app and the config only."));
+  } finally { await run.stop(); }
 });

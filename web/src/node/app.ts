@@ -21,6 +21,8 @@ export interface AppOptions {
   pagesDir?: string;
   /** the router configuration; without it /_rack/* answer 503 */
   hub?: ConfigHub | null;
+  /** does a router run in this process (it links the plugins itself)? Told to clients by /_rack/info so that a browser does not run a second one. Default true. */
+  router?: boolean;
   /** tornado's AsyncHTTPClient defaults: a request that does not finish in 20 s is a 599 */
   requestTimeoutMs?: number;
   postTimeoutMs?: number;
@@ -178,6 +180,7 @@ export function createApp(opts: AppOptions): Hono {
     if (!opts.hub) return NO_ROUTER();
     return new Response(opts.hub.current(), { headers: { "Content-Type": "application/json" } });
   });
+  app.get("/_rack/info", () => opts.hub ? new Response(JSON.stringify({ router: opts.router ?? true }), { headers: { "Content-Type": "application/json" } }) : NO_ROUTER());
   app.put("/_rack/config", async (c) => {
     if (!opts.hub) return NO_ROUTER();
     const r = opts.hub.command(await c.req.text());

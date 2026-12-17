@@ -79,7 +79,7 @@ import { createState } from "../core/model.ts";
 
   // ---------- demo and router link (demo.ts, router-link.ts) ----------
   startDemo({ st, applyEvent, scheduleRender });
-  startRouterLink({ st, refreshPicker });
+  startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave });
 
   startConnection();
   views.restore();

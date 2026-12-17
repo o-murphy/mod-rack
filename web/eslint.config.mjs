@@ -26,6 +26,6 @@ export default [{
 },
 {
   files: ["tests/**/*.js", "build.mjs"],
-  languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: { process: "readonly", console: "readonly", globalThis: "readonly", URLSearchParams: "readonly", URL: "readonly", setTimeout: "readonly", clearTimeout: "readonly", TextEncoder: "readonly", TextDecoder: "readonly", setImmediate: "readonly", structuredClone: "readonly", fetch: "readonly", Buffer: "readonly" } },
+  languageOptions: { ecmaVersion: 2022, sourceType: "module", globals: { process: "readonly", console: "readonly", globalThis: "readonly", URLSearchParams: "readonly", URL: "readonly", setTimeout: "readonly", clearTimeout: "readonly", TextEncoder: "readonly", TextDecoder: "readonly", setImmediate: "readonly", structuredClone: "readonly", fetch: "readonly", Response: "readonly", Buffer: "readonly" } },
   rules: { "no-undef": "error", "no-unused-vars": ["warn", { args: "none", caughtErrors: "none" }] },
 }];
