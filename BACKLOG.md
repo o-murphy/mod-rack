@@ -200,6 +200,7 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
   `JACK_DEFAULT_SERVER=mod-desktop`, `MOD_DEVICE_HOST_PORT=18182`, `LV2_PATH=<dir>/plugins`, `MOD_DATA_DIR=<dir>/data`, `LD_LIBRARY_PATH=<dir>:<dir>/lib`:
   `./jackd -n mod-desktop -r -p256 -C jack/jack-session.conf -ddummy -r48000 &` (loads mod-host), then `./mod-ui &` (web UI on :18181). Needs libqt5 only for the GUI launcher.
 - [ ] [P3] After Jacks (Back view) exists, decide whether the Graph overlay is still needed (the user expects Jacks may make it redundant).
+- [ ] [P2] Jacks view (Front / Back, read-only first): plan in `docs/jacks-plan.md` (J0 model, J1 shell, J2 plates, J3 cables, J4 checks, J5 editing, J6 review)
 - [ ] [P3] Patchbay view: jacks (outputs on top, inputs below) joined by hanging cables (rope physics, plugs, LEDs). Draft: `web/experiments/patchbay.html`
   (standalone, not wired to the app; the user liked the look). Idea: an alternative to the graph for editing links.
 - [ ] [P2] Pedalboard save / load and snapshots
