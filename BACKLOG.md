@@ -297,7 +297,7 @@ Router-only additions (not in the official UI): slot reorder, whitelist, routing
 
 ## Devices and distribution
 
-- [x] [P2] Installer: `scripts/install.sh` (Node.js, `/opt/mod-rack`, config from the MOD plugins, `mod-rack` command, systemd unit); tested with a fake MOD and a stub systemctl, not yet on a real Pi
+- [x] [P2] Installer: `scripts/install.sh` (Node.js, `/opt/mod-rack`, config from the MOD plugins, `mod-rack` command, systemd unit); tested with a fake MOD and a stub systemctl, then in Docker (Debian 12 = Raspberry Pi OS base, real systemd 252, privileged, host network) against a live MOD 0.14.4: install, auto-restart after `kill -9`, stop, re-run (update keeps the config), `--uninstall`. Not yet on a real Pi (arm64 Node download, real MODEP services)
 - [x] [P2] Split a PyPI package: obsolete (no Python; the Node app is one package)
 - [ ] [P2] Protocol documentation (router WS protocol, MOD WS events used)
 - [ ] [P2] **Reference hardware setup** (replaces the earlier MCU-client / encoder-layer plans): a Raspberry Pi Zero 2 W or
