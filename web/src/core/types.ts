@@ -151,6 +151,8 @@ export interface State {
   /** the Jacks view (plates spread apart, IN / OUT jacks, cables): the rack look is forced on and the plates stay collapsed */
   jacks?: boolean;
   /** the router config as the host / router gave it (null: none): the Jacks view dims the ports it switches off */
+  /** who links the plugins (core/mode.ts); unset until the router link has decided: the Jacks view edits cables only in "off" or when the config says patchbay */
+  routerMode?: "server" | "client" | "off";
   routerConfig?: import("./config.ts").Config | null;
   transport?: Transport;
   pickTarget?: { label: string; where: string } | null;

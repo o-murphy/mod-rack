@@ -12,7 +12,7 @@ export function jackColor(kind: JackKind, plateIndex: number, outIndex: number):
   return kind === "audio" ? JACK_COLORS[(plateIndex * 3 + outIndex) % JACK_COLORS.length] : KIND_COLOR[kind];
 }
 
-export function createJacks({ st, getCards, displaySlots }) {
+export function createJacks({ st, getCards, displaySlots, apiGet = (_p: string) => Promise.resolve(null) as Promise<any> }) {
   const mkPlate = (id: string, label: string) => {
     const el = document.createElement("div");
     el.className = "jplate"; el.dataset.plate = id;
@@ -50,6 +50,42 @@ export function createJacks({ st, getCards, displaySlots }) {
     }
     row.replaceChildren(...items);
   }
+
+  // ---- editing (J5): tap an output, then an input of the same kind; tap a cable, then its x ----
+  // Only when nobody else links: no router (off), or the router config says patchbay. Otherwise the router owns the cables.
+  const canEdit = () => st.routerMode === "off" || st.routerConfig?.rack?.routing_mode === "patchbay";
+  let armed = "";                                    // the output jack waiting for its input
+  let toastEl: HTMLElement | null = null, toastT = 0;
+  const toast = (msg: string) => {
+    if (!toastEl) { toastEl = document.createElement("div"); toastEl.className = "jtoast"; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg; toastEl.classList.add("on");
+    clearTimeout(toastT); toastT = window.setTimeout(() => toastEl?.classList.remove("on"), 2600);
+  };
+  const link = (verb: "connect" | "disconnect", a: string, b: string) =>
+    apiGet(`/effect/${verb}//graph/${a},/graph/${b}`).catch((e) => toast(`${verb} failed: ${e?.message || e}`));   // the view follows MOD's echo events
+  function mark() {
+    const kind = armed ? (document.querySelector(`#chain .jack[data-path="${CSS.escape(armed)}"]`) as HTMLElement | null)?.dataset.kind : "";
+    document.querySelectorAll<HTMLElement>("#chain .jack").forEach((j) => {
+      j.classList.toggle("armed", !!armed && j.dataset.path === armed);
+      j.classList.toggle("target", !!kind && j.classList.contains("in") && j.dataset.kind === kind && !j.classList.contains("off"));
+    });
+  }
+  const disarm = () => { if (armed) { armed = ""; mark(); } };
+  document.addEventListener("click", (e) => {
+    if (!st.jacks) return;
+    const t = e.target as HTMLElement;
+    const j = t.closest?.("#chain .jack") as HTMLElement | null;
+    if (!j) { if (!t.closest?.("#jcab")) { disarm(); if (selCable) { selCable = ""; schedule(); } } return; }
+    if (!canEdit()) { toast("Read-only: the router owns the cables"); return; }
+    const path = j.dataset.path!;
+    if (j.classList.contains("out")) { armed = armed === path ? "" : path; if (armed) selCable = ""; mark(); schedule(); return; }
+    if (!armed) { toast("Tap an output first"); return; }
+    if (!j.classList.contains("target")) { toast("Pick an input of the same kind"); return; }
+    const from = armed; disarm();
+    if (st.edges.has(`${from} ${path}`)) { toast("Already connected"); return; }
+    link("connect", from, path);
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { disarm(); if (selCable) { selCable = ""; schedule(); } } });
 
   // ---- cables (J3) ----
   let selCable = "";
@@ -113,8 +149,15 @@ export function createJacks({ st, getCards, displaySlots }) {
       out.push(sv("path", { d, class: "casing" }),
         sv("path", { d, class: "cable" + (selCable === key ? " sel" : selCable ? " dim" : ""), stroke: colorOf(c) }));
       const h = sv("path", { d, class: "hit" });
-      h.addEventListener("click", (e) => { e.stopPropagation(); selCable = selCable === key ? "" : key; schedule(); });
+      h.addEventListener("click", (e) => { e.stopPropagation(); disarm(); selCable = selCable === key ? "" : key; schedule(); });
       out.push(h);
+      if (selCable === key && canEdit()) {                                           // the x in the middle of the selected cable
+        const probe = sv("path", { d }) as SVGPathElement, m = probe.getPointAtLength(probe.getTotalLength() / 2);
+        const g = sv("g", { class: "jdel", transform: `translate(${m.x} ${m.y})` });
+        g.append(sv("circle", { r: 14 }), sv("path", { d: "M-5 -5 L5 5 M5 -5 L-5 5" }));
+        g.addEventListener("click", (e) => { e.stopPropagation(); selCable = ""; link("disconnect", c.from, c.to); schedule(); });
+        out.push(g);
+      }
     }
     cab.setAttribute("width", String(wrap.clientWidth)); cab.setAttribute("height", String(chain.offsetHeight));
     cab.replaceChildren(...out);
@@ -129,7 +172,7 @@ export function createJacks({ st, getCards, displaySlots }) {
     if (!st.jacks) {
       hwTop.remove(); hwBottom.remove();
       document.querySelectorAll("#chain .jrow").forEach((r) => r.remove());
-      document.getElementById("jcab")?.remove(); selCable = "";
+      document.getElementById("jcab")?.remove(); selCable = ""; armed = "";
       return;
     }
     const labels = displaySlots().list.map((s) => s.label);
@@ -154,6 +197,7 @@ export function createJacks({ st, getCards, displaySlots }) {
       ro.observe(el);
     }
     ro.observe(document.getElementById("chain")!);
+    mark();
     drawCables(model, (c) => jackColor(c.kind, plateIndex.get(c.fromPlate) ?? 0, outIndex.get(c.from) ?? 0));
   }
   return { schedule, sync, hwTop, hwBottom };

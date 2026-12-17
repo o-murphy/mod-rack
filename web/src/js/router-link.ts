@@ -70,7 +70,7 @@ export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave,
       legacyRouter = (await firstConfig(source, FIRST_ANSWER_MS)) !== null;
     }
     const decision = decideMode({ pref, info, legacyRouter, config });
-    mode = decision.mode; reason = decision.reason;
+    mode = decision.mode; reason = decision.reason; st.routerMode = mode; scheduleJacks();
     log(`router mode: ${mode} (${reason})`);
 
     source.subscribe(({ config: c }) => { if (mode !== "off") setAllowed(c); });

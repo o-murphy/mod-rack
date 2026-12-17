@@ -41,7 +41,7 @@ import { createState } from "../core/model.ts";
     st, $, prefLoad, prefSave, scheduleRail: () => scheduleRail(), renderGraph: () => graph.render(),
     scheduleRender: () => scheduleRender(), closePopup: () => closePopup(), saveOpen: () => saveOpen(), scheduleJacks: () => jacks.schedule() });
   const { hasSignalPorts, orderedSlots, orderedLabels, displaySlots } = createSlotList({ st });
-  const jacks = createJacks({ st, getCards: () => cards, displaySlots });
+  const jacks = createJacks({ st, getCards: () => cards, displaySlots, apiGet: (p) => apiGet(p) });
 
   const isDemo = (label) => { const sl = st.slots.get(label); return !!(sl && sl.demo); };   // synthetic slots stay local
   const { apiGet, effectList, effectGet, effectImageUrl, effectAdd, presetCall, effectRemove,

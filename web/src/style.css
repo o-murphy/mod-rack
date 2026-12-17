@@ -318,6 +318,14 @@ body.jacks.rackstyle .chain { gap:46px; padding-top:14px; padding-bottom:14px; }
 .jack.off { opacity:.35; }
 .jack.ghost { border-style:dashed; }
 .slot.popup .jrow { display:none; }
+.jack.armed { box-shadow:0 0 0 3px #fff, 0 0 12px 3px #fff9; }
+.jack.target { box-shadow:0 0 0 2px #7ee787, 0 0 10px 2px #7ee78788; cursor:pointer; }
+.jack.out, .jack.in { cursor:pointer; }
+#jcab .jdel { pointer-events:all; cursor:pointer; }
+#jcab .jdel circle { fill:#1b1d21; stroke:#ff6b6b; stroke-width:2; }
+#jcab .jdel path { stroke:#ff6b6b; stroke-width:2.5; fill:none; }
+.jtoast { position:fixed; left:50%; bottom:130px; transform:translateX(-50%); z-index:50; background:#000d; color:#eee; padding:8px 14px; border-radius:8px; font:13px system-ui,sans-serif; opacity:0; pointer-events:none; transition:opacity .2s; max-width:90vw; text-align:center; }
+.jtoast.on { opacity:1; }
 #jcab { position:absolute; left:0; top:0; z-index:6; pointer-events:none; overflow:visible; }
 #jcab path { fill:none; stroke-linecap:round; stroke-linejoin:round; }
 #jcab .casing { stroke:#000; stroke-opacity:.45; stroke-width:9; }
