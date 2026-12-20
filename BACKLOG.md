@@ -123,11 +123,10 @@ its own end dot, inputs sit above the card's anchor and outputs below it, lines 
 sum), lanes by interval colouring. Tried and rejected: rails on both sides of the list, a "patchbay" view with a row of
 jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 
-- [ ] **[P1] Router settings panel** (backend commands already exist, see "Router" below)
-  - routing mode, `filter_gui_controls`, hardware join / disable ports
-  - whitelist editor: list, remove, add from the MOD catalog (name / uri / category taken from `/effect/list`)
-  - "dirty" indicator and Save button; show "restart required" for hardware settings
-  - the router chip already exists (footer, `Router: server | client | off`); the panel talks to the host's `/_rack/config` (WS for reading, `PUT` for writing)
+- [x] **Router settings panel** (⚙ button next to the router chip; `docs/router-settings-panel.md`): routing mode, `filter_gui_controls`,
+  hardware ports / join, the whitelist (search, categories, thumbnails, per-plugin ports and join switches, `+ Add` for plugins in MOD outside the
+  whitelist), a Changes tab, Save / Discard, a "changed elsewhere" banner. Everything applies live. Verified live against mod-desktop (two browsers).
+  Open: the MODEP build run, Firefox pass, a router address setting for a server on another host (security work).
 - [x] Picker: plugins outside the router whitelist are greyed out (router WS `config_get`).
   Still open: a "hide / show all" toggle and showing the reason; and the router **removes** non-whitelisted plugins from
   MOD right after they are added (seen with Record Mini), so the list must stay in sync with the whitelist.

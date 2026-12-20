@@ -85,6 +85,8 @@ The footer chip `Router: server | client | off` shows who links the plugins. It 
 `client` when the host serves a config but runs no router (this browser runs the engine), `off` when you chose it or there is no config. Click the chip to
 choose auto / client / off; it applies after a reload. With `routing_mode = "patchbay"` the chip reads `Router: server · patchbay`: the router still runs (it enforces the plugin whitelist) but leaves the cables to you, so the Jacks view is editable. `Router: off` means no router at all: nothing is removed or linked.
 
+The ⚙ button beside the chip opens the **router settings panel** (shown whenever the host has a config, also with `Router: off`): routing mode, hardware ports and join, and the plugin whitelist (add a plugin that is in MOD but outside the whitelist, switch ports off, join inputs / outputs per plugin). Edits are a draft: the Changes tab shows the difference, Save sends it to the host, which applies it to the running router at once and writes the config file (when it is not writable the changes apply to the running router only). Every open browser gets the new config.
+
 ### Jacks view
 
 The `Jacks` button next to `Rack` / `MOD UI` turns the rack into faceplates: every plugin has its IN jacks above the head and OUT jacks below, with

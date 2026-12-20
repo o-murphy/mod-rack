@@ -26,7 +26,7 @@ export function createSettings({ st, $, log, effectList, effectGet, effectImageU
   let meta = { can_save: false, path: null as string | null };
   let tab = "routing", cat = "All", query = "";
   const open = new Set<string>();                      // expanded plugins
-  const portsOf = new Map<string, { kind: string; dir: "in" | "out"; symbol: string }[]>();   // plugin uri -> its signal ports (from /effect/get)
+  const portsOf = new Map<string, { kind: string; dir: "in" | "out"; symbol: string }[] | null>();   // null: MOD does not know the plugin   // plugin uri -> its signal ports (from /effect/get)
   let saving = false, elsewhere = false;
 
   const available = () => base !== null;
@@ -133,7 +133,7 @@ export function createSettings({ st, $, log, effectList, effectGet, effectImageU
 
   function pluginMore(p: PluginConfig): string {
     const ports = portsOf.get(p.uri);
-    const portsHtml = !ports ? '<span class="rs-hint">Loading ports…</span>'
+    const portsHtml = ports === undefined ? '<span class="rs-hint">Loading ports…</span>' : ports === null ? '<span class="rs-hint">Not installed in MOD: its ports are unknown</span>'
       : ports.length ? ports.map((q) => `<div class="rs-port${p.disable_ports.includes(q.symbol) ? " off" : ""}" data-pp="${esc(p.uri)}|${esc(q.symbol)}"><span class="k" style="background:${KIND_COLOR[q.kind] ?? "#b388ff"}"></span>${esc(q.symbol)} <small>${q.dir}</small></div>`).join("")
       : '<span class="rs-hint">No signal ports</span>';
     return `<div class="more"><div class="rs-hint">Ports (tap to switch off for the router)</div><div class="rs-ports">${portsHtml}</div>
@@ -193,7 +193,7 @@ export function createSettings({ st, $, log, effectList, effectGet, effectImageU
         for (const p of ((e.ports?.[kind] ?? {})[d] ?? []) as { symbol: string; valid?: boolean; index?: number }[])
           if (p.valid !== false) out.push({ kind, dir, symbol: p.symbol });
       portsOf.set(uri, out);
-    } catch { portsOf.set(uri, []); }
+    } catch { portsOf.set(uri, null); }
     render();
   }
 

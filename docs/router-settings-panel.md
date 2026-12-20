@@ -90,6 +90,8 @@ panel shows a banner and offers **Reload** (drop the draft) or **Keep editing** 
 
 ## 7. Implementation steps (after approval)
 
+Status: steps 0-5 done (`web/src/js/settings.ts`), step 6 done against mod-desktop on Chromium (two browsers; hardware change re-routed live; a plugin added outside the whitelist stays after `+ Add` and Save); still open: the MODEP build run and Firefox.
+
 0. **Engine**: live hardware settings and re-route on plugin changes (`engine.applyConfig`, `config-service`), tests.
 1. **Model** (`core/config-edit.ts`, DOM-free): `diffConfig`, whitelist helpers (`outsideWhitelist(installed, config)`), tests on the golden configs.
 2. **Shell**: the sheet, the tabs, the footer (`N unsaved`, Discard, Save), the chip opens it; Routing tab.
