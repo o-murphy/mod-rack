@@ -33,6 +33,7 @@
     <div class="chip" id="s-sys" hidden></div>
     <div class="chip" id="s-bpm" hidden></div>
     <button class="chip" id="routerbtn" hidden>Router</button>
+    <button class="chip" id="rsbtn" title="Router settings: routing mode, hardware ports, plugin whitelist" hidden>⚙</button>
     <button class="chip" id="railbtn" title="Patchbay: show the links next to the cards">Patchbay</button>
     <button class="chip" id="acbtn" title="How plugins open: auto-collapse / keep several open / full-screen popup">Auto-collapse</button>
     <button class="chip" id="slbtn" title="Controls as knobs or as sliders">Knobs</button>
@@ -59,6 +60,18 @@
   </div>
   <input type="file" id="fp-input" hidden>
   <div class="pk-list" id="fp-list"></div>
+</div>
+
+<div class="rs" id="rs" hidden>
+  <header class="rs-head"><b>Router settings</b><span class="rs-chip" id="rs-chip"></span><button id="rs-close" title="Close">✕</button></header>
+  <div class="rs-tabs" id="rs-tabs">
+    <button data-t="routing" class="on">Routing</button><button data-t="hardware">Hardware</button>
+    <button data-t="plugins">Plugins <span class="rs-n" id="rs-npl">0</span></button><button data-t="changes">Changes <span class="rs-n" id="rs-nch">0</span></button>
+  </div>
+  <div class="rs-banner warn" id="rs-elsewhere" hidden>The config changed elsewhere. <button id="rs-reload">Reload</button> <button id="rs-keep">Keep editing</button></div>
+  <main class="rs-main" id="rs-main"></main>
+  <footer class="rs-foot"><span class="rs-state" id="rs-state"></span><button id="rs-discard" disabled>Discard</button><button id="rs-save" class="primary" disabled>Save</button></footer>
+  <div class="rs-toast" id="rs-toast"></div>
 </div>
 
 <div class="drawer-bg" id="logbg"></div>

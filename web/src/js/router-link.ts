@@ -27,7 +27,7 @@ function firstConfig(source: ConfigSource, ms: number): Promise<Config | null> {
   });
 }
 
-export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave, scheduleJacks = () => {} }) {
+export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave, scheduleJacks = () => {}, onConfig = null as ((c: Config | null) => void) | null }) {
   const chip = $("routerbtn") as HTMLButtonElement;
   let source: ConfigSource | null = null, stopEngine = () => {};
   let pref: ModePref = prefLoad("routerMode", ["auto"])[0];
@@ -77,7 +77,8 @@ export function startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave,
     mode = decision.mode; reason = decision.reason; st.routerMode = mode; scheduleJacks();
     log(`router mode: ${mode} (${reason})`);
 
-    source.subscribe(({ config: c }) => { if (mode !== "off") setAllowed(c); });
+    source.subscribe(({ config: c }) => { if (mode !== "off") setAllowed(c); if (info) onConfig?.(c); });
+    if (info) $("rsbtn").hidden = false;                                    // the host has a config: the settings panel can edit it
     if (mode === "client") startEngine(source);
     if (info || legacyRouter) show(); else chip.hidden = true;              // a plain MOD: nothing to choose
   }

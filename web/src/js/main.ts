@@ -17,6 +17,7 @@ import { createViews } from "./views.ts";
 import { createJacks } from "./jacks.ts";
 import { startDemo } from "./demo.ts";
 import { startRouterLink } from "./router-link.ts";
+import { createSettings } from "./settings.ts";
 import { createState } from "../core/model.ts";
 
 /*
@@ -81,7 +82,8 @@ import { createState } from "../core/model.ts";
 
   // ---------- demo and router link (demo.ts, router-link.ts) ----------
   startDemo({ st, applyEvent, scheduleRender });
-  startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave, scheduleJacks: () => jacks.schedule() });
+  const settings = createSettings({ st, $, log, effectList, effectGet, effectImageUrl });
+  startRouterLink({ st, $, log, refreshPicker, prefLoad, prefSave, scheduleJacks: () => jacks.schedule(), onConfig: settings.onConfig });
 
   startConnection();
   views.restore();
