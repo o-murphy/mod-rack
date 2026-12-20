@@ -225,7 +225,7 @@ jacks per plugin and bezier cables (not readable), a translucent band for pairs.
 - [x] WS config commands: `config_get`, `config_set`, `plugin_allow`, `plugin_deny`, `plugin_set`, `config_save`
   (not yet exercised against a running router)
 - [x] **[P1] Test the config commands**: ported to the TS config hub / service (`web/tests/node-config-service.test.js`, `config.test.js`, goldens from the Python reference)
-- [ ] [P1] Apply hardware config live (check `engine.applyConfig`: `join_inputs` / `join_outputs` are read from the config; `disable_ports` and port lists may still need a restart)
+- [x] [P1] Apply hardware config live: done (`engine.refreshConfig`, called by `config-service` and `applyConfig`: the hardware slots are rebuilt from every announced port, joins and per-plugin ports / join are taken over by the plugins already in the rack, then the graph is re-routed; `web/tests/live-config.test.js`). `restart_required` is still sent for protocol compatibility
 - [ ] [P2] Whitelist from MOD catalog: scan installed plugins and generate / extend `config_modep.toml`
   (category strings vs lists: `config_modep.toml` uses strings, the schema requires lists)
 - [x] [P2] Extract a pure `plan(snapshot)` from `reconnect_seamless` (done: `planChain` / `planSync` in `web/src/core/routing.ts`; the Python original is gone).

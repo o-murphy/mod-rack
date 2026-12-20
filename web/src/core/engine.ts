@@ -10,7 +10,7 @@
 //  * The config comes in as a parsed `Config` (config.ts); `start()` fetches it from the MODEP file server when it is missing, as __init__ does.
 import { getPluginByUri, getPluginsByCategory, listCategories, parseConfig } from "./config.ts";
 import { validateEffect } from "./effect.ts";
-import type { Config } from "./config.ts";
+import type { Config, PluginConfig } from "./config.ts";
 import { parseControlPorts } from "./controls.ts";
 import type { PortControl } from "./controls.ts";
 import type { ModClient } from "./mod-client.ts";
@@ -109,6 +109,9 @@ export function createRack(opts: OrchestratorOptions) {
   const outputSlot = hw("output");
   let slots: PluginSlot[] = [];
   const connections = new Set<string>();       // "src dst", like Orchestrator._connections
+  // every hardware port MOD announced, disabled or not (in announce order): a changed `disable_ports` rebuilds the slots' lists from it
+  const hwSeen = new Map<string, { kind: string; dir: number; index: number }>();
+  let appliedSig = "";                          // the hardware and plugin settings the slots were last built from (see refreshConfig)
 
   const cfg = (): Config => { if (!config) throw new Error("rack not started"); return config; };
 
@@ -138,6 +141,7 @@ export function createRack(opts: OrchestratorOptions) {
     installedPlugins = await client.effectList();
     inputSlot.joinPorts = config.hardware.join_inputs;
     outputSlot.joinPorts = config.hardware.join_outputs;
+    appliedSig = JSON.stringify([config.hardware, config.plugins]);
   }
 
   // ---------- the lock (threading.RLock of Python) ----------
@@ -194,6 +198,7 @@ export function createRack(opts: OrchestratorOptions) {
     if (!slot) return;
     const list = ev.kind === "audio" ? slot.audioPorts : ev.kind === "midi" ? slot.midiPorts : ev.kind === "cv" ? slot.cvPorts : null;
     if (!list) return;
+    hwSeen.set(ev.path, { kind: ev.kind, dir: ev.dir, index: ev.index });
     if (!cfg().hardware.disable_ports.includes(ev.path)) {
       if (!list.includes(ev.path)) list.splice(ev.index, 0, ev.path);       // list.insert(index, ...): past the end appends
     }
@@ -202,6 +207,7 @@ export function createRack(opts: OrchestratorOptions) {
 
   function onHwPortRemove(ev: Extract<WsEvent, { type: "hwPortRemove" }>) {
     log(`- HW port: ${ev.path}`, "red");
+    hwSeen.delete(ev.path);
     // The event has only the name, no type / direction: search in both slots and all lists, first hit wins
     for (const slot of [inputSlot, outputSlot]) {
       let hit = false;
@@ -214,12 +220,8 @@ export function createRack(opts: OrchestratorOptions) {
     scheduleReorder();
   }
 
-  /** Plugin.load_supported: the whitelist check, /effect/get and the screenshot size. null when not whitelisted. */
-  async function loadSupported(uri: string, label: string): Promise<PluginSlot | null> {
-    const pc = getPluginByUri(cfg(), uri);
-    if (!pc) { log(`[PLUGIN] Plugin not in whitelist, ignoring: ${uri}`, "warning"); return null; }
-    const effect = validateEffect(await client.effectGet(uri));          // Effect.model_validate: a bad answer throws, the plugin is not loaded (and not removed)
-    const size = await client.effectImageSize(uri, "screenshot.png");
+  /** the ports of a plugin the router may link: all but the `disable_ports` of its whitelist entry, in index order */
+  function enabledPorts(effect: { ports?: Record<string, { input?: PortList; output?: PortList }> }, pc: PluginConfig): RSlot["ports"] {
     const disabled = new Set(pc.disable_ports);
     const ports = {} as RSlot["ports"];
     for (const k of KINDS) {
@@ -227,6 +229,38 @@ export function createRack(opts: OrchestratorOptions) {
       const pick = (l: PortList | undefined) => (l || []).filter((p) => !disabled.has(p.symbol)).sort((a, b) => a.index - b.index).map((p) => p.symbol);
       ports[k] = { in: pick(g.input), out: pick(g.output) };
     }
+    return ports;
+  }
+
+  /** The hardware and plugin settings of the config changed (the panel, another client): rebuild what the slots took from them.
+   *  Returns true when the graph has to be re-routed. The routing mode is not looked at here (its callers re-route for it). */
+  function refreshConfig(): boolean {
+    const c = cfg(), sig = JSON.stringify([c.hardware, c.plugins]);
+    if (sig === appliedSig) return false;
+    appliedSig = sig;
+    inputSlot.joinPorts = c.hardware.join_inputs;
+    outputSlot.joinPorts = c.hardware.join_outputs;
+    for (const slot of [inputSlot, outputSlot]) { slot.audioPorts.length = 0; slot.midiPorts.length = 0; slot.cvPorts.length = 0; }
+    for (const [path, { kind, dir, index }] of hwSeen) {                  // replay the announcements: the same insertion as onHwPortAdd
+      const slot = dir === 0 ? inputSlot : outputSlot;
+      const list = kind === "audio" ? slot.audioPorts : kind === "midi" ? slot.midiPorts : kind === "cv" ? slot.cvPorts : null;
+      if (list && !c.hardware.disable_ports.includes(path) && !list.includes(path)) list.splice(index, 0, path);
+    }
+    for (const slot of slots) {
+      const pc = getPluginByUri(c, slot.uri);
+      if (!pc) continue;                                                    // removed from the whitelist: the slot stays as it is
+      slot.ports = enabledPorts(slot.effect as never, pc); slot.join_in = pc.join_inputs; slot.join_out = pc.join_outputs;
+    }
+    return true;
+  }
+
+  /** Plugin.load_supported: the whitelist check, /effect/get and the screenshot size. null when not whitelisted. */
+  async function loadSupported(uri: string, label: string): Promise<PluginSlot | null> {
+    const pc = getPluginByUri(cfg(), uri);
+    if (!pc) { log(`[PLUGIN] Plugin not in whitelist, ignoring: ${uri}`, "warning"); return null; }
+    const effect = validateEffect(await client.effectGet(uri));          // Effect.model_validate: a bad answer throws, the plugin is not loaded (and not removed)
+    const size = await client.effectImageSize(uri, "screenshot.png");
+    const ports = enabledPorts(effect, pc);
     const controls = new Map<string, PortControl>();
     for (const c of parseControlPorts(effect as never, { filterGuiControls: cfg().rack.filter_gui_controls }).sort((a, b) => a.index - b.index)) controls.set(c.symbol, c);
     let thumb: Uint8Array | null = null;
@@ -553,8 +587,8 @@ export function createRack(opts: OrchestratorOptions) {
     applyConfig(next: Config): void {
       const cur = cfg();
       const modeChanged = next.rack.routing_mode !== cur.rack.routing_mode;
-      cur.rack = next.rack; cur.plugins = next.plugins;
-      if (modeChanged) void reconnectSeamless().catch((e) => log(`[RACK WS] reconnect_seamless failed: ${e}`, "error"));
+      cur.rack = next.rack; cur.plugins = next.plugins; cur.hardware = next.hardware;
+      if (refreshConfig() || modeChanged) void reconnectSeamless().catch((e) => log(`[RACK WS] reconnect_seamless failed: ${e}`, "error"));
     },
     mode,
     client,
@@ -580,6 +614,7 @@ export function createRack(opts: OrchestratorOptions) {
     getSlotByLabel,
     // routing
     reconnectSeamless,
+    refreshConfig,
     disconnectEverything,
     clear,
     // Rack

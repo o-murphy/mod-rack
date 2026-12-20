@@ -11,7 +11,9 @@ import { logger } from "./logger.ts";
 const _log = logger.getChild("mod_rack.service");
 
 /** what the service needs of the router (core/engine.ts createRack) */
-export interface RackLike { config: Config; mode: string; reconnectSeamless(): Promise<unknown> }
+export interface RackLike { config: Config; mode: string; reconnectSeamless(): Promise<unknown>;
+  /** rebuild what the hardware slots and plugin slots took from the config; true when the graph has to be re-routed (engine.refreshConfig) */
+  refreshConfig?(): boolean }
 
 export interface ConfigServiceOptions {
   rack: RackLike;
@@ -118,7 +120,11 @@ export function createConfigService(opts: ConfigServiceOptions) {
       if (err instanceof ValidationError || err instanceof KeyError || err instanceof PyTypeError) return `${cmd}: ${err.message}`;
       throw err;
     }
-    if (cmd !== "config_save") dirty = true;
+    if (cmd !== "config_save") {
+      dirty = true;
+      // hardware and plugin settings apply at once; the routing mode was re-routed above
+      if (cmd !== "config_set" || msg.has("hardware")) { if (rack.refreshConfig?.()) void rack.reconnectSeamless().catch((e) => _log.error("reconnect_seamless failed: %s", e)); }
+    }
     return null;
   }
 

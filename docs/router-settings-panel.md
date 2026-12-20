@@ -26,7 +26,7 @@ Four tabs, as in the prototype:
 | Tab | Content |
 |---|---|
 | Routing | the four routing modes with one-line explanations, `filter_gui_controls`, a note on who links the cables (patchbay = you; Jacks editable) |
-| Hardware | capture / playback ports (tap = switch off), `join_inputs`, `join_outputs`, a "restart needed" notice |
+| Hardware | capture / playback ports (tap = switch off), `join_inputs`, `join_outputs` (applied live) |
 | Plugins | search and category chips; "In MOD, outside the whitelist" with `+ Add`; the whitelist with a thumbnail, expandable per plugin: ports, join switches, remove |
 | Changes | what will be written, as a diff; the footer shows `N unsaved`, **Discard** and **Save** |
 
@@ -48,7 +48,7 @@ Write: `PUT /_rack/config` (or the same frames over the WebSocket), one command 
 | Command | Effect |
 |---|---|
 | `config_set` `{ rack: {...} }` | merged and validated; a new `routing_mode` re-routes the graph at once |
-| `config_set` `{ hardware: {...} }` | merged and validated; sets `restart_required` |
+| `config_set` `{ hardware: {...} }` | merged and validated; applied at once (the engine rebuilds the hardware slots and re-routes); `restart_required` is still sent (the Python protocol) and ignored by the panel |
 | `plugin_allow` `{ plugin: {...} }` | adds a plugin (ignored if the URI is there) |
 | `plugin_deny` `{ uri }` | removes it |
 | `plugin_set` `{ uri, fields }` | changes fields of a whitelisted plugin |

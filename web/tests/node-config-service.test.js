@@ -27,7 +27,9 @@ for (const sc of golden.scenarios) {
       for (const [rel, text] of Object.entries(sc.files)) { mkdirSync(join(tmp, rel, ".."), { recursive: true }); writeFileSync(join(tmp, rel), text); }
       const h = createHarness({ config: sc.config, mode: "manager" }, golden, { echo: true });
       await h.rack.init();
-      const service = createConfigService({ rack: h.rack, configPath: sc.config_path, defaultConfigPath: "/nonexistent/config_example.toml" });
+      // the golden is the Python service, which read the hardware / plugin settings once: hide the live refresh (tests/live-config.test.js covers it)
+      const rack = new Proxy(h.rack, { get: (t, k) => (k === "refreshConfig" ? undefined : t[k]) });
+      const service = createConfigService({ rack, configPath: sc.config_path, defaultConfigPath: "/nonexistent/config_example.toml" });
       const clients = new Map();                      // id -> frames received in this step
       let seen = 0;
       for (const [i, step] of sc.steps.entries()) {

@@ -33,6 +33,8 @@ belongs to a later phase.
 | `StateSnapshot` identity of events Python leaves unmodelled | `UnknownEvent`: the whole message | the whole event as JSON | same effect |
 | One event queue | one WS thread | `enqueue`: events one after another; timers run beside it | same model: a handler runs to the end before the next event |
 
+* **Hardware and plugin settings apply live.** Python read `[hardware]` once at start (`restart_required`) and took a plugin's `disable_ports` / `join_*` only when the plugin was loaded; the TS engine rebuilds the hardware slots and the loaded plugins' ports / joins on a config change (`engine.refreshConfig`) and re-routes. The config-service golden replay hides this (the Python behaviour); `web/tests/live-config.test.js` covers the new one. Reason: the router settings panel (`docs/router-settings-panel.md`).
+
 Were differences before and are now ported: the REST timeout (the default is **none**, as `requests`; a caller may set `timeoutMs`),
 pydantic lax coercion of config values (`coerce.ts`; bool takes `0 / 1 / "yes" / "off" / ...`), the whole `Effect` model validation
 (`effect.ts`: a bad `/effect/get` answer throws and the plugin is not loaded), and the **lock** (`threading.RLock`): while
