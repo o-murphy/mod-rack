@@ -1,6 +1,6 @@
 # Router settings panel
 
-Status: **draft for approval**. Nothing of this is implemented. The UI prototype (agreed with the owner, mock data) is
+Status: **approved by the owner** (decisions in section 8). Implementation follows section 7, one commit per step. The UI prototype (agreed with the owner, mock data) is
 `web/experiments/router-settings-prototype.html`; the backend it talks to already exists (`/_rack/config`, config commands).
 
 ## 1. Goal
@@ -78,10 +78,8 @@ panel shows a banner and offers **Reload** (drop the draft) or **Keep editing** 
 | routing mode | at once (the graph is re-routed seamlessly) |
 | `filter_gui_controls` | the router reads it when it takes a plugin's control ports (`engine.ts`), so it applies to plugins added after the change |
 | whitelist add / remove | from now on (a removed plugin is dropped by the router the next time it is added; an added one is kept) |
-| per-plugin ports and join | **today: at the next graph change.** `applyConfig` does not re-route when only plugins changed. Proposed small engine change: call `reconnectSeamless` when plugin settings change, as for the mode |
-| hardware (ports, join) | **today: after a restart** (read once at start); the service already reports `restart_required` |
-
-The hardware row is the open decision of section 8.
+| per-plugin ports and join | at once (decision 8.2: `applyConfig` re-routes when plugins changed, as for the mode) |
+| hardware (ports, join) | at once (decision 8.1: the engine recomputes the hardware slots and re-routes) |
 
 ## 6. Modes
 
@@ -92,10 +90,11 @@ The hardware row is the open decision of section 8.
 
 ## 7. Implementation steps (after approval)
 
+0. **Engine**: live hardware settings and re-route on plugin changes (`engine.applyConfig`, `config-service`), tests.
 1. **Model** (`core/config-edit.ts`, DOM-free): `diffConfig`, whitelist helpers (`outsideWhitelist(installed, config)`), tests on the golden configs.
 2. **Shell**: the sheet, the tabs, the footer (`N unsaved`, Discard, Save), the chip opens it; Routing tab.
 3. **Plugins tab**: whitelist, search / categories, expand, join and port switches, thumbnails, `+ Add`, remove.
-4. **Hardware tab**: ports from the hardware list the UI already has (`st.hw`), join switches, the restart notice.
+4. **Hardware tab**: ports from the hardware list the UI already has (`st.hw`), join switches (no restart notice: applies live).
 5. **Changes tab** and the "changed elsewhere" banner.
 6. **Live check** against a MOD (mod-desktop and the MODEP build): add a downloaded plugin, switch a port off, change the mode with the Jacks view open;
    two browsers at once.
@@ -103,15 +102,17 @@ The hardware row is the open decision of section 8.
 
 Tests: the model with unit tests; the command order and error display with a fake host; a Playwright pass on a phone width, Chromium and Firefox.
 
-## 8. Open decisions
+## 8. Decisions
 
-1. **Hardware changes.** Options: (a) only the notice "restart needed" and a **Restart router** button (the Node service exits with a non-zero
-   code; `Restart=on-failure` under systemd brings it back, so the button is shown only when started by systemd); (b) apply hardware settings
-   live (the P1 backlog item "Apply hardware config live"): `HardwareSlot` is rebuilt and the graph re-routed. (b) is better for the user and
-   removes the restart machinery; it is more engine work. The prototype's wording ("the router restarts") is a placeholder.
-2. **Per-plugin changes** (section 5): re-route when only plugin settings changed (proposed: yes).
-3. **Save without a writable file** (the shipped example config): allow "apply to the running router only" (proposed: yes, with a clear note).
-4. **Banks / Patchstorage**: the panel only lists what `/effect/list` returns; it does not download plugins (that is MOD-UI's own UI).
+1. **Hardware changes apply live.** The engine keeps every hardware port it was told about (not only the enabled ones), and on a new config recomputes the
+   port lists and `joinPorts` of the two hardware slots and re-routes (`reconnectSeamless`). The "restart needed" machinery (`restart_required`, the
+   Restart button) is not built; the notice stays only for a router that cannot do it (never, after this step). This is the backlog item "Apply hardware config live".
+2. **Per-plugin changes re-route** (ports, join, whitelist changes), like a mode change.
+3. **Save without a writable file** (the shipped example config): the changes apply to the running router only, with a clear note.
+4. **Host.** First version: the panel talks to the host the page came from (`/_rack/*` on the same origin), whether MOD is on the same machine or not
+   (`--server`). A page served from one host with the router on another needs a router address setting, CORS and a token: part of the security work
+   (BACKLOG, Security), not of this version.
+5. Banks / Patchstorage: the panel only lists what `/effect/list` returns; it does not download plugins (that is MOD-UI's own UI).
 
 ## 9. Risks and limits
 
@@ -119,4 +120,4 @@ Tests: the model with unit tests; the command order and error display with a fak
   use, so the token / localhost-by-default work should come with it or before it.
 - **A removed whitelist entry** makes the router remove that plugin from MOD when it is next added; the panel must say so before Save.
 - Two people editing at once: last Save wins; the banner (section 4) limits surprises.
-- Router restarts (if option 8.1a) interrupt audio for a moment.
+- Applying hardware settings live re-routes the graph (a short glitch while links are swapped; `reconnectSeamless` swaps seamlessly).
