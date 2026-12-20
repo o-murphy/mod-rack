@@ -60,6 +60,9 @@
   .tag.ps{background:#122230;color:#9fd3f3}
   .pl .more{padding:0 0 12px 0;display:none}
   .pl.open .more{display:block}
+  .thumb{flex:0 0 44px;width:44px;height:44px;border-radius:9px;display:grid;place-items:center;font:700 15px system-ui;color:#101215;background:var(--tc,#b388ff);box-shadow:inset 0 0 0 1px #0004,inset 0 -10px 14px #0003}
+  .jrow2{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+  .jrow2 .t{flex:1;min-width:0}.jrow2 .t b{font-size:13px;display:block}.jrow2 .t small{color:var(--dim);font-size:11.5px}
   .chev{color:var(--dim);font-size:18px;width:24px;text-align:center}
   .pl.open .chev{transform:rotate(90deg)}
   .pl.removed .meta{opacity:.5}
@@ -164,7 +167,7 @@ const base = {
   hw: { in: ["capture_1", "capture_2", "midi_merger_out"], out: ["playback_1", "playback_2", "midi_broadcaster_in"], off: [] },
   plugins: [
     { uri: "u1", name: "Auto-wah", brand: "FOMP", cats: ["Filter"], ports: ["in", "out"], off: [], jin: false, jout: false },
-    { uri: "u2", name: "MVerb", brand: "DISTRHO", cats: ["Reverb"], ports: ["lv2_audio_in_1", "lv2_audio_in_2", "lv2_audio_out_1", "lv2_audio_out_2"], off: [], jin: false, jout: false },
+    { uri: "u2", name: "MVerb", brand: "DISTRHO", cats: ["Reverb"], ports: ["lv2_audio_in_1", "lv2_audio_in_2", "lv2_audio_out_1", "lv2_audio_out_2"], off: [], jin: true, jout: false },
     { uri: "u3", name: "Triple Chorus", brand: "FOMP", cats: ["Modulator"], ports: ["in", "out1", "out2", "out3"], off: ["out3"], jin: false, jout: false },
     { uri: "u4", name: "Record Stereo Mini", brand: "MOD", cats: ["Utility"], ports: ["in_l", "in_r", "out_l", "out_r"], off: ["out_l", "out_r"], jin: false, jout: false },
     { uri: "u5", name: "AIDA-X", brand: "Aida DSP", cats: ["Simulator"], ports: ["in", "out"], off: [], jin: false, jout: false },
@@ -176,6 +179,9 @@ const base = {
   ],
 };
 let cur = structuredClone(base), cat = "All", query = "";
+const TC = ["#e5484d", "#f5a524", "#3ec46d", "#3b9eff", "#a371f7", "#f472b6", "#2dd4bf", "#facc15"];
+// the app shows the real thumbnail: GET /effect/image/thumbnail.png?uri=<uri> (MOD); here a coloured tile with the initials stands in for it
+const thumb = (p) => `<div class="thumb" style="--tc:${TC[[...p.name].reduce((a, c) => a + c.charCodeAt(0), 0) % TC.length]}" title="/effect/image/thumbnail.png?uri=${p.uri}">${p.name.split(/[\s-]+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase()}</div>`;
 const $ = (id) => document.getElementById(id), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 function changes() {
@@ -189,6 +195,8 @@ function changes() {
     const b = base.plugins.find((x) => x.uri === p.uri);
     if (!b) { out.push([`plugins += ${p.name}`, "", "added", false]); continue; }
     if (!same(p.off, b.off)) out.push([`${p.name}.disable_ports`, JSON.stringify(b.off), JSON.stringify(p.off), false]);
+    if (p.jin !== b.jin) out.push([`${p.name}.join_inputs`, b.jin, p.jin, false]);
+    if (p.jout !== b.jout) out.push([`${p.name}.join_outputs`, b.jout, p.jout, false]);
   }
   for (const b of base.plugins) if (!cur.plugins.find((x) => x.uri === b.uri)) out.push([`plugins -= ${b.name}`, "removed", "", false]);
   return out;
@@ -213,12 +221,14 @@ function render() {
   const outside = base.outside.filter((p) => !cur.plugins.find((x) => x.uri === p.uri) && match(p));
   $("psNote").style.display = base.outside.some((p) => !cur.plugins.find((x) => x.uri === p.uri)) ? "" : "none";
   $("outside").style.display = outside.length ? "" : "none";
-  $("outside").innerHTML = `<h2>In MOD, outside the whitelist</h2>` + outside.map((p) => `<div class="pl"><div class="head"><div class="meta"><b>${p.name}</b><small>${p.brand} · ${p.cats.join(", ")} ${p.src === "patchstorage" ? '<span class="tag ps">Patchstorage</span>' : '<span class="tag">installed</span>'}</small></div><button class="btn-add" data-add="${p.uri}">+ Add</button></div></div>`).join("");
+  $("outside").innerHTML = `<h2>In MOD, outside the whitelist</h2>` + outside.map((p) => `<div class="pl"><div class="head">${thumb(p)}<div class="meta"><b>${p.name}</b><small>${p.brand} · ${p.cats.join(", ")} ${p.src === "patchstorage" ? '<span class="tag ps">Patchstorage</span>' : '<span class="tag">installed</span>'}</small></div><button class="btn-add" data-add="${p.uri}">+ Add</button></div></div>`).join("");
   const wl = cur.plugins.filter(match);
   $("whitelist").innerHTML = `<h2>Whitelist (${cur.plugins.length})</h2>` + (wl.length ? wl.map((p) => {
     const b = base.plugins.find((x) => x.uri === p.uri), isNew = !b;
-    return `<div class="pl" data-uri="${p.uri}"><div class="head" data-open="${p.uri}"><div class="meta"><b>${p.name}</b><small>${p.brand} · ${p.cats.join(", ")} ${isNew ? '<span class="tag new">new</span>' : ""}${p.off.length ? `<span class="tag">${p.off.length} port${p.off.length > 1 ? "s" : ""} off</span>` : ""}</small></div><span class="chev">›</span></div>
+    return `<div class="pl" data-uri="${p.uri}"><div class="head" data-open="${p.uri}">${thumb(p)}<div class="meta"><b>${p.name}</b><small>${p.brand} · ${p.cats.join(", ")} ${isNew ? '<span class="tag new">new</span>' : ""}${p.off.length ? `<span class="tag">${p.off.length} port${p.off.length > 1 ? "s" : ""} off</span>` : ""}${p.jin || p.jout ? `<span class="tag">join ${[p.jin && "in", p.jout && "out"].filter(Boolean).join("+")}</span>` : ""}</small></div><span class="chev">›</span></div>
       <div class="more"><div class="hint">Ports (tap to switch off for the router)</div><div class="ports">${p.ports.map((q) => `<div class="port ${p.off.includes(q) ? "off" : ""}" data-pp="${p.uri}|${q}">${q}</div>`).join("")}</div>
+      <div class="jrow2"><div class="t"><b>Join inputs</b><small>All outputs of the previous plugin feed all of this plugin's inputs</small></div><div class="sw ${p.jin ? "on" : ""}" data-jin="${p.uri}"></div></div>
+      <div class="jrow2"><div class="t"><b>Join outputs</b><small>All of this plugin's outputs feed the next plugin's inputs</small></div><div class="sw ${p.jout ? "on" : ""}" data-jout="${p.uri}"></div></div>
       <div style="margin-top:10px"><button data-rm="${p.uri}">Remove from whitelist</button></div></div></div>`;
   }).join("") : '<p class="hint">Nothing matches.</p>');
 
@@ -230,7 +240,7 @@ function render() {
 function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200); }
 
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-t],[data-mode],[data-hw],[data-pp],[data-cat],[data-add],[data-rm],[data-open],#sw-filter,#sw-jin,#sw-jout,#save,#discard");
+  const t = e.target.closest("[data-t],[data-mode],[data-hw],[data-pp],[data-jin],[data-jout],[data-cat],[data-add],[data-rm],[data-open],#sw-filter,#sw-jin,#sw-jout,#save,#discard");
   if (!t) return;
   const d = t.dataset;
   if (d.t) { document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === "s-" + d.t)); return; }
@@ -240,6 +250,8 @@ document.addEventListener("click", (e) => {
   else if (t.id === "sw-jout") cur.jout = !cur.jout;
   else if (d.hw) { const i = cur.hw.off.indexOf(d.hw); i < 0 ? cur.hw.off.push(d.hw) : cur.hw.off.splice(i, 1); }
   else if (d.pp) { const [u, q] = d.pp.split("|"), p = cur.plugins.find((x) => x.uri === u), i = p.off.indexOf(q); i < 0 ? p.off.push(q) : p.off.splice(i, 1); }
+  else if (d.jin) { const p = cur.plugins.find((x) => x.uri === d.jin); p.jin = !p.jin; }
+  else if (d.jout) { const p = cur.plugins.find((x) => x.uri === d.jout); p.jout = !p.jout; }
   else if (d.cat) cat = d.cat;
   else if (d.add) { const o = base.outside.find((x) => x.uri === d.add); cur.plugins.push({ ...o, off: [], jin: false, jout: false }); toast(`${o.name} added to the whitelist`); }
   else if (d.rm) { cur.plugins = cur.plugins.filter((x) => x.uri !== d.rm); }
