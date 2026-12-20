@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Router settings · prototype (mod-rack)</title>
+<style>
+  :root{--bg:#111;--fg:#eee;--dim:#8a93a0;--accent:#f0a030;--card:#1b1d21;--line:#2c3036;--ok:#3ec46d;--warn:#f5a524;--bad:#ff6b6b;--blue:#4fc3f7}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+  body{padding-bottom:90px}
+  button{font:600 13px system-ui;color:var(--fg);background:#2a2a2a;border:1px solid #333;border-radius:8px;padding:9px 12px;min-height:40px}
+  button:active{transform:scale(.97)}
+  button.primary{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+  button[disabled]{opacity:.4}
+  header{position:sticky;top:0;z-index:20;background:#181818;padding:10px 12px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+  header h1{font-size:16px;margin:0;flex:1}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:#242830;border-radius:999px;padding:4px 10px;font-size:12px;color:#cdd3db}
+  .chip i{width:8px;height:8px;border-radius:50%;background:var(--ok);display:inline-block}
+  .dirty{color:var(--warn);font-size:12px;font-weight:700}
+  .tabs{display:flex;gap:6px;padding:10px 12px 0;overflow-x:auto}
+  .tabs button{flex:0 0 auto;background:transparent;border-color:transparent;color:var(--dim);border-bottom:2px solid transparent;border-radius:0;padding:8px 10px}
+  .tabs button.on{color:var(--fg);border-bottom-color:var(--accent)}
+  .tabs .n{background:#2c3036;border-radius:999px;padding:1px 7px;font-size:11px;margin-left:4px}
+  main{padding:12px}
+  section{display:none}section.on{display:block}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .card h2{margin:0 0 4px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+  .hint{color:var(--dim);font-size:12px;line-height:1.4;margin:4px 0 0}
+  .banner{background:#2a2412;border:1px solid #5b4a1b;color:#f3d28a;border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.4;margin-bottom:12px}
+  .banner.info{background:#122230;border-color:#1f4561;color:#9fd3f3}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .seg button{text-align:left;padding:10px;line-height:1.3;min-height:64px;background:#23262b}
+  .seg button b{display:block;font-size:13px}
+  .seg button span{font-weight:400;font-size:11.5px;color:var(--dim)}
+  .seg button.on{border-color:var(--accent);background:#2b2417}
+  .seg button.on b{color:var(--accent)}
+  .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .t{flex:1;min-width:0}
+  .row .t b{display:block;font-size:14px}
+  .row .t small{color:var(--dim);font-size:12px}
+  .sw{position:relative;width:46px;height:26px;border-radius:13px;background:#3a3f47;flex:0 0 auto;transition:.15s}
+  .sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#ddd;transition:.15s}
+  .sw.on{background:var(--ok)}.sw.on::after{left:23px}
+  .ports{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .port{display:flex;align-items:center;gap:6px;background:#23262b;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12.5px}
+  .port.off{opacity:.45;text-decoration:line-through}
+  .port .k{width:9px;height:9px;border-radius:50%}
+  .search{width:100%;background:#23262b;border:1px solid var(--line);border-radius:10px;color:var(--fg);padding:11px 12px;font:14px system-ui;margin-bottom:10px}
+  .cats{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+  .cats button{min-height:30px;padding:4px 10px;font-size:12px;border-radius:999px;background:#23262b;flex:0 0 auto}
+  .cats button.on{background:var(--accent);color:#1a1200;border-color:var(--accent)}
+  .pl{border-top:1px solid var(--line)}
+  .pl:first-child{border-top:0}
+  .pl .head{display:flex;align-items:center;gap:10px;padding:10px 0}
+  .pl .meta{flex:1;min-width:0}
+  .pl .meta b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pl .meta small{color:var(--dim);font-size:11.5px}
+  .tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;background:#2c3036;color:#b6bdc7;margin-right:4px}
+  .tag.new{background:#16331f;color:#7ee787}
+  .tag.ps{background:#122230;color:#9fd3f3}
+  .pl .more{padding:0 0 12px 0;display:none}
+  .pl.open .more{display:block}
+  .chev{color:var(--dim);font-size:18px;width:24px;text-align:center}
+  .pl.open .chev{transform:rotate(90deg)}
+  .pl.removed .meta{opacity:.5}
+  .pl.removed .meta b{text-decoration:line-through}
+  .btn-add{min-height:34px;padding:5px 12px;background:#16331f;border-color:#2c6b40;color:#7ee787}
+  .diff{font:12px ui-monospace,Menlo,monospace;line-height:1.55;white-space:pre-wrap;background:#0c0d0f;border-radius:10px;padding:10px;overflow-x:auto}
+  .diff .a{color:#7ee787}.diff .d{color:#ff8a8a}
+  footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#181818;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+  footer .sp{flex:1;font-size:12px;color:var(--dim)}
+  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000d;color:#eee;padding:9px 14px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+  #toast.on{opacity:1}
+  .proto{font-size:11px;color:var(--dim);text-align:center;padding:6px}
+</style></head><body>
+
+<header>
+  <h1>Router settings</h1>
+  <span class="chip"><i></i> server · <span id="modechip">hard_bypass</span></span>
+</header>
+<div class="proto">PROTOTYPE · mock data, nothing is sent · tap around</div>
+
+<div class="tabs" id="tabs">
+  <button data-t="routing" class="on">Routing</button>
+  <button data-t="hardware">Hardware</button>
+  <button data-t="plugins">Plugins <span class="n" id="n-pl">0</span></button>
+  <button data-t="changes">Changes <span class="n" id="n-ch">0</span></button>
+</div>
+
+<main>
+<section id="s-routing" class="on">
+  <div class="banner info" id="ownerNote"></div>
+  <div class="card">
+    <h2>Routing mode</h2>
+    <p class="hint">How the router links the plugins in the rack.</p>
+    <div class="seg" id="modes"></div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div class="t"><b>Filter GUI controls</b><small>Show only the controls the MOD panel shows (hides internal ports)</small></div>
+      <div class="sw" id="sw-filter"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-hardware">
+  <div class="banner">Hardware settings are read when the router starts: after saving, the router restarts (about 2 s of silence).</div>
+  <div class="card">
+    <h2>Audio and MIDI ports</h2>
+    <p class="hint">Tap a port to switch it off: the router will not link to it.</p>
+    <div class="hint" style="margin-top:10px">Inputs (capture)</div>
+    <div class="ports" id="hw-in"></div>
+    <div class="hint" style="margin-top:12px">Outputs (playback)</div>
+    <div class="ports" id="hw-out"></div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <div class="t"><b>Join inputs</b><small>Every hardware input feeds the first plugin's inputs (all-to-all)</small></div>
+      <div class="sw" id="sw-jin"></div>
+    </div>
+    <div class="row">
+      <div class="t"><b>Join outputs</b><small>The last plugin's outputs feed every hardware output</small></div>
+      <div class="sw" id="sw-jout"></div>
+    </div>
+  </div>
+</section>
+
+<section id="s-plugins">
+  <div class="banner info" id="psNote">2 plugins in MOD are outside the whitelist: the router removes them right after they are added. Add them below to keep them.</div>
+  <input class="search" id="q" placeholder="Search name, brand, URI">
+  <div class="cats" id="cats"></div>
+  <div class="card" id="outside" style="border-color:#2c6b40"></div>
+  <div class="card" id="whitelist"></div>
+</section>
+
+<section id="s-changes">
+  <div class="card">
+    <h2>Unsaved changes</h2>
+    <div class="diff" id="diff">No changes.</div>
+  </div>
+  <div class="card">
+    <h2>Config file</h2>
+    <p class="hint">/etc/mod-rack/config.toml · written on Save, kept on re-install. Every open browser gets the new config at once.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <span class="sp" id="state">Nothing to save</span>
+  <button id="discard" disabled>Discard</button>
+  <button id="save" class="primary" disabled>Save</button>
+</footer>
+<div id="toast"></div>
+
+<script>
+const MODES = [
+  ["hard_bypass", "Hard bypass", "Default. Each output links to the nearest next plugin with a matching input; meters and sinks are passed through"],
+  ["tripple_track", "Three tracks", "One chain per kind (audio, MIDI, CV), each through the plugins that have that kind"],
+  ["linear", "Linear", "Today it routes exactly like Three tracks"],
+  ["patchbay", "Patchbay", "The router links nothing: you make the cables (Jacks view)"],
+];
+const base = {
+  mode: "hard_bypass", filter: true, jin: false, jout: false,
+  hw: { in: ["capture_1", "capture_2", "midi_merger_out"], out: ["playback_1", "playback_2", "midi_broadcaster_in"], off: [] },
+  plugins: [
+    { uri: "u1", name: "Auto-wah", brand: "FOMP", cats: ["Filter"], ports: ["in", "out"], off: [], jin: false, jout: false },
+    { uri: "u2", name: "MVerb", brand: "DISTRHO", cats: ["Reverb"], ports: ["lv2_audio_in_1", "lv2_audio_in_2", "lv2_audio_out_1", "lv2_audio_out_2"], off: [], jin: false, jout: false },
+    { uri: "u3", name: "Triple Chorus", brand: "FOMP", cats: ["Modulator"], ports: ["in", "out1", "out2", "out3"], off: ["out3"], jin: false, jout: false },
+    { uri: "u4", name: "Record Stereo Mini", brand: "MOD", cats: ["Utility"], ports: ["in_l", "in_r", "out_l", "out_r"], off: ["out_l", "out_r"], jin: false, jout: false },
+    { uri: "u5", name: "AIDA-X", brand: "Aida DSP", cats: ["Simulator"], ports: ["in", "out"], off: [], jin: false, jout: false },
+    { uri: "u6", name: "Kars", brand: "DISTRHO", cats: ["Generator", "Instrument"], ports: ["out"], off: [], jin: false, jout: false },
+  ],
+  outside: [
+    { uri: "x1", name: "Dragonfly Hall Reverb", brand: "Michael Willis", cats: ["Reverb"], ports: ["in_l", "in_r", "out_l", "out_r"], src: "patchstorage" },
+    { uri: "x2", name: "CS Phaser 1 with LFO", brand: "Steve Harris", cats: ["Phaser"], ports: ["in", "out"], src: "installed" },
+  ],
+};
+let cur = structuredClone(base), cat = "All", query = "";
+const $ = (id) => document.getElementById(id), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function changes() {
+  const out = [];
+  if (cur.mode !== base.mode) out.push(["rack.routing_mode", base.mode, cur.mode, false]);
+  if (cur.filter !== base.filter) out.push(["rack.filter_gui_controls", base.filter, cur.filter, false]);
+  if (cur.jin !== base.jin) out.push(["hardware.join_inputs", base.jin, cur.jin, true]);
+  if (cur.jout !== base.jout) out.push(["hardware.join_outputs", base.jout, cur.jout, true]);
+  if (!same(cur.hw.off, base.hw.off)) out.push(["hardware.disable_ports", JSON.stringify(base.hw.off), JSON.stringify(cur.hw.off), true]);
+  for (const p of cur.plugins) {
+    const b = base.plugins.find((x) => x.uri === p.uri);
+    if (!b) { out.push([`plugins += ${p.name}`, "", "added", false]); continue; }
+    if (!same(p.off, b.off)) out.push([`${p.name}.disable_ports`, JSON.stringify(b.off), JSON.stringify(p.off), false]);
+  }
+  for (const b of base.plugins) if (!cur.plugins.find((x) => x.uri === b.uri)) out.push([`plugins -= ${b.name}`, "removed", "", false]);
+  return out;
+}
+
+function render() {
+  const ch = changes(), restart = ch.some((c) => c[3]);
+  $("modechip").textContent = base.mode;
+  $("ownerNote").textContent = cur.mode === "patchbay"
+    ? "Patchbay: the router only enforces the whitelist. The cables are yours (Jacks view is editable)."
+    : "The router links the plugins by itself, so the Jacks view is read-only. Switch to Patchbay to draw the cables yourself.";
+  $("modes").innerHTML = MODES.map(([k, t, d]) => `<button data-mode="${k}" class="${cur.mode === k ? "on" : ""}"><b>${t}</b><span>${d}</span></button>`).join("");
+  $("sw-filter").className = "sw" + (cur.filter ? " on" : "");
+  $("sw-jin").className = "sw" + (cur.jin ? " on" : "");
+  $("sw-jout").className = "sw" + (cur.jout ? " on" : "");
+  const portHtml = (list) => list.map((p) => `<div class="port ${cur.hw.off.includes(p) ? "off" : ""}" data-hw="${p}"><span class="k" style="background:${p.startsWith("midi") ? "#4fc3f7" : "#b388ff"}"></span>${p}</div>`).join("");
+  $("hw-in").innerHTML = portHtml(cur.hw.in); $("hw-out").innerHTML = portHtml(cur.hw.out);
+
+  const allCats = ["All", ...new Set([...cur.plugins, ...base.outside].flatMap((p) => p.cats))];
+  $("cats").innerHTML = allCats.map((c) => `<button data-cat="${c}" class="${cat === c ? "on" : ""}">${c}</button>`).join("");
+  const match = (p) => (cat === "All" || p.cats.includes(cat)) && (!query || (p.name + " " + p.brand + " " + p.uri).toLowerCase().includes(query));
+  const outside = base.outside.filter((p) => !cur.plugins.find((x) => x.uri === p.uri) && match(p));
+  $("psNote").style.display = base.outside.some((p) => !cur.plugins.find((x) => x.uri === p.uri)) ? "" : "none";
+  $("outside").style.display = outside.length ? "" : "none";
+  $("outside").innerHTML = `<h2>In MOD, outside the whitelist</h2>` + outside.map((p) => `<div class="pl"><div class="head"><div class="meta"><b>${p.name}</b><small>${p.brand} · ${p.cats.join(", ")} ${p.src === "patchstorage" ? '<span class="tag ps">Patchstorage</span>' : '<span class="tag">installed</span>'}</small></div><button class="btn-add" data-add="${p.uri}">+ Add</button></div></div>`).join("");
+  const wl = cur.plugins.filter(match);
+  $("whitelist").innerHTML = `<h2>Whitelist (${cur.plugins.length})</h2>` + (wl.length ? wl.map((p) => {
+    const b = base.plugins.find((x) => x.uri === p.uri), isNew = !b;
+    return `<div class="pl" data-uri="${p.uri}"><div class="head" data-open="${p.uri}"><div class="meta"><b>${p.name}</b><small>${p.brand} · ${p.cats.join(", ")} ${isNew ? '<span class="tag new">new</span>' : ""}${p.off.length ? `<span class="tag">${p.off.length} port${p.off.length > 1 ? "s" : ""} off</span>` : ""}</small></div><span class="chev">›</span></div>
+      <div class="more"><div class="hint">Ports (tap to switch off for the router)</div><div class="ports">${p.ports.map((q) => `<div class="port ${p.off.includes(q) ? "off" : ""}" data-pp="${p.uri}|${q}">${q}</div>`).join("")}</div>
+      <div style="margin-top:10px"><button data-rm="${p.uri}">Remove from whitelist</button></div></div></div>`;
+  }).join("") : '<p class="hint">Nothing matches.</p>');
+
+  $("n-pl").textContent = cur.plugins.length; $("n-ch").textContent = ch.length;
+  $("diff").innerHTML = ch.length ? ch.map(([k, a, b]) => `${k}\n  <span class="d">- ${a}</span>\n  <span class="a">+ ${b}</span>`).join("\n\n") : "No changes.";
+  $("state").innerHTML = ch.length ? `<span class="dirty">● ${ch.length} unsaved</span>${restart ? " · restart needed" : ""}` : "Nothing to save";
+  $("save").disabled = $("discard").disabled = !ch.length;
+}
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200); }
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-t],[data-mode],[data-hw],[data-pp],[data-cat],[data-add],[data-rm],[data-open],#sw-filter,#sw-jin,#sw-jout,#save,#discard");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.t) { document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === t)); document.querySelectorAll("section").forEach((s) => s.classList.toggle("on", s.id === "s-" + d.t)); return; }
+  if (d.mode) cur.mode = d.mode;
+  else if (t.id === "sw-filter") cur.filter = !cur.filter;
+  else if (t.id === "sw-jin") cur.jin = !cur.jin;
+  else if (t.id === "sw-jout") cur.jout = !cur.jout;
+  else if (d.hw) { const i = cur.hw.off.indexOf(d.hw); i < 0 ? cur.hw.off.push(d.hw) : cur.hw.off.splice(i, 1); }
+  else if (d.pp) { const [u, q] = d.pp.split("|"), p = cur.plugins.find((x) => x.uri === u), i = p.off.indexOf(q); i < 0 ? p.off.push(q) : p.off.splice(i, 1); }
+  else if (d.cat) cat = d.cat;
+  else if (d.add) { const o = base.outside.find((x) => x.uri === d.add); cur.plugins.push({ ...o, off: [], jin: false, jout: false }); toast(`${o.name} added to the whitelist`); }
+  else if (d.rm) { cur.plugins = cur.plugins.filter((x) => x.uri !== d.rm); }
+  else if (d.open) { t.parentElement.classList.toggle("open"); return; }
+  else if (t.id === "discard") { cur = structuredClone(base); toast("Changes discarded"); }
+  else if (t.id === "save") { base.mode = cur.mode; Object.assign(base, { filter: cur.filter, jin: cur.jin, jout: cur.jout, hw: structuredClone(cur.hw), plugins: structuredClone(cur.plugins) }); toast("Saved · pushed to every open client"); }
+  const open = [...document.querySelectorAll(".pl.open")].map((x) => x.dataset.uri);
+  render(); open.forEach((u) => document.querySelector(`.pl[data-uri="${u}"]`)?.classList.add("open"));
+});
+$("q").addEventListener("input", (e) => { query = e.target.value.toLowerCase(); render(); });
+render();
+</script>
+</body></html>
